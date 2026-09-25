@@ -1,0 +1,24 @@
+{
+  "schema_version": 1,
+  "id": "forager:orin/legacy",
+  "merchant": "forager:orin",
+  "chapter": "forager:chapter_01",
+  "stage": "expedition_legacy",
+  "stage_number": 4,
+  "offers": [
+    {
+      "id": "forager:orin/first_expedition_seal",
+      "label_key": "forager.offer.first_expedition_seal",
+      "cost": {
+        "item": "forager:relic_shard",
+        "count": 20
+      },
+      "result": {
+        "item": "forager:seal_of_the_first_expedition",
+        "count": 1
+      },
+      "required_discovery": "forager:collection/aurelian_antiquities",
+      "unique": true
+    }
+  ]
+}

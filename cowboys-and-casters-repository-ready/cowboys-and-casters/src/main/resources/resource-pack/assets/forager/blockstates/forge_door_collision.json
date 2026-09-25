@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "forager:block/forge_door_collision"
+    }
+  }
+}

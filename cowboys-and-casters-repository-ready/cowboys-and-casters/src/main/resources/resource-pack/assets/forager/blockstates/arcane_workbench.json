@@ -1,0 +1,8 @@
+{
+  "variants": {
+    "facing=north": {"model":"forager:block/arcane_workbench"},
+    "facing=east": {"model":"forager:block/arcane_workbench","y":90},
+    "facing=south": {"model":"forager:block/arcane_workbench","y":180},
+    "facing=west": {"model":"forager:block/arcane_workbench","y":270}
+  }
+}

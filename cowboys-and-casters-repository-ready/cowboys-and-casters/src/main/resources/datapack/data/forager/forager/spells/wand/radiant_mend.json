@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "id": "forager:spell/radiant_mend",
+  "focus_type": "wand",
+  "name_key": "item.forager.scroll_radiant_mend",
+  "tier": 2,
+  "mana_cost": 14,
+  "requirements": {
+    "light": 2,
+    "defense": 2
+  },
+  "chapter": "forager:chapter_01",
+  "capstone": false,
+  "chapter_01_enabled": true
+}

@@ -1,0 +1,14 @@
+{
+  "layers": {
+    "humanoid": [
+      {
+        "texture": "forager:aurelian"
+      }
+    ],
+    "humanoid_baby": [
+      {
+        "texture": "forager:aurelian"
+      }
+    ]
+  }
+}

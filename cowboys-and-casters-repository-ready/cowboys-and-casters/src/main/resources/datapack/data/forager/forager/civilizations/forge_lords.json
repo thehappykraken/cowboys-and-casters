@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "id": "forager:forge_lords",
+  "name_key": "forager.civilization.forge_lords.name",
+  "chapter_visible": "forager:chapter_01",
+  "visibility": "visible",
+  "palette": {
+    "primary": "#9A4F2E",
+    "secondary": "#4C5154",
+    "accent": "#F07A2A"
+  },
+  "tags": [
+    "crafting",
+    "metallurgy",
+    "durability"
+  ]
+}

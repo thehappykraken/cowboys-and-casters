@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "id": "forager:spell/ice_shard",
+  "focus_type": "wand",
+  "name_key": "item.forager.scroll_ice_shard",
+  "tier": 2,
+  "mana_cost": 12,
+  "requirements": {
+    "frost": 2,
+    "strike": 2
+  },
+  "chapter": "forager:chapter_01",
+  "capstone": false,
+  "chapter_01_enabled": true
+}

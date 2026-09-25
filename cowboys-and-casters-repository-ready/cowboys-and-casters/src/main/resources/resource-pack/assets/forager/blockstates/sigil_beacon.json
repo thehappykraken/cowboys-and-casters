@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "charge=0": {
+      "model": "forager:block/sigil_beacon_0"
+    },
+    "charge=1": {
+      "model": "forager:block/sigil_beacon_1"
+    },
+    "charge=2": {
+      "model": "forager:block/sigil_beacon_2"
+    },
+    "charge=3": {
+      "model": "forager:block/sigil_beacon_3"
+    }
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "placement": {
+    "type": "minecraft:random_spread",
+    "salt": 17293042,
+    "separation": 20,
+    "spacing": 44
+  },
+  "structures": [
+    {
+      "structure": "forager:aurelian_fallen_watchpost",
+      "weight": 1
+    }
+  ]
+}

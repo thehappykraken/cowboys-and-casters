@@ -1,0 +1,15 @@
+{
+  "replace": false,
+  "values": [
+    "forager:combo",
+    "forager:charging_leap",
+    "forager:potency",
+    "forager:conservation",
+    "forager:quickcasting",
+    "forager:expansion",
+    "forager:reservoir",
+    "forager:channeling",
+    "forager:warding",
+    "forager:lingering"
+  ]
+}

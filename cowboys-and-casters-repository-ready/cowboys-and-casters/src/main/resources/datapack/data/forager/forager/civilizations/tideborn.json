@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "id": "forager:tideborn",
+  "name_key": "forager.civilization.tideborn.name",
+  "chapter_visible": "forager:chapter_01",
+  "visibility": "visible",
+  "palette": {
+    "primary": "#2B7C83",
+    "secondary": "#BBC8C8",
+    "accent": "#62D4D1"
+  },
+  "tags": [
+    "exploration",
+    "storms",
+    "travel",
+    "agility"
+  ]
+}

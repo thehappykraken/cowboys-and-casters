@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "id": "forager:arcanum/wand_initiate",
+  "civilization": "forager:arcanum",
+  "name_key": "forager.skill.wand_initiate.name",
+  "description_key": "forager.skill.wand_initiate.description",
+  "visibility": "visible",
+  "chapter": "forager:chapter_01",
+  "tier": 1,
+  "knowledge_cost": 2,
+  "mastery_requirements": {
+    "forager:arcanum": 10
+  },
+  "prerequisites": [],
+  "effects": [
+    {
+      "type": "forager:wand_initiate"
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "id": "forager:spell/summon_undead",
+  "focus_type": "staff",
+  "name_key": "item.forager.scroll_summon_undead",
+  "tier": 3,
+  "mana_cost": 35,
+  "requirements": {
+    "darkness": 3,
+    "defense": 2
+  },
+  "chapter": "forager:chapter_01",
+  "capstone": false,
+  "chapter_01_enabled": true
+}

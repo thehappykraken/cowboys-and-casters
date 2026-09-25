@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "id": "forager:arcanum/deep_reservoir",
+  "civilization": "forager:arcanum",
+  "name_key": "forager.skill.deep_reservoir.name",
+  "description_key": "forager.skill.deep_reservoir.description",
+  "visibility": "visible",
+  "chapter": "forager:chapter_01",
+  "tier": 2,
+  "knowledge_cost": 3,
+  "mastery_requirements": {
+    "forager:arcanum": 20
+  },
+  "prerequisites": [
+    "forager:arcanum/staff_initiate"
+  ],
+  "effects": [
+    {
+      "type": "forager:deep_reservoir"
+    }
+  ]
+}

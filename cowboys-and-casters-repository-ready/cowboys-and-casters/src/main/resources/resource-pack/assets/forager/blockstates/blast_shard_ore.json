@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "forager:block/blast_shard_ore"
+    }
+  }
+}

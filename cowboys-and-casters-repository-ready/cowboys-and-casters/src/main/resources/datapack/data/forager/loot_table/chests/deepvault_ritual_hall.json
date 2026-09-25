@@ -1,0 +1,152 @@
+{
+  "type": "minecraft:chest",
+  "pools": [
+    {
+      "rolls": {
+        "type": "minecraft:uniform",
+        "min": 4,
+        "max": 7
+      },
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:paper",
+          "weight": 5,
+          "functions": [
+            {
+              "function": "minecraft:set_components",
+              "components": {
+                "minecraft:item_model": "forager:scroll_call_lightning",
+                "minecraft:custom_data": {
+                  "PublicBukkitValues": {
+                    "forager:item_id": "scroll_call_lightning",
+                    "forager:item_revision": 0
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:paper",
+          "weight": 4,
+          "functions": [
+            {
+              "function": "minecraft:set_components",
+              "components": {
+                "minecraft:item_model": "forager:scroll_summon_undead",
+                "minecraft:custom_data": {
+                  "PublicBukkitValues": {
+                    "forager:item_id": "scroll_summon_undead",
+                    "forager:item_revision": 0
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:paper",
+          "weight": 6,
+          "functions": [
+            {
+              "function": "minecraft:set_components",
+              "components": {
+                "minecraft:item_model": "forager:scroll_healing_circle",
+                "minecraft:custom_data": {
+                  "PublicBukkitValues": {
+                    "forager:item_id": "scroll_healing_circle",
+                    "forager:item_revision": 0
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:paper",
+          "weight": 8,
+          "functions": [
+            {
+              "function": "minecraft:set_components",
+              "components": {
+                "minecraft:item_model": "forager:scroll_flame_wave",
+                "minecraft:custom_data": {
+                  "PublicBukkitValues": {
+                    "forager:item_id": "scroll_flame_wave",
+                    "forager:item_revision": 0
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:paper",
+          "weight": 18,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "type": "minecraft:uniform",
+                "min": 1,
+                "max": 3
+              }
+            },
+            {
+              "function": "minecraft:set_components",
+              "components": {
+                "minecraft:item_model": "forager:evertorch_ember",
+                "minecraft:custom_data": {
+                  "PublicBukkitValues": {
+                    "forager:item_id": "evertorch_ember",
+                    "forager:item_revision": 0
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:ender_eye",
+          "weight": 5,
+          "functions": [
+            {
+              "function": "minecraft:set_components",
+              "components": {
+                "minecraft:item_model": "forager:blast_orb",
+                "minecraft:custom_data": {
+                  "PublicBukkitValues": {
+                    "forager:item_id": "blast_orb",
+                    "forager:item_revision": 0
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:emerald",
+          "weight": 15,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "type": "minecraft:uniform",
+                "min": 2,
+                "max": 7
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "random_sequence": "forager:chests/deepvault_ritual_hall"
+}

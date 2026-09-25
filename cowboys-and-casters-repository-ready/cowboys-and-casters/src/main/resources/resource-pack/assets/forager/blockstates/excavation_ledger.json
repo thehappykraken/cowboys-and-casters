@@ -1,0 +1,20 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "forager:block/excavation_ledger",
+      "y": 0
+    },
+    "facing=east": {
+      "model": "forager:block/excavation_ledger",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "forager:block/excavation_ledger",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "forager:block/excavation_ledger",
+      "y": 270
+    }
+  }
+}

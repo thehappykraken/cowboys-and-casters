@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "id": "forager:spell/ice_wall",
+  "focus_type": "staff",
+  "name_key": "item.forager.scroll_ice_wall",
+  "tier": 2,
+  "mana_cost": 23,
+  "requirements": {
+    "frost": 2,
+    "defense": 2
+  },
+  "chapter": "forager:chapter_01",
+  "capstone": false,
+  "chapter_01_enabled": true
+}

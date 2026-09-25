@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "id": "forager:spell/citadel",
+  "focus_type": "staff",
+  "name_key": "item.forager.scroll_citadel",
+  "tier": 4,
+  "mana_cost": 48,
+  "requirements": {
+    "defense": 5,
+    "blast": 3
+  },
+  "chapter": "forager:chapter_01",
+  "capstone": true,
+  "chapter_01_enabled": false
+}

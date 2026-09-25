@@ -1,0 +1,23 @@
+{
+  "fallback": "minecraft:empty",
+  "elements": [
+    {
+      "weight": 1,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "forager:arcanum/deepvault/grand_ritual_hall",
+        "processors": "forager:deepvault_decay",
+        "projection": "rigid"
+      }
+    },
+    {
+      "weight": 1,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "forager:arcanum/deepvault/grand_conduit",
+        "processors": "forager:deepvault_decay",
+        "projection": "rigid"
+      }
+    }
+  ]
+}

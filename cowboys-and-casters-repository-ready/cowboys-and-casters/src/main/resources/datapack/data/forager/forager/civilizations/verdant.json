@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "id": "forager:verdant",
+  "name_key": "forager.civilization.verdant.name",
+  "chapter_visible": "forager:chapter_01",
+  "visibility": "visible",
+  "palette": {
+    "primary": "#496B3B",
+    "secondary": "#876B42",
+    "accent": "#9FCB68"
+  },
+  "tags": [
+    "nature",
+    "healing",
+    "archery",
+    "survival"
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "id": "forager:spell/fire_strike",
+  "focus_type": "wand",
+  "name_key": "item.forager.scroll_fire_strike",
+  "tier": 3,
+  "mana_cost": 17,
+  "requirements": {
+    "flame": 2,
+    "strike": 3
+  },
+  "chapter": "forager:chapter_01",
+  "capstone": false,
+  "chapter_01_enabled": true
+}

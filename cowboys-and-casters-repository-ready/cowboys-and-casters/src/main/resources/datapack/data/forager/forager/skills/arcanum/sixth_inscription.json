@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "id": "forager:arcanum/sixth_inscription",
+  "civilization": "forager:arcanum",
+  "name_key": "forager.skill.sixth_inscription.name",
+  "description_key": "forager.skill.sixth_inscription.description",
+  "visibility": "visible",
+  "chapter": "forager:chapter_01",
+  "tier": 5,
+  "knowledge_cost": 8,
+  "mastery_requirements": {
+    "forager:arcanum": 50
+  },
+  "prerequisites": [
+    "forager:arcanum/stable_channel",
+    "forager:arcanum/overchannel"
+  ],
+  "effects": [
+    {
+      "type": "forager:sixth_inscription"
+    }
+  ]
+}

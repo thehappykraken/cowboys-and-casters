@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "id": "forager:spell/detonation",
+  "focus_type": "staff",
+  "name_key": "item.forager.scroll_detonation",
+  "tier": 3,
+  "mana_cost": 31,
+  "requirements": {
+    "flame": 2,
+    "blast": 3
+  },
+  "chapter": "forager:chapter_01",
+  "capstone": false,
+  "chapter_01_enabled": true
+}

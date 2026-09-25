@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "id": "forager:chapter_01",
+  "number": 1,
+  "name_key": "forager.chapter.01.name",
+  "initial_state": "new_arrivals",
+  "stages": [
+    "new_arrivals",
+    "mine_opened",
+    "ancient_breach",
+    "orin_arrives",
+    "forge_restored",
+    "magic_awakened",
+    "frontier_expeditions",
+    "observatory_discovered",
+    "excavation_begins",
+    "sealed_depths",
+    "finale",
+    "complete"
+  ],
+  "currency": "forager:relic_shard"
+}

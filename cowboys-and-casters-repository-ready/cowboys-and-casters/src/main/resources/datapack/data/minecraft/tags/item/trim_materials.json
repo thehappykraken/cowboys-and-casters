@@ -1,0 +1,13 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:redstone",
+    "minecraft:prismarine_crystals",
+    "minecraft:emerald",
+    "minecraft:glowstone_dust",
+    "minecraft:lapis_lazuli",
+    "minecraft:blaze_powder",
+    "minecraft:amethyst_shard",
+    "minecraft:echo_shard"
+  ]
+}

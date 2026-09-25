@@ -1,0 +1,24 @@
+{
+  "sources": [
+    {
+      "type": "minecraft:paletted_permutations",
+      "textures": [
+        "minecraft:trims/items/helmet_trim",
+        "minecraft:trims/items/chestplate_trim",
+        "minecraft:trims/items/leggings_trim",
+        "minecraft:trims/items/boots_trim"
+      ],
+      "palette_key": "minecraft:trims/color_palettes/trim_palette",
+      "permutations": {
+        "flame": "forager:trims/color_palettes/flame",
+        "frost": "forager:trims/color_palettes/frost",
+        "wind": "forager:trims/color_palettes/wind",
+        "light": "forager:trims/color_palettes/light",
+        "defense": "forager:trims/color_palettes/defense",
+        "blast": "forager:trims/color_palettes/blast",
+        "strike": "forager:trims/color_palettes/strike",
+        "darkness": "forager:trims/color_palettes/darkness"
+      }
+    }
+  ]
+}

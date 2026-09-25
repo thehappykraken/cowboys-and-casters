@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "id": "forager:spell/frostbind",
+  "focus_type": "wand",
+  "name_key": "item.forager.scroll_frostbind",
+  "tier": 3,
+  "mana_cost": 17,
+  "requirements": {
+    "frost": 3,
+    "defense": 2
+  },
+  "chapter": "forager:chapter_01",
+  "capstone": false,
+  "chapter_01_enabled": true
+}

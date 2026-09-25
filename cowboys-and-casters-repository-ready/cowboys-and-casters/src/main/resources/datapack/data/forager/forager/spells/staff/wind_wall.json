@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "id": "forager:spell/wind_wall",
+  "focus_type": "staff",
+  "name_key": "item.forager.scroll_wind_wall",
+  "tier": 2,
+  "mana_cost": 22,
+  "requirements": {
+    "wind": 2,
+    "defense": 2
+  },
+  "chapter": "forager:chapter_01",
+  "capstone": false,
+  "chapter_01_enabled": true
+}

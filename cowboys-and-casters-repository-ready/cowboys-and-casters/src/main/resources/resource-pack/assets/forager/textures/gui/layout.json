@@ -1,0 +1,36 @@
+{
+  "logical_size": [
+    384,
+    256
+  ],
+  "background_size": [
+    768,
+    512
+  ],
+  "text_is_dynamic": true,
+  "material_list": [
+    25,
+    105,
+    208,
+    68
+  ],
+  "submission_buttons": [
+    107,
+    188,
+    121,
+    11
+  ],
+  "reward_panel": [
+    250,
+    85,
+    116,
+    113
+  ],
+  "community_bar": [
+    120,
+    216,
+    212,
+    6
+  ],
+  "button_border": 2
+}

@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "id": "forager:spell/frost_nova",
+  "focus_type": "staff",
+  "name_key": "item.forager.scroll_frost_nova",
+  "tier": 3,
+  "mana_cost": 30,
+  "requirements": {
+    "frost": 3,
+    "blast": 3
+  },
+  "chapter": "forager:chapter_01",
+  "capstone": false,
+  "chapter_01_enabled": true
+}

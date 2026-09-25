@@ -1,0 +1,23 @@
+{
+  "fallback": "minecraft:empty",
+  "elements": [
+    {
+      "weight": 1,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "forager:aurelian/burial_vault/corridor_1",
+        "processors": "forager:aurelian_weathering",
+        "projection": "rigid"
+      }
+    },
+    {
+      "weight": 1,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "forager:aurelian/burial_vault/corridor_2",
+        "processors": "forager:aurelian_weathering",
+        "projection": "rigid"
+      }
+    }
+  ]
+}

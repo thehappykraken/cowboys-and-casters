@@ -1,0 +1,6 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "forager:block/flame_shard_ore"
+  }
+}

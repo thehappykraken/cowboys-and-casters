@@ -1,0 +1,20 @@
+{
+  "layers": {
+    "humanoid": [
+      {
+        "texture": "forager:arcane_robes",
+        "dyeable": {
+          "color_when_undyed": 7037877
+        }
+      }
+    ],
+    "humanoid_baby": [
+      {
+        "texture": "forager:arcane_robes",
+        "dyeable": {
+          "color_when_undyed": 7037877
+        }
+      }
+    ]
+  }
+}

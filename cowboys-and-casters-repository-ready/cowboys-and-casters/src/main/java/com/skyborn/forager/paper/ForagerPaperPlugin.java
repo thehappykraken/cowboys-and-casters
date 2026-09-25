@@ -1,0 +1,116 @@
+package com.skyborn.forager.paper;
+
+import com.skyborn.forager.paper.campaign.CampaignService;
+import com.skyborn.forager.paper.command.ForagerCommand;
+import com.skyborn.forager.paper.community.CommunityService;
+import com.skyborn.forager.paper.data.ProfileRepository;
+import com.skyborn.forager.paper.equipment.EquipmentService;
+import com.skyborn.forager.paper.equipment.SoulboundService;
+import com.skyborn.forager.paper.equipment.MessengerService;
+import com.skyborn.forager.paper.finale.FinaleService;
+import com.skyborn.forager.paper.item.ForagerItems;
+import com.skyborn.forager.paper.item.RecipeService;
+import com.skyborn.forager.paper.listener.GameplayListener;
+import com.skyborn.forager.paper.magic.MagicService;
+import com.skyborn.forager.paper.magic.ManaService;
+import com.skyborn.forager.paper.npc.NpcService;
+import com.skyborn.forager.paper.progression.ProgressionService;
+import com.skyborn.forager.paper.ui.MenuService;
+import com.skyborn.forager.paper.wagon.WagonService;
+import com.skyborn.forager.paper.world.PlacedObjectService;
+import com.skyborn.forager.paper.world.DynamicLightService;
+import org.bukkit.plugin.java.JavaPlugin;
+
+public final class ForagerPaperPlugin extends JavaPlugin {
+    private Keys keys;
+    private ProfileRepository profiles;
+    private ForagerItems items;
+    private ManaService mana;
+    private MagicService magic;
+    private ProgressionService progression;
+    private EquipmentService equipment;
+    private CampaignService campaign;
+    private CommunityService community;
+    private PlacedObjectService objects;
+    private MenuService menus;
+    private WagonService wagons;
+    private FinaleService finale;
+    private NpcService npcs;
+    private MessengerService messenger;
+    private DynamicLightService dynamicLights;
+
+    @Override
+    public void onEnable() {
+        saveDefaultConfig();
+        keys = new Keys(this);
+        profiles = new ProfileRepository(this);
+        items = new ForagerItems(this, keys);
+        mana = new ManaService(this, profiles);
+        magic = new MagicService(this, keys, items, profiles, mana);
+        progression = new ProgressionService(profiles);
+        equipment = new EquipmentService(keys, items, profiles);
+        campaign = new CampaignService(this);
+        community = new CommunityService(this, items, campaign);
+        objects = new PlacedObjectService(this);
+        menus = new MenuService(profiles, items, magic, progression);
+        wagons = new WagonService(this, keys, items);
+        finale = new FinaleService(this, keys, items, profiles, objects);
+        npcs = new NpcService(this, keys, items, profiles, menus);
+        messenger = new MessengerService(this, keys, items);
+        dynamicLights = new DynamicLightService(this, items);
+
+        var manager = getServer().getPluginManager();
+        manager.registerEvents(new GameplayListener(this), this);
+        manager.registerEvents(new SoulboundService(keys), this);
+        manager.registerEvents(wagons, this);
+        manager.registerEvents(finale, this);
+        manager.registerEvents(npcs, this);
+        manager.registerEvents(messenger, this);
+        manager.registerEvents(magic, this);
+
+        var command = new ForagerCommand(this);
+        var registered = getCommand("forager");
+        if (registered == null) throw new IllegalStateException("forager command is missing from plugin.yml");
+        registered.setExecutor(command); registered.setTabCompleter(command);
+        new RecipeService(this, items).register();
+
+        getServer().getScheduler().runTaskLater(this, wagons::restore, 1L);
+        getServer().getScheduler().runTaskTimer(this, mana::tick, 1L, 1L);
+        getServer().getScheduler().runTaskTimer(this, wagons::tick, 1L, 1L);
+        getServer().getScheduler().runTaskTimer(this, finale::tick, 20L, 20L);
+        getServer().getScheduler().runTaskTimer(this, equipment::tick, 20L, 20L);
+        getServer().getScheduler().runTaskTimer(this, campaign::tick, 20L, 20L);
+        getServer().getScheduler().runTaskTimer(this, dynamicLights::tick, 5L, 5L);
+        getServer().getScheduler().runTaskTimerAsynchronously(this, profiles::saveAll, 1200L, 1200L);
+        getLogger().info("FORAGER Paper " + getPluginMeta().getVersion() + " enabled. No Fabric server runtime is required.");
+    }
+
+    @Override
+    public void onDisable() {
+        if (profiles != null) profiles.saveAll();
+        if (wagons != null) { wagons.save(); wagons.removeVisuals(); }
+        if (finale != null) finale.save();
+        if (campaign != null) campaign.save();
+        if (community != null) community.save();
+        if (objects != null) objects.save();
+        if (mana != null) mana.close();
+        if (messenger != null) messenger.recoverAll();
+        if (dynamicLights != null) dynamicLights.close();
+    }
+
+    public Keys keys() { return keys; }
+    public ProfileRepository profiles() { return profiles; }
+    public ForagerItems items() { return items; }
+    public ManaService mana() { return mana; }
+    public MagicService magic() { return magic; }
+    public ProgressionService progression() { return progression; }
+    public EquipmentService equipment() { return equipment; }
+    public CampaignService campaign() { return campaign; }
+    public CommunityService community() { return community; }
+    public PlacedObjectService objects() { return objects; }
+    public MenuService menus() { return menus; }
+    public WagonService wagons() { return wagons; }
+    public FinaleService finale() { return finale; }
+    public NpcService npcs() { return npcs; }
+    public DynamicLightService dynamicLights() { return dynamicLights; }
+}

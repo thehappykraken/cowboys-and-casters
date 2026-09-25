@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "id": "forager:aurelian",
+  "name_key": "forager.civilization.aurelian.name",
+  "chapter_visible": "forager:chapter_01",
+  "visibility": "visible",
+  "palette": {
+    "primary": "#D6A633",
+    "secondary": "#F2E7C9",
+    "accent": "#FFF1A8"
+  },
+  "tags": [
+    "war",
+    "protection",
+    "leadership",
+    "solar"
+  ]
+}

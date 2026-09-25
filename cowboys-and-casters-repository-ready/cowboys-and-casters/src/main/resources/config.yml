@@ -1,0 +1,36 @@
+schema-version: 1
+resource-pack:
+  # Host build/distributions/forager-resource-pack-0.14.0-alpha.1.zip and put its direct HTTPS URL here.
+  url: ''
+  sha1: ''
+  required: true
+  prompt: 'FORAGER requires its visual resource pack.'
+campaign:
+  chapter: 1
+  automatic-progression: true
+  minimum-finale-players: 6
+  sigils-required: 6
+  knowledge-reward: 50
+  diamond-reward: 25
+magic:
+  base-mana: 100
+  regeneration-per-second: 2.0
+  spell-cooldown-ticks: 8
+wagons:
+  max-speed: 0.28
+  step-height: 1
+  require-horse: true
+  inventory-size: 108
+deepvault:
+  enabled: true
+  discovery-radius: 48
+  sigils-per-vault: 3
+finale:
+  sentinel-health: 1600.0
+  conduit-health: 100.0
+  arena-radius: 42
+  forge-door-open-on-first-victory: true
+compatibility:
+  preserve-vanilla-redstone: true
+  disable-automatic-world-edits: false
+

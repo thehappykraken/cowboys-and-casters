@@ -1,0 +1,8 @@
+{
+  "replace": false,
+  "values": [
+    "#forager:magic_focus",
+    "#forager:magic_armor",
+    "minecraft:paper"
+  ]
+}

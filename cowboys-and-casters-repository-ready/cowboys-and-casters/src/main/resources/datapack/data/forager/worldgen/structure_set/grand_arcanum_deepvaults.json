@@ -1,0 +1,14 @@
+{
+  "placement": {
+    "type": "minecraft:random_spread",
+    "salt": 91827461,
+    "separation": 96,
+    "spacing": 160
+  },
+  "structures": [
+    {
+      "structure": "forager:grand_arcanum_deepvault",
+      "weight": 1
+    }
+  ]
+}

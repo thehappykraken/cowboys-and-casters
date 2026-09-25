@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "id": "forager:spell/shadow_veil",
+  "focus_type": "wand",
+  "name_key": "item.forager.scroll_shadow_veil",
+  "tier": 1,
+  "mana_cost": 9,
+  "requirements": {
+    "darkness": 1
+  },
+  "chapter": "forager:chapter_01",
+  "capstone": false,
+  "chapter_01_enabled": true
+}

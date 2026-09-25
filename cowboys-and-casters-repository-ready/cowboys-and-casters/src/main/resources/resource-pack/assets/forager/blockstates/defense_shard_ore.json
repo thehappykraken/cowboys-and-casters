@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "forager:block/defense_shard_ore"
+    }
+  }
+}

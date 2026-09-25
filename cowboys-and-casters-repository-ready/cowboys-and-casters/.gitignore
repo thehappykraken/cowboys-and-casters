@@ -1,0 +1,9 @@
+.gradle/
+.idea/
+build/
+run/
+*.iml
+*.log
+*.zip
+server/plugins/FORAGER/
+

@@ -1,0 +1,124 @@
+#!/usr/bin/env python3
+"""Static release validation for the Paper port and its client resource pack."""
+from __future__ import annotations
+
+import gzip
+import json
+import re
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+RES = ROOT / "src/main/resources/resource-pack"
+DATA = ROOT / "src/main/resources/datapack"
+JAVA = ROOT / "src/main/java"
+errors: list[str] = []
+
+
+def fail(message: str) -> None:
+    errors.append(message)
+
+
+def read_json(path: Path):
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except Exception as exception:
+        fail(f"Invalid JSON {path.relative_to(ROOT)}: {exception}")
+        return {}
+
+
+json_files = list(RES.rglob("*.json")) + list(DATA.rglob("*.json"))
+for file in json_files:
+    read_json(file)
+
+resource_meta = read_json(RES / "pack.mcmeta")
+data_meta = read_json(DATA / "pack.mcmeta")
+if resource_meta.get("pack", {}).get("pack_format") != 88.0:
+    fail("Resource pack format must be 88.0 for Minecraft 26.2")
+if data_meta.get("pack", {}).get("pack_format") != 107.1:
+    fail("Data pack format must be 107.1 for Minecraft 26.2")
+
+index = [line.strip() for line in (ROOT / "src/main/resources/paper-item-index.txt").read_text().splitlines() if line.strip() and not line.startswith("#")]
+for item_id in index:
+    if not (RES / "assets/forager/items" / f"{item_id}.json").is_file():
+        fail(f"Indexed item model is missing: forager:{item_id}")
+
+
+def walk(value):
+    if isinstance(value, dict):
+        for key, child in value.items():
+            yield key, child
+            yield from walk(child)
+    elif isinstance(value, list):
+        for child in value:
+            yield from walk(child)
+
+
+for item_file in (RES / "assets/forager/items").glob("*.json"):
+    data = read_json(item_file)
+    for key, value in walk(data):
+        if key != "model" or not isinstance(value, str) or not value.startswith("forager:"):
+            continue
+        model = value.split(":", 1)[1]
+        if not (RES / "assets/forager/models" / f"{model}.json").is_file():
+            fail(f"{item_file.name} references missing model {value}")
+
+for model_file in (RES / "assets/forager/models").rglob("*.json"):
+    data = read_json(model_file)
+    parent = data.get("parent", "")
+    if isinstance(parent, str) and parent.startswith("forager:"):
+        model = parent.split(":", 1)[1]
+        if not (RES / "assets/forager/models" / f"{model}.json").is_file():
+            fail(f"{model_file.relative_to(ROOT)} references missing parent {parent}")
+    for texture in data.get("textures", {}).values():
+        if not isinstance(texture, str) or texture.startswith("#") or texture.startswith("minecraft:"):
+            continue
+        namespace, name = texture.split(":", 1) if ":" in texture else ("forager", texture)
+        path = RES / f"assets/{namespace}/textures/{name}.png"
+        if not path.is_file():
+            fail(f"{model_file.relative_to(ROOT)} references missing texture {texture}")
+
+for file in JAVA.rglob("*.java"):
+    text = file.read_text(encoding="utf-8")
+    if "net.fabricmc" in text or "net.minecraft." in text:
+        fail(f"Fabric/Minecraft implementation import remains in {file.relative_to(ROOT)}")
+
+for file in (DATA / "data/forager/structure").rglob("*.nbt"):
+    try:
+        raw = gzip.decompress(file.read_bytes())
+    except Exception as exception:
+        fail(f"Unreadable structure {file.relative_to(ROOT)}: {exception}")
+        continue
+    for forbidden in (b"forager:ancient_evertorch", b"forager:flame_shard_ore", b"forager:frost_shard_ore", b"forager:wind_shard_ore", b"forager:light_shard_ore", b"forager:defense_shard_ore", b"forager:blast_shard_ore", b"forager:strike_shard_ore", b"forager:darkness_shard_ore"):
+        if forbidden in raw:
+            fail(f"Unconverted custom block {forbidden.decode()} in {file.relative_to(ROOT)}")
+
+for file in list((DATA / "data/forager/tags/item").rglob("*.json")) + list((DATA / "data/minecraft/tags/item").rglob("*.json")):
+    if re.search(r'"forager:[^"]+"', file.read_text(encoding="utf-8")):
+        fail(f"Paper data pack item tag still references a non-registry custom item: {file.relative_to(ROOT)}")
+
+catalog = (JAVA / "com/skyborn/forager/paper/magic/SpellCatalog.java").read_text(encoding="utf-8")
+spells = set(re.findall(r'(?:wand|staff|capstone)\("([^"]+)"', catalog))
+spells.update(re.findall(r'new SpellDefinition\("([^"]+)"', catalog))
+for spell in spells:
+    if not (RES / "assets/forager/items" / f"scroll_{spell}.json").is_file():
+        fail(f"Spell has no scroll model: {spell}")
+
+required = [
+    ROOT / "src/main/resources/plugin.yml",
+    ROOT / "src/main/resources/config.yml",
+    ROOT / "README.md",
+    ROOT / "START_HERE.md",
+    ROOT / ".github/workflows/build.yml",
+]
+for file in required:
+    if not file.is_file():
+        fail(f"Required release file is missing: {file.relative_to(ROOT)}")
+
+if errors:
+    print("FORAGER Paper validation failed:", file=sys.stderr)
+    for error in errors:
+        print(f" - {error}", file=sys.stderr)
+    raise SystemExit(1)
+
+print(f"FORAGER Paper validation passed: {len(index)} item models, {len(spells)} spells, {len(json_files)} JSON files, {len(list((DATA / 'data/forager/structure').rglob('*.nbt')))} structures.")

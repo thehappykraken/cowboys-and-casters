@@ -1,0 +1,14 @@
+{
+  "fallback": "minecraft:empty",
+  "elements": [
+    {
+      "weight": 1,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "forager:arcanum/deepvault/final_reliquary",
+        "processors": "forager:deepvault_decay",
+        "projection": "rigid"
+      }
+    }
+  ]
+}

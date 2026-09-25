@@ -1,0 +1,182 @@
+package com.skyborn.forager.paper.item;
+
+import com.skyborn.forager.paper.Keys;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.format.TextDecoration;
+import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
+import org.bukkit.Color;
+import org.bukkit.inventory.EquipmentSlot;
+import org.bukkit.inventory.ItemFlag;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.LeatherArmorMeta;
+import org.bukkit.persistence.PersistentDataType;
+import org.bukkit.plugin.Plugin;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Locale;
+import java.util.Optional;
+import java.util.Set;
+import java.util.HashSet;
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
+import io.papermc.paper.datacomponent.DataComponentTypes;
+import org.bukkit.Registry;
+
+public final class ForagerItems {
+    private final Plugin plugin;
+    private final Keys keys;
+    private final Set<String> knownModels = new HashSet<>();
+
+    public ForagerItems(Plugin plugin, Keys keys) {
+        this.plugin = plugin;
+        this.keys = keys;
+        try (var stream = plugin.getResource("paper-item-index.txt")) {
+            if (stream == null) throw new IllegalStateException("paper-item-index.txt is missing");
+            new BufferedReader(new InputStreamReader(stream, StandardCharsets.UTF_8)).lines().map(String::trim).filter(line -> !line.isBlank() && !line.startsWith("#")).forEach(knownModels::add);
+        } catch (java.io.IOException exception) { throw new IllegalStateException("Could not load item model index", exception); }
+    }
+
+    public ItemStack create(String rawId) { return create(rawId, 1); }
+
+    public ItemStack create(String rawId, int amount) {
+        String id = normalize(rawId);
+        if (!hasModel(id)) throw new IllegalArgumentException("Unknown FORAGER item: " + rawId);
+        var stack = new ItemStack(carrier(id), Math.max(1, amount));
+        var meta = stack.getItemMeta();
+        meta.customName(Component.text(displayName(id), rarityColor(id)).decoration(TextDecoration.ITALIC, false));
+        meta.setItemModel(new NamespacedKey("forager", id));
+        meta.getPersistentDataContainer().set(keys.itemId, PersistentDataType.STRING, id);
+        meta.getPersistentDataContainer().set(keys.itemRevision, PersistentDataType.INTEGER, 0);
+        meta.lore(lore(id));
+        meta.addItemFlags(ItemFlag.HIDE_ATTRIBUTES);
+        meta.setMaxStackSize(maxStack(id));
+        if (id.equals("arcane_hood") || id.equals("arcane_robe") || id.equals("aurelian_fieldplate")) {
+            var equippable = meta.getEquippable();
+            equippable.setSlot(id.equals("arcane_hood") ? EquipmentSlot.HEAD : EquipmentSlot.CHEST);
+            equippable.setModel(new NamespacedKey("forager", id.equals("aurelian_fieldplate") ? "aurelian" : "arcane_robes"));
+            meta.setEquippable(equippable);
+            if (meta instanceof LeatherArmorMeta leather) leather.setColor(id.equals("aurelian_fieldplate") ? Color.fromRGB(176, 116, 34) : Color.fromRGB(92, 45, 145));
+        }
+        stack.setItemMeta(meta);
+        if (id.endsWith("_shard")) {
+            String affinity = id.substring(0, id.length() - "_shard".length());
+            var trimMaterial = Registry.TRIM_MATERIAL.get(new NamespacedKey("forager", affinity));
+            if (trimMaterial != null) stack.setData(DataComponentTypes.PROVIDES_TRIM_MATERIAL, trimMaterial);
+        }
+        return stack;
+    }
+
+    public Optional<String> id(ItemStack stack) {
+        if (stack == null || stack.getType().isAir() || !stack.hasItemMeta()) return Optional.empty();
+        return Optional.ofNullable(stack.getItemMeta().getPersistentDataContainer().get(keys.itemId, PersistentDataType.STRING));
+    }
+
+    public boolean is(ItemStack stack, String id) { return id(stack).map(normalize(id)::equals).orElse(false); }
+
+    public boolean consume(org.bukkit.inventory.PlayerInventory inventory, String id, int amount) {
+        int remaining = amount;
+        for (ItemStack stack : inventory.getStorageContents()) {
+            if (remaining <= 0) break;
+            if (!is(stack, id)) continue;
+            int take = Math.min(remaining, stack.getAmount());
+            stack.setAmount(stack.getAmount() - take);
+            remaining -= take;
+        }
+        return remaining == 0;
+    }
+
+    public int count(org.bukkit.inventory.PlayerInventory inventory, String id) {
+        return Arrays.stream(inventory.getStorageContents()).filter(stack -> is(stack, id)).mapToInt(ItemStack::getAmount).sum();
+    }
+
+    public boolean hasModel(String id) {
+        return knownModels.contains(normalize(id));
+    }
+
+    private String normalize(String value) {
+        String id = value.toLowerCase(Locale.ROOT).trim();
+        return id.startsWith("forager:") ? id.substring("forager:".length()) : id;
+    }
+
+    private Material carrier(String id) {
+        if (id.endsWith("_wand")) return Material.BLAZE_ROD;
+        if (id.endsWith("_staff") || id.equals("staff_of_the_pact_keeper")) return Material.STICK;
+        if (id.equals("flame_shard")) return Material.REDSTONE;
+        if (id.equals("frost_shard")) return Material.PRISMARINE_CRYSTALS;
+        if (id.equals("wind_shard")) return Material.EMERALD;
+        if (id.equals("light_shard")) return Material.GLOWSTONE_DUST;
+        if (id.equals("defense_shard")) return Material.LAPIS_LAZULI;
+        if (id.equals("blast_shard")) return Material.BLAZE_POWDER;
+        if (id.equals("strike_shard")) return Material.AMETHYST_SHARD;
+        if (id.equals("darkness_shard")) return Material.ECHO_SHARD;
+        if (id.endsWith("_shard") || id.equals("relic_shard") || id.equals("sentinel_shard")) return Material.AMETHYST_SHARD;
+        if (id.endsWith("_orb")) return Material.ENDER_EYE;
+        if (id.startsWith("scroll_") || id.equals("spell_scroll") || id.endsWith("_survey")) return Material.PAPER;
+        if (id.contains("trim_template")) return Material.NETHERITE_UPGRADE_SMITHING_TEMPLATE;
+        if (id.contains("blade")) return Material.DIAMOND_SWORD;
+        if (id.equals("obsidian_messenger")) return Material.MACE;
+        if (id.equals("aurelian_sunrise")) return Material.MACE;
+        if (id.equals("arcane_hood")) return Material.LEATHER_HELMET;
+        if (id.equals("arcane_robe") || id.equals("aurelian_fieldplate")) return Material.LEATHER_CHESTPLATE;
+        if (id.contains("workbench") || id.contains("forge") || id.contains("ledger") || id.contains("plinth") || id.contains("beacon")) return Material.BRICK;
+        if (id.contains("wagon") || id.contains("doors") || id.contains("crate")) return Material.CHEST;
+        if (id.contains("evertorch")) return Material.TORCH;
+        if (id.contains("bell")) return Material.BELL;
+        if (id.contains("harness")) return Material.SADDLE;
+        if (id.contains("fabric")) return Material.PURPLE_WOOL;
+        return Material.PAPER;
+    }
+
+    private int maxStack(String id) {
+        if (id.endsWith("_wand") || id.endsWith("_staff") || id.contains("blade") || id.equals("obsidian_messenger") || id.equals("aurelian_sunrise")) return 1;
+        if (id.equals("arcane_hood") || id.equals("arcane_robe") || id.equals("aurelian_fieldplate") || id.contains("wagon") || id.contains("doors")) return 1;
+        return 64;
+    }
+
+    private NamedTextColor rarityColor(String id) {
+        if (id.contains("sentinel") || id.equals("aurelian_sunrise") || id.equals("obsidian_messenger") || id.equals("staff_of_the_pact_keeper")) return NamedTextColor.GOLD;
+        if (id.contains("staff") || id.contains("wand") || id.startsWith("scroll_") || id.contains("deepvault")) return NamedTextColor.LIGHT_PURPLE;
+        return NamedTextColor.YELLOW;
+    }
+
+    private List<Component> lore(String id) {
+        var lore = new ArrayList<Component>();
+        String line = switch (id) {
+            case "relic_shard" -> "A fragment of history, warm with forgotten purpose.";
+            case "deepvault_sigil" -> "One of six keys required to awaken the breach.";
+            case "sentinel_shard" -> "A choice of four legendary relics waits within.";
+            case "freight_wagon" -> "Carries passengers and 108 inventory slots.";
+            case "horse_harness" -> "Use near a wagon, then select a horse.";
+            case "arcane_robe", "arcane_hood" -> "Dyeable spellweaver attire. Accepts armor trims.";
+            case "sentinel_blade" -> "Speed, lifesteal, and a chance to Thunderstrike.";
+            case "aurelian_sunrise" -> "A radiant morningstar that shelters nearby allies.";
+            case "staff_of_the_pact_keeper" -> "Spells cost 25% less mana.";
+            case "obsidian_messenger" -> "A returning hammer that may call lightning.";
+            default -> id.startsWith("scroll_") ? "Study this scroll at an Arcane Workbench." : "FORAGER: The Lost Ages";
+        };
+        lore.add(Component.text(line, NamedTextColor.GRAY).decoration(TextDecoration.ITALIC, false));
+        if (id.endsWith("_wand") || id.endsWith("_staff")) {
+            lore.add(Component.text("Right-click to cast. Sneak + scroll to change spell.", NamedTextColor.DARK_PURPLE).decoration(TextDecoration.ITALIC, false));
+        }
+        return lore;
+    }
+
+    private String displayName(String id) {
+        if (id.startsWith("scroll_")) return "Scroll of " + title(id.substring(7));
+        return title(id);
+    }
+
+    private String title(String value) {
+        var result = new StringBuilder();
+        for (String part : value.split("_")) {
+            if (!result.isEmpty()) result.append(' ');
+            result.append(Character.toUpperCase(part.charAt(0))).append(part.substring(1));
+        }
+        return result.toString();
+    }
+}

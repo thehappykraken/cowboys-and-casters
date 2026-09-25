@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "id": "forager:arcanum/quick_channel",
+  "civilization": "forager:arcanum",
+  "name_key": "forager.skill.quick_channel.name",
+  "description_key": "forager.skill.quick_channel.description",
+  "visibility": "visible",
+  "chapter": "forager:chapter_01",
+  "tier": 2,
+  "knowledge_cost": 3,
+  "mastery_requirements": {
+    "forager:arcanum": 20
+  },
+  "prerequisites": [
+    "forager:arcanum/wand_initiate"
+  ],
+  "effects": [
+    {
+      "type": "forager:quick_channel"
+    }
+  ]
+}

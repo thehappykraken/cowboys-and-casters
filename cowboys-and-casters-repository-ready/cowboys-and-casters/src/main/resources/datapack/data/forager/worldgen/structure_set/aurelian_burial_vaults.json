@@ -1,0 +1,14 @@
+{
+  "placement": {
+    "type": "minecraft:random_spread",
+    "salt": 17293043,
+    "separation": 32,
+    "spacing": 68
+  },
+  "structures": [
+    {
+      "structure": "forager:aurelian_burial_vault",
+      "weight": 1
+    }
+  ]
+}

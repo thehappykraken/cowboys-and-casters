@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "id": "forager:arcanum/spell_echo",
+  "civilization": "forager:arcanum",
+  "name_key": "forager.skill.spell_echo.name",
+  "description_key": "forager.skill.spell_echo.description",
+  "visibility": "visible",
+  "chapter": "forager:chapter_01",
+  "tier": 4,
+  "knowledge_cost": 6,
+  "mastery_requirements": {
+    "forager:arcanum": 40
+  },
+  "prerequisites": [
+    "forager:arcanum/efficient_casting",
+    "forager:arcanum/fourth_inscription"
+  ],
+  "effects": [
+    {
+      "type": "forager:spell_echo"
+    }
+  ]
+}

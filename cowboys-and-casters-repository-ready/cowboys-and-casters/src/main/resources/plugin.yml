@@ -1,0 +1,20 @@
+name: ForagerLostAges
+version: '${version}'
+main: com.skyborn.forager.paper.ForagerPaperPlugin
+description: Paper-authoritative port of FORAGER The Lost Ages.
+author: Jordan Fontenot
+api-version: '26.2'
+load: POSTWORLD
+commands:
+  forager:
+    description: Opens and administers FORAGER.
+    usage: /forager help
+    aliases: [fla]
+permissions:
+  forager.use:
+    default: true
+  forager.admin:
+    default: op
+  forager.build:
+    default: op
+
