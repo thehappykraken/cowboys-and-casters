@@ -25,7 +25,7 @@ public final class RecipeService {
         shaped("evertorch", new String[]{" E ", " B ", " S "}, 'E', "evertorch_ember", 'B', Material.BLAZE_ROD, 'S', Material.STICK);
         for (String affinity : new String[]{"flame", "frost", "wind", "light", "defense", "blast", "strike", "darkness"}) {
             shaped(affinity + "_orb", new String[]{"SS", "SS"}, 'S', affinity + "_shard");
-            shaped(affinity + "_wand", new String[]{"  S", " T ", "T  "}, 'S', affinity + "_shard", 'T', Material.STICK);
+            shaped(affinity + "_wand", new String[]{" S", "T "}, 'S', affinity + "_shard", 'T', Material.STICK);
             shaped(affinity + "_staff", new String[]{"  O", " T ", "T  "}, 'O', affinity + "_orb", 'T', Material.STICK);
         }
         shaped("sentinel_blade", new String[]{" S ", " D ", " T "}, 'S', "sentinel_shard", 'D', Material.DIAMOND, 'T', Material.STICK);

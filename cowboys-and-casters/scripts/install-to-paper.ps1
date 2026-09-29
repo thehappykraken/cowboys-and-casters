@@ -13,8 +13,11 @@ if (-not (Test-Path $ServerRoot -PathType Container)) { throw "Server root does 
 $Plugins = Join-Path $ServerRoot "plugins"
 $DataPacks = Join-Path (Join-Path $ServerRoot $WorldName) "datapacks"
 New-Item -ItemType Directory -Force -Path $Plugins, $DataPacks | Out-Null
-$Existing = Get-ChildItem "$Plugins\forager-paper-*.jar" -ErrorAction SilentlyContinue
-if ($Existing) {
+$Existing = @(
+    Get-ChildItem "$Plugins\forager-paper-*.jar" -ErrorAction SilentlyContinue
+    Get-ChildItem "$DataPacks\forager-datapack-*.zip" -ErrorAction SilentlyContinue
+)
+if ($Existing.Count -gt 0) {
     $Backup = Join-Path $ServerRoot ("backups\forager-plugin-" + (Get-Date -Format "yyyyMMdd-HHmmss"))
     New-Item -ItemType Directory -Force -Path $Backup | Out-Null
     $Existing | Copy-Item -Destination $Backup
@@ -23,4 +26,3 @@ if ($Existing) {
 Copy-Item $Jar.FullName -Destination $Plugins
 Copy-Item $DataPack.FullName -Destination $DataPacks -Force
 Write-Host "Installed $($Jar.Name) and $($DataPack.Name). Host the resource pack separately, configure its URL/SHA-1, then restart Paper."
-

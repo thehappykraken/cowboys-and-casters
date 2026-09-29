@@ -4,6 +4,7 @@ import com.skyborn.forager.paper.Keys;
 import com.skyborn.forager.paper.data.ProfileRepository;
 import com.skyborn.forager.paper.item.ForagerItems;
 import com.skyborn.forager.paper.world.PlacedObjectService;
+import com.skyborn.forager.paper.campaign.CampaignService;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
@@ -26,6 +27,7 @@ import org.bukkit.entity.Shulker;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
+import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.EntityDeathEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.persistence.PersistentDataType;
@@ -52,10 +54,12 @@ public final class FinaleService implements Listener {
     private final ForagerItems items;
     private final ProfileRepository profiles;
     private final PlacedObjectService objects;
+    private final CampaignService campaign;
     private final File file;
     private final Set<String> beaconLocations = new LinkedHashSet<>();
     private final Map<String, UUID> deposits = new LinkedHashMap<>();
     private final Set<UUID> participants = new LinkedHashSet<>();
+    private final Set<UUID> rewardEligible = new LinkedHashSet<>();
     private final Set<UUID> conduitIds = new LinkedHashSet<>();
     private Location arena;
     private UUID sentinelId;
@@ -63,8 +67,12 @@ public final class FinaleService implements Listener {
     private BossBar bar;
     private int abilityClock;
 
-    public FinaleService(Plugin plugin, Keys keys, ForagerItems items, ProfileRepository profiles, PlacedObjectService objects) {
-        this.plugin = plugin; this.keys = keys; this.items = items; this.profiles = profiles; this.objects = objects; this.file = new File(plugin.getDataFolder(), "finale.yml"); load();
+    public FinaleService(Plugin plugin, Keys keys, ForagerItems items, ProfileRepository profiles, PlacedObjectService objects, CampaignService campaign) {
+        this.plugin = plugin; this.keys = keys; this.items = items; this.profiles = profiles; this.objects = objects; this.campaign = campaign; this.file = new File(plugin.getDataFolder(), "finale.yml");
+        load();
+        if (arena != null && arena.getWorld() != null) arena.getChunk().load();
+        for (String location : beaconLocations) { Location beacon = parse(location); if (beacon != null) beacon.getChunk().load(); }
+        recoverStaleActors(); if (victory) openForgeDoors();
     }
 
     public void setArena(Location location) { arena = location.getBlock().getLocation().add(0.5, 0, 0.5); save(); }
@@ -77,6 +85,7 @@ public final class FinaleService implements Listener {
     public boolean deposit(Player player, Location beacon, ItemStack held) {
         String locationKey = key(beacon);
         if (!"sigil_beacon".equals(objects.get(beacon))) return false;
+        if (!campaign.has("sealed_depths")) { player.sendMessage(Component.text("The Sigil Beacons remain dormant until the excavation opens the sealed depths.", NamedTextColor.GRAY)); return true; }
         beaconLocations.add(locationKey);
         if (victory || active()) { player.sendMessage(Component.text("The Beacons are already spent.", NamedTextColor.GRAY)); return true; }
         if (!items.is(held, "deepvault_sigil")) { player.sendMessage(Component.text("Insert one Deepvault Sigil.", NamedTextColor.LIGHT_PURPLE)); return true; }
@@ -92,11 +101,11 @@ public final class FinaleService implements Listener {
     }
 
     public boolean start() {
-        if (active() || victory || deposits.size() != 6 || arena == null) return false;
+        if (active() || victory || !campaign.has("sealed_depths") || deposits.size() != 6 || arena == null) return false;
         int nearby = (int) arena.getWorld().getNearbyEntitiesByType(Player.class, arena, plugin.getConfig().getDouble("finale.arena-radius", 42), player -> !player.isDead()).size();
         if (nearby < plugin.getConfig().getInt("campaign.minimum-finale-players", 6)) { announce("The six Sigils answer, but the Breach waits for six living explorers in the chamber."); return false; }
         participants.clear(); conduitIds.clear();
-        List<Location> positions = beaconLocations.stream().limit(6).map(this::parse).toList();
+        List<Location> positions = beaconLocations.stream().map(this::parse).filter(java.util.Objects::nonNull).limit(6).toList();
         for (int i = 0; i < 6; i++) spawnConduit(i < positions.size() ? positions.get(i).clone().add(0.5, 1, 0.5) : ring(i, 12));
         Ravager sentinel = arena.getWorld().spawn(arena, Ravager.class, boss -> {
             boss.getPersistentDataContainer().set(keys.finaleActor, PersistentDataType.STRING, "sentinel");
@@ -141,7 +150,10 @@ public final class FinaleService implements Listener {
             boolean inside = player.getWorld().equals(arena.getWorld()) && player.getLocation().distanceSquared(arena) <= radius * radius;
             if (inside) { bar.addPlayer(player); participants.add(player.getUniqueId()); } else bar.removePlayer(player);
         }
-        if (++abilityClock % 60 == 0) castSentinelAbility(sentinel);
+        int interval = sentinel.getHealth() <= sentinel.getMaxHealth() * 0.5
+                ? plugin.getConfig().getInt("finale.enraged-ability-interval-seconds", 4)
+                : plugin.getConfig().getInt("finale.ability-interval-seconds", 6);
+        if (++abilityClock % Math.max(1, interval) == 0) castSentinelAbility(sentinel);
     }
 
     private void castSentinelAbility(LivingEntity sentinel) {
@@ -166,6 +178,12 @@ public final class FinaleService implements Listener {
     }
 
     @EventHandler
+    public void onAnyDamage(EntityDamageEvent event) {
+        String actor = event.getEntity().getPersistentDataContainer().get(keys.finaleActor, PersistentDataType.STRING);
+        if ("sentinel".equals(actor) && conduitsRemaining() > 0) event.setCancelled(true);
+    }
+
+    @EventHandler
     public void onDeath(EntityDeathEvent event) {
         String actor = event.getEntity().getPersistentDataContainer().get(keys.finaleActor, PersistentDataType.STRING);
         if (actor == null) return;
@@ -177,26 +195,49 @@ public final class FinaleService implements Listener {
     private void complete() {
         victory = true; if (bar != null) { bar.removeAll(); bar = null; }
         Set<UUID> eligible = new LinkedHashSet<>(participants); eligible.addAll(deposits.values());
-        for (UUID id : eligible) {
-            var profile = profiles.get(id);
-            if (!profile.rewards().add("chapter1:awaken_the_forge")) continue;
-            profile.grantKnowledge(plugin.getConfig().getInt("campaign.knowledge-reward", 50)); profiles.save(profile);
-            Player player = Bukkit.getPlayer(id); if (player != null) {
-                player.getInventory().addItem(new ItemStack(Material.DIAMOND, plugin.getConfig().getInt("campaign.diamond-reward", 25)));
-                player.getInventory().addItem(items.create("sentinel_shard"));
-                player.sendTitle("Awaken the Forge", "The Breach Sentinel has fallen", 20, 100, 30);
-            }
-        }
+        rewardEligible.addAll(eligible);
+        for (UUID id : eligible) { Player player = Bukkit.getPlayer(id); if (player != null) claimReward(player); }
         openForgeDoors();
         announce("AWAKEN THE FORGE. The Breach Sentinel falls, and the ancient forge opens forever."); save();
+    }
+
+    public boolean claimReward(Player player) {
+        if (!victory || !rewardEligible.contains(player.getUniqueId())) return false;
+        var profile = profiles.get(player.getUniqueId());
+        if (!profile.rewards().add("chapter1:awaken_the_forge")) return false;
+        profile.grantKnowledge(plugin.getConfig().getInt("campaign.knowledge-reward", 50));
+        profiles.save(profile);
+        giveOrDrop(player, new ItemStack(Material.DIAMOND, plugin.getConfig().getInt("campaign.diamond-reward", 25)));
+        giveOrDrop(player, items.create("sentinel_shard"));
+        for (String recipe : List.of("sentinel_blade", "aurelian_sunrise", "staff_of_the_pact_keeper", "obsidian_messenger")) player.discoverRecipe(new org.bukkit.NamespacedKey(plugin, recipe));
+        var advancement = Bukkit.getAdvancement(new org.bukkit.NamespacedKey("forager", "chapter1/awaken_the_forge"));
+        if (advancement != null) {
+            var progress = player.getAdvancementProgress(advancement);
+            for (String criterion : progress.getRemainingCriteria()) progress.awardCriteria(criterion);
+        }
+        player.sendTitle("Awaken the Forge", "The Breach Sentinel has fallen", 20, 100, 30);
+        return true;
+    }
+
+    private void giveOrDrop(Player player, ItemStack stack) {
+        player.getInventory().addItem(stack).values().forEach(left -> player.getWorld().dropItemNaturally(player.getLocation(), left));
     }
 
     private void openForgeDoors() {
         for (var entry : objects.all().entrySet()) if (entry.getValue().equals("forge_doors")) {
             Location base = parse(entry.getKey()); if (base == null) continue;
+            base.getChunk().load();
             for (int x = -2; x <= 1; x++) for (int y = 0; y < 6; y++) if (base.clone().add(x, y, 0).getBlock().getType() == Material.BARRIER) base.clone().add(x, y, 0).getBlock().setType(Material.AIR);
+            for (ItemDisplay display : base.getWorld().getNearbyEntitiesByType(ItemDisplay.class, base, 8, entity -> "forge_doors".equals(entity.getPersistentDataContainer().get(keys.placedObject, PersistentDataType.STRING)))) display.remove();
             base.getWorld().playSound(base, Sound.BLOCK_IRON_DOOR_OPEN, 1.5f, 0.8f);
         }
+    }
+
+    private void recoverStaleActors() {
+        for (var world : Bukkit.getWorlds()) for (Entity entity : new ArrayList<>(world.getEntities())) {
+            if (entity.getPersistentDataContainer().has(keys.finaleActor, PersistentDataType.STRING)) entity.remove();
+        }
+        sentinelId = null; conduitIds.clear();
     }
 
     public void reset() { for (UUID id : conduitIds) { Entity entity = Bukkit.getEntity(id); if (entity != null) entity.remove(); } conduitIds.clear(); Entity sentinel = sentinelId == null ? null : Bukkit.getEntity(sentinelId); if (sentinel != null) sentinel.remove(); sentinelId = null; participants.clear(); if (bar != null) bar.removeAll(); bar = null; save(); }
@@ -209,10 +250,11 @@ public final class FinaleService implements Listener {
     private void load() {
         if (!file.isFile()) return; var yaml = YamlConfiguration.loadConfiguration(file);
         arena = yaml.getLocation("arena"); victory = yaml.getBoolean("victory"); beaconLocations.addAll(yaml.getStringList("beacons"));
+        for (String id : yaml.getStringList("reward-eligible")) try { rewardEligible.add(UUID.fromString(id)); } catch (IllegalArgumentException ignored) { }
         var section = yaml.getConfigurationSection("deposits"); if (section != null) for (String key : section.getKeys(false)) try { deposits.put(key.replace('|', ':'), UUID.fromString(section.getString(key, ""))); } catch (IllegalArgumentException ignored) { }
     }
     public void save() {
-        var yaml = new YamlConfiguration(); yaml.set("schema", 1); yaml.set("arena", arena); yaml.set("victory", victory); yaml.set("beacons", new ArrayList<>(beaconLocations));
+        var yaml = new YamlConfiguration(); yaml.set("schema", 2); yaml.set("arena", arena); yaml.set("victory", victory); yaml.set("beacons", new ArrayList<>(beaconLocations)); yaml.set("reward-eligible", rewardEligible.stream().map(UUID::toString).toList());
         deposits.forEach((key, value) -> yaml.set("deposits." + key.replace(':', '|'), value.toString()));
         try { yaml.save(file); } catch (IOException exception) { plugin.getLogger().severe("Could not save finale: " + exception.getMessage()); }
     }

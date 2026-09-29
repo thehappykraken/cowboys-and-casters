@@ -19,6 +19,7 @@ import com.skyborn.forager.paper.ui.MenuService;
 import com.skyborn.forager.paper.wagon.WagonService;
 import com.skyborn.forager.paper.world.PlacedObjectService;
 import com.skyborn.forager.paper.world.DynamicLightService;
+import com.skyborn.forager.paper.world.ShardOreService;
 import org.bukkit.plugin.java.JavaPlugin;
 
 public final class ForagerPaperPlugin extends JavaPlugin {
@@ -37,6 +38,7 @@ public final class ForagerPaperPlugin extends JavaPlugin {
     private FinaleService finale;
     private NpcService npcs;
     private MessengerService messenger;
+    private SoulboundService soulbound;
     private DynamicLightService dynamicLights;
 
     @Override
@@ -54,19 +56,22 @@ public final class ForagerPaperPlugin extends JavaPlugin {
         objects = new PlacedObjectService(this);
         menus = new MenuService(profiles, items, magic, progression);
         wagons = new WagonService(this, keys, items);
-        finale = new FinaleService(this, keys, items, profiles, objects);
-        npcs = new NpcService(this, keys, items, profiles, menus);
+        finale = new FinaleService(this, keys, items, profiles, objects, campaign);
+        npcs = new NpcService(this, keys, items, profiles, menus, campaign);
         messenger = new MessengerService(this, keys, items);
         dynamicLights = new DynamicLightService(this, items);
 
         var manager = getServer().getPluginManager();
         manager.registerEvents(new GameplayListener(this), this);
-        manager.registerEvents(new SoulboundService(keys), this);
+        soulbound = new SoulboundService(keys);
+        manager.registerEvents(soulbound, this);
         manager.registerEvents(wagons, this);
+        manager.registerEvents(equipment, this);
         manager.registerEvents(finale, this);
         manager.registerEvents(npcs, this);
         manager.registerEvents(messenger, this);
         manager.registerEvents(magic, this);
+        manager.registerEvents(new ShardOreService(), this);
 
         var command = new ForagerCommand(this);
         var registered = getCommand("forager");
@@ -81,7 +86,9 @@ public final class ForagerPaperPlugin extends JavaPlugin {
         getServer().getScheduler().runTaskTimer(this, equipment::tick, 20L, 20L);
         getServer().getScheduler().runTaskTimer(this, campaign::tick, 20L, 20L);
         getServer().getScheduler().runTaskTimer(this, dynamicLights::tick, 5L, 5L);
-        getServer().getScheduler().runTaskTimerAsynchronously(this, profiles::saveAll, 1200L, 1200L);
+        // Bukkit objects and the profile cache are owned by the main server thread.
+        // Saving synchronously once per minute avoids racing player mutations against YAML serialization.
+        getServer().getScheduler().runTaskTimer(this, profiles::saveAll, 1200L, 1200L);
         getLogger().info("FORAGER Paper " + getPluginMeta().getVersion() + " enabled. No Fabric server runtime is required.");
     }
 
@@ -95,6 +102,7 @@ public final class ForagerPaperPlugin extends JavaPlugin {
         if (objects != null) objects.save();
         if (mana != null) mana.close();
         if (messenger != null) messenger.recoverAll();
+        if (soulbound != null) soulbound.recoverAll();
         if (dynamicLights != null) dynamicLights.close();
     }
 

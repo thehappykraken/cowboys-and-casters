@@ -46,8 +46,10 @@ public final class CommunityService {
     public int contributors() { return contributors.size(); }
 
     public boolean contribute(Player player, String rawId, int requested) {
+        if (!campaign.has("frontier_expeditions")) { player.sendMessage(Component.text("The Excavation Ledger has not opened for contributions yet.", NamedTextColor.GRAY)); return false; }
         Stage stage = current(); if (stage == null) { player.sendMessage(Component.text("The sealed depths are already open.", NamedTextColor.GOLD)); return false; }
-        String id = rawId.contains(":") ? rawId : "minecraft:" + rawId;
+        String normalized = rawId.toLowerCase(java.util.Locale.ROOT).trim();
+        String id = normalized.contains(":") ? normalized : items.hasModel(normalized) ? "forager:" + normalized : "minecraft:" + normalized;
         int required = stage.requirements().getOrDefault(id, 0); if (required == 0) { player.sendMessage(Component.text("That material is not needed for this stage.", NamedTextColor.RED)); return false; }
         int remaining = required - totals.getOrDefault(id, 0); int amount = Math.min(Math.max(1, requested), remaining);
         int available = count(player, id); amount = Math.min(amount, available);
@@ -94,4 +96,3 @@ public final class CommunityService {
         try { yaml.save(file); } catch (IOException exception) { plugin.getLogger().severe("Could not save community data: " + exception.getMessage()); }
     }
 }
-

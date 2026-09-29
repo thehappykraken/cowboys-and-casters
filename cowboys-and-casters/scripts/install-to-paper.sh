@@ -11,7 +11,7 @@ mkdir -p "$server_root/plugins" "$server_root/$world_name/datapacks"
 backup="$server_root/backups/forager-plugin-$(date +%Y%m%d-%H%M%S)"
 mkdir -p "$backup"
 find "$server_root/plugins" -maxdepth 1 -name 'forager-paper-*.jar' -type f -exec mv {} "$backup/" \;
+find "$server_root/$world_name/datapacks" -maxdepth 1 -name 'forager-datapack-*.zip' -type f -exec mv {} "$backup/" \;
 cp "$jar_file" "$server_root/plugins/"
 cp "$datapack_file" "$server_root/$world_name/datapacks/"
 echo "Installed the plugin and datapack. Host/configure the resource pack, then restart Paper."
-

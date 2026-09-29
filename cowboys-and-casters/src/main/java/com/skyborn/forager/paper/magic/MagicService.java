@@ -14,6 +14,7 @@ import org.bukkit.Sound;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Monster;
+import org.bukkit.entity.Mob;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Skeleton;
 import org.bukkit.entity.Zombie;
@@ -58,25 +59,26 @@ public final class MagicService implements Listener {
     public boolean cast(Player caster, ItemStack focusStack) {
         if (!isFocus(focusStack)) return false;
         var profile = profiles.get(caster.getUniqueId());
-        if (!profile.magicAwakened()) { caster.sendMessage(Component.text("The focus is silent. Your magic has not awakened.", NamedTextColor.GRAY)); return true; }
+        if (!profile.magicAwakened()) { caster.sendMessage(Component.text("The focus is silent. Your magic has not awakened.", NamedTextColor.GRAY)); return false; }
         var data = focus(focusStack);
         var spell = SpellCatalog.get(data.selectedSpell());
-        if (spell == null || !data.loadedSpells().contains(spell.id())) { caster.sendMessage(Component.text("This focus has no selected spell.", NamedTextColor.RED)); return true; }
-        if (!data.qualifies(spell)) { caster.sendMessage(Component.text("This focus lacks the required shard affinities.", NamedTextColor.RED)); return true; }
+        if (spell == null || !data.loadedSpells().contains(spell.id())) { caster.sendMessage(Component.text("This focus has no selected spell.", NamedTextColor.RED)); return false; }
+        if (!data.qualifies(spell)) { caster.sendMessage(Component.text("This focus lacks the required shard affinities.", NamedTextColor.RED)); return false; }
         int quickcasting = enchantment(focusStack, "quickcasting");
         long now = System.currentTimeMillis();
-        if (castCooldown.getOrDefault(caster.getUniqueId(), 0L) > now) { caster.sendActionBar(Component.text("The focus is still recovering.")); return true; }
+        if (castCooldown.getOrDefault(caster.getUniqueId(), 0L) > now) { caster.sendActionBar(Component.text("The focus is still recovering.")); return false; }
         double reduction = items.is(focusStack, "staff_of_the_pact_keeper") ? 0.75 : 1.0;
         reduction *= Math.max(0.65, 1.0 - enchantment(focusStack, "conservation") * 0.08);
+        reduction *= Math.max(0.55, 1.0 - equipmentRanks(caster, focusStack, "mana_efficiency") * 0.03);
         double cost = spell.manaCost() * reduction;
         boolean channeled = enchantment(focusStack, "channeling") > 0 && Math.random() < enchantment(focusStack, "channeling") * 0.08;
-        if (!channeled && !mana.spend(caster, cost)) return true;
+        if (!channeled && !mana.spend(caster, cost)) return false;
         castCooldown.put(caster.getUniqueId(), now + Math.max(120, plugin.getConfig().getInt("magic.spell-cooldown-ticks", 8) * 50L - quickcasting * 70L));
-        castPower = 1.0 + enchantment(focusStack, "potency") * 0.12;
-        castRadius = enchantment(focusStack, "expansion") * 1.25;
+        castPower = 1.0 + enchantment(focusStack, "potency") * 0.12 + equipmentRanks(caster, focusStack, "spell_power") * 0.05;
+        castRadius = enchantment(focusStack, "expansion") * 1.25 + equipmentRanks(caster, focusStack, "radius") * 0.5;
         int lingering = enchantment(focusStack, "lingering");
         for (ItemStack armor : caster.getInventory().getArmorContents()) lingering += enchantment(armor, "lingering");
-        castDuration = 1.0 + lingering * 0.15;
+        castDuration = 1.0 + lingering * 0.15 + equipmentRanks(caster, focusStack, "duration") * 0.05;
         try { perform(caster, spell.id(), spell.tier()); }
         finally { castPower = 1; castRadius = 0; castDuration = 1; }
         if (channeled) caster.sendActionBar(Component.text("Channeling preserved your mana.", NamedTextColor.AQUA));
@@ -89,7 +91,8 @@ public final class MagicService implements Listener {
         switch (id) {
             case "ember_spark", "fire_bolt", "fire_strike" -> single(caster, target, 3 + tier * 3, Particle.FLAME, 50 + tier * 30, PotionEffectType.WEAKNESS);
             case "frostbite", "ice_shard", "frostbind" -> single(caster, target, 2 + tier * 2.5, Particle.SNOWFLAKE, 0, PotionEffectType.SLOWNESS);
-            case "gust", "force_tap", "repulse" -> push(caster, target, 1.0 + tier * 0.45, tier * 2);
+            case "gust", "force_tap" -> push(caster, target, 1.0 + tier * 0.45, tier * 2);
+            case "repulse" -> hostiles(caster, 5 + castRadius).forEach(entity -> push(caster, entity, 1.6, 5));
             case "gleam" -> single(caster, target, 4, Particle.END_ROD, 0, PotionEffectType.GLOWING);
             case "arcane_jab" -> single(caster, target, 5, Particle.ENCHANT, 0, null);
             case "lesser_ward", "bulwark", "citadel" -> ward(caster, tier);
@@ -97,8 +100,10 @@ public final class MagicService implements Listener {
             case "gale_step" -> caster.setVelocity(caster.getLocation().getDirection().multiply(1.5).setY(0.55));
             case "radiant_mend" -> heal(caster, 7);
             case "umbral_drain" -> { if (target != null) { target.damage(9, caster); heal(caster, 5); particle(target.getLocation(), Particle.SOUL, 35); } }
-            case "ember_field", "flame_wave", "detonation", "meteor", "cataclysm" -> area(caster, 5 + tier, 4 + tier * 2, Particle.FLAME, true, PotionEffectType.WEAKNESS);
-            case "rime_field", "frost_nova", "blizzard" -> area(caster, 5 + tier, 3 + tier * 1.5, Particle.SNOWFLAKE, false, PotionEffectType.SLOWNESS);
+            case "ember_field", "detonation", "meteor", "cataclysm" -> area(caster, 5 + tier, 4 + tier * 2, Particle.FLAME, true, PotionEffectType.WEAKNESS);
+            case "flame_wave" -> cone(caster, 8 + castRadius, 8, Particle.FLAME, true, PotionEffectType.WEAKNESS);
+            case "rime_field", "blizzard" -> area(caster, 5 + tier, 3 + tier * 1.5, Particle.SNOWFLAKE, false, PotionEffectType.SLOWNESS);
+            case "frost_nova" -> { area(caster, 8 + castRadius, 7.5, Particle.SNOWFLAKE, false, PotionEffectType.SLOWNESS); hostiles(caster, 8 + castRadius).forEach(entity -> push(caster, entity, 1.1, 0)); }
             case "updraft" -> hostiles(caster, 7).forEach(entity -> entity.setVelocity(entity.getVelocity().add(new Vector(0, 1.15, 0))));
             case "lightwell", "healing_circle", "sanctuary" -> allies(caster, 7 + tier).forEach(player -> heal(player, 4 + tier * 2));
             case "shockwave" -> hostiles(caster, 7).forEach(entity -> push(caster, entity, 1.4, 6));
@@ -158,6 +163,18 @@ public final class MagicService implements Listener {
         particle(caster.getLocation().add(0, 1, 0), particle, 90);
     }
 
+    private void cone(Player caster, double radius, double damage, Particle particle, boolean ignite, PotionEffectType effect) {
+        Vector facing = caster.getLocation().getDirection().setY(0).normalize();
+        for (LivingEntity entity : hostiles(caster, radius)) {
+            Vector toward = entity.getLocation().toVector().subtract(caster.getLocation().toVector()).setY(0);
+            if (toward.lengthSquared() == 0 || toward.normalize().dot(facing) < 0.55) continue;
+            entity.damage(damage * castPower, caster);
+            if (ignite) entity.setFireTicks((int) (80 * castDuration));
+            if (effect != null) entity.addPotionEffect(new PotionEffect(effect, (int) (80 * castDuration), 1));
+        }
+        particle(caster.getLocation().add(facing.multiply(3)).add(0, 1, 0), particle, 90);
+    }
+
     private void beam(Player caster, int range, double damage, Particle particle) {
         Location point = caster.getEyeLocation();
         Vector direction = point.getDirection().normalize();
@@ -183,6 +200,10 @@ public final class MagicService implements Listener {
             summon.setCustomNameVisible(true);
             summon.setPersistent(false);
             summon.getPersistentDataContainer().set(keys.summonOwner, PersistentDataType.STRING, caster.getUniqueId().toString());
+            if (summon instanceof Mob mob) {
+                Monster enemy = caster.getWorld().getNearbyEntitiesByType(Monster.class, caster.getLocation(), 16, candidate -> candidate != summon && !candidate.getPersistentDataContainer().has(keys.summonOwner, PersistentDataType.STRING)).stream().findFirst().orElse(null);
+                if (enemy != null) mob.setTarget(enemy);
+            }
             plugin.getServer().getScheduler().runTaskLater(plugin, summon::remove, 20L * 45);
         }
     }
@@ -210,7 +231,7 @@ public final class MagicService implements Listener {
     @EventHandler
     public void onSummonTarget(EntityTargetLivingEntityEvent event) {
         String owner = event.getEntity().getPersistentDataContainer().get(keys.summonOwner, PersistentDataType.STRING);
-        if (owner != null && event.getTarget() instanceof Player player && owner.equals(player.getUniqueId().toString())) event.setCancelled(true);
+        if (owner != null && event.getTarget() instanceof Player) event.setCancelled(true);
     }
 
     private void particle(Location location, Particle particle, int count) { location.getWorld().spawnParticle(particle, location, count, 0.6, 0.6, 0.6, 0.05); }
@@ -219,6 +240,20 @@ public final class MagicService implements Listener {
         String encoded = stack.getItemMeta().getPersistentDataContainer().get(keys.enchantments, PersistentDataType.STRING);
         if (encoded == null) return 0;
         for (String entry : encoded.split(",")) { String[] pair = entry.split("=", 2); if (pair.length == 2 && pair[0].equals(id)) try { return Integer.parseInt(pair[1]); } catch (NumberFormatException ignored) { } }
+        return 0;
+    }
+
+    private int equipmentRanks(Player caster, ItemStack focusStack, String stat) {
+        int total = equipmentRank(focusStack, stat);
+        for (ItemStack armor : caster.getInventory().getArmorContents()) total += equipmentRank(armor, stat);
+        return total;
+    }
+
+    private int equipmentRank(ItemStack stack, String stat) {
+        if (stack == null || !stack.hasItemMeta()) return 0;
+        String encoded = stack.getItemMeta().getPersistentDataContainer().get(keys.equipmentStats, PersistentDataType.STRING);
+        if (encoded == null) return 0;
+        for (String entry : encoded.split(",")) { String[] pair = entry.split("=", 2); if (pair.length == 2 && pair[0].equals(stat)) try { return Integer.parseInt(pair[1]); } catch (NumberFormatException ignored) { } }
         return 0;
     }
 }

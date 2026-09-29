@@ -1,5 +1,5 @@
 {
-  "feature": "minecraft:blue_glazed_terracotta",
+  "feature": "forager:defense_shard_ore",
   "placement": [
     {
       "type": "minecraft:count",

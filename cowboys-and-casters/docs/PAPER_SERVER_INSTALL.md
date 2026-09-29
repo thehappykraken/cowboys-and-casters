@@ -26,10 +26,10 @@ Do not continue if either command reports `BUILD FAILED`.
 Stop the server cleanly. Copy:
 
 ```text
-build/libs/forager-paper-0.14.0-alpha.1.jar
+build/libs/forager-paper-0.14.0-alpha.2.jar
     -> SERVER/plugins/
 
-build/distributions/forager-datapack-0.14.0-alpha.1.zip
+build/distributions/forager-datapack-0.14.0-alpha.2.zip
     -> SERVER/WORLD/datapacks/
 ```
 
@@ -43,19 +43,19 @@ The supplied PowerShell installer can perform those two copies and back up an ol
 
 ## 3. Configure the resource pack
 
-Upload `forager-resource-pack-0.14.0-alpha.1.zip` to a direct HTTPS URL. A GitHub Release asset works. Do not use a GitHub HTML page URL.
+Upload `forager-resource-pack-0.14.0-alpha.2.zip` to a direct HTTPS URL. A GitHub Release asset works. Do not use a GitHub HTML page URL.
 
 Calculate its SHA-1:
 
 ```powershell
-Get-FileHash .\build\distributions\forager-resource-pack-0.14.0-alpha.1.zip -Algorithm SHA1
+Get-FileHash .\build\distributions\forager-resource-pack-0.14.0-alpha.2.zip -Algorithm SHA1
 ```
 
 Start the server once, then edit `plugins/ForagerLostAges/config.yml`:
 
 ```yaml
 resource-pack:
-  url: 'https://your-direct-download/forager-resource-pack-0.14.0-alpha.1.zip'
+  url: 'https://your-direct-download/forager-resource-pack-0.14.0-alpha.2.zip'
   sha1: '40-lowercase-hex-characters'
   required: true
 ```
@@ -89,4 +89,3 @@ The plugin does not replace Paper's tick loop, redstone engine, chunk system, or
 4. Replace the JAR and, when supplied, the datapack ZIP.
 5. Replace the hosted resource pack and update its SHA-1.
 6. Restart and review `latest.log`.
-

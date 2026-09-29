@@ -39,6 +39,7 @@ if data_meta.get("pack", {}).get("pack_format") != 107.1:
     fail("Data pack format must be 107.1 for Minecraft 26.2")
 
 index = [line.strip() for line in (ROOT / "src/main/resources/paper-item-index.txt").read_text().splitlines() if line.strip() and not line.startswith("#")]
+index_set = set(index)
 for item_id in index:
     if not (RES / "assets/forager/items" / f"{item_id}.json").is_file():
         fail(f"Indexed item model is missing: forager:{item_id}")
@@ -62,6 +63,15 @@ for item_file in (RES / "assets/forager/items").glob("*.json"):
         model = value.split(":", 1)[1]
         if not (RES / "assets/forager/models" / f"{model}.json").is_file():
             fail(f"{item_file.name} references missing model {value}")
+
+# Custom items created by loot tables must exist in the Paper item index.
+for data_file in DATA.rglob("*.json"):
+    data = read_json(data_file)
+    for key, value in walk(data):
+        if key == "minecraft:item_model" and isinstance(value, str) and value.startswith("forager:"):
+            item_id = value.split(":", 1)[1]
+            if item_id not in index_set:
+                fail(f"{data_file.relative_to(ROOT)} creates an unindexed item model {value}")
 
 for model_file in (RES / "assets/forager/models").rglob("*.json"):
     data = read_json(model_file)
@@ -103,6 +113,41 @@ spells.update(re.findall(r'new SpellDefinition\("([^"]+)"', catalog))
 for spell in spells:
     if not (RES / "assets/forager/items" / f"scroll_{spell}.json").is_file():
         fail(f"Spell has no scroll model: {spell}")
+
+magic_service = (JAVA / "com/skyborn/forager/paper/magic/MagicService.java").read_text(encoding="utf-8")
+implemented = set(re.findall(r'"([a-z_]+)"', magic_service[magic_service.index("switch (id)"):magic_service.index("private LivingEntity target")]))
+for spell in sorted(spells - implemented):
+    fail(f"Spell has no runtime effect: {spell}")
+
+# Resolve custom configured-feature and template-pool references.
+for placed in (DATA / "data/forager/worldgen/placed_feature").glob("*.json"):
+    feature = read_json(placed).get("feature", "")
+    if isinstance(feature, str) and feature.startswith("forager:"):
+        target = DATA / "data/forager/worldgen/configured_feature" / f"{feature.split(':', 1)[1]}.json"
+        if not target.is_file():
+            fail(f"{placed.relative_to(ROOT)} references missing configured feature {feature}")
+
+for pool_file in (DATA / "data/forager/worldgen/template_pool").rglob("*.json"):
+    pool = read_json(pool_file)
+    for element in pool.get("elements", []):
+        location = element.get("element", {}).get("location", "")
+        if isinstance(location, str) and location.startswith("forager:"):
+            structure = DATA / "data/forager/structure" / f"{location.split(':', 1)[1]}.nbt"
+            if not structure.is_file():
+                fail(f"{pool_file.relative_to(ROOT)} references missing structure {location}")
+
+# Guard release-critical regressions found during the complete audit.
+plugin_source = (JAVA / "com/skyborn/forager/paper/ForagerPaperPlugin.java").read_text(encoding="utf-8")
+wagon_source = (JAVA / "com/skyborn/forager/paper/wagon/WagonService.java").read_text(encoding="utf-8")
+listener_source = (JAVA / "com/skyborn/forager/paper/listener/GameplayListener.java").read_text(encoding="utf-8")
+if "runTaskTimerAsynchronously(this, profiles::saveAll" in plugin_source:
+    fail("Player profiles must not be serialized concurrently with main-thread mutations")
+if 'List.of(wagon.contents())' in wagon_source:
+    fail("Wagon storage serialization must preserve null inventory slots")
+if 'focus.level(affinity) >= 8' not in listener_source:
+    fail("Arcane Workbench must reject shard contributions at maximum affinity")
+if "new ShardOreService()" not in plugin_source:
+    fail("Paper shard ore generation is not registered")
 
 required = [
     ROOT / "src/main/resources/plugin.yml",

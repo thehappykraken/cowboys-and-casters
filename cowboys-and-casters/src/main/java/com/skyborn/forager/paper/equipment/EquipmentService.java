@@ -10,6 +10,10 @@ import org.bukkit.Sound;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.Bukkit;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.Listener;
+import org.bukkit.event.entity.EntityDamageByEntityEvent;
+import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 import org.bukkit.inventory.ItemStack;
@@ -22,27 +26,35 @@ import java.util.Map;
 import java.util.concurrent.ThreadLocalRandom;
 import net.kyori.adventure.text.format.TextDecoration;
 
-public final class EquipmentService {
+public final class EquipmentService implements Listener {
     private final Keys keys;
     private final ForagerItems items;
     private final ProfileRepository profiles;
     private final Map<java.util.UUID, Integer> combo = new LinkedHashMap<>();
     private final Map<java.util.UUID, Long> comboExpiry = new LinkedHashMap<>();
+    private final java.util.Set<java.util.UUID> procGuard = new java.util.HashSet<>();
 
     public EquipmentService(Keys keys, ForagerItems items, ProfileRepository profiles) { this.keys = keys; this.items = items; this.profiles = profiles; }
 
     public boolean upgradeHeld(Player player, String stat) {
         ItemStack stack = player.getInventory().getItemInMainHand();
         String id = items.id(stack).orElse("");
-        if (!(id.contains("blade") || id.equals("aurelian_sunrise") || id.equals("obsidian_messenger") || id.equals("arcane_robe") || id.equals("arcane_hood"))) {
+        boolean weapon = id.contains("blade") || id.equals("aurelian_sunrise") || id.equals("obsidian_messenger");
+        boolean armor = id.equals("arcane_robe") || id.equals("arcane_hood") || id.equals("aurelian_fieldplate");
+        boolean focus = id.endsWith("_wand") || id.endsWith("_staff") || id.equals("staff_of_the_pact_keeper");
+        boolean magicGear = focus || id.equals("arcane_robe") || id.equals("arcane_hood");
+        boolean magicStat = java.util.Set.of("spell_power", "mana_efficiency", "radius", "duration", "capacity").contains(stat);
+        if (!(weapon || armor || focus) || (stat.equals("damage") && !weapon) || (stat.equals("defense") && !armor) || (magicStat && !magicGear) || (stat.equals("capacity") && !focus) || (!stat.equals("damage") && !stat.equals("defense") && !magicStat)) {
             player.sendMessage(Component.text("Hold upgradeable FORAGER equipment.", NamedTextColor.RED)); return false;
         }
-        var profile = profiles.get(player.getUniqueId());
-        if (!profile.spendArtisan(2)) { player.sendMessage(Component.text("Requires 2 Artisan Points.", NamedTextColor.RED)); return false; }
-        if (items.count(player.getInventory(), "honed_runic_edge") < 1) { profile.grantArtisanPoints(2); player.sendMessage(Component.text("Requires one Honed Runic Edge.", NamedTextColor.RED)); return false; }
-        items.consume(player.getInventory(), "honed_runic_edge", 1);
         var meta = stack.getItemMeta();
         Map<String, Integer> values = decode(meta.getPersistentDataContainer().get(keys.equipmentStats, PersistentDataType.STRING));
+        if (values.getOrDefault(stat, 0) >= 5) { player.sendMessage(Component.text("That equipment stat is already at rank 5.", NamedTextColor.GRAY)); return false; }
+        var profile = profiles.get(player.getUniqueId());
+        int artisanCost = profile.skills().contains("forge:careful_hands") ? 1 : 2;
+        if (!profile.spendArtisan(artisanCost)) { player.sendMessage(Component.text("Requires " + artisanCost + " Artisan Point" + (artisanCost == 1 ? "" : "s") + ".", NamedTextColor.RED)); return false; }
+        if (stat.equals("damage") && items.count(player.getInventory(), "honed_runic_edge") < 1) { profile.grantArtisanPoints(artisanCost); player.sendMessage(Component.text("Requires one Honed Runic Edge.", NamedTextColor.RED)); return false; }
+        if (stat.equals("damage")) items.consume(player.getInventory(), "honed_runic_edge", 1);
         values.put(stat, Math.min(5, values.getOrDefault(stat, 0) + 1));
         int revision = meta.getPersistentDataContainer().getOrDefault(keys.itemRevision, PersistentDataType.INTEGER, 0) + 1;
         meta.getPersistentDataContainer().set(keys.itemRevision, PersistentDataType.INTEGER, revision);
@@ -114,13 +126,17 @@ public final class EquipmentService {
     }
 
     public void onHit(Player player, LivingEntity target, ItemStack weapon) {
+        if (!procGuard.add(player.getUniqueId())) return;
+        try {
         int comboLevel = enchantment(weapon, "combo");
         if (comboLevel > 0) {
             long now = System.currentTimeMillis();
             int chain = comboExpiry.getOrDefault(player.getUniqueId(), 0L) < now ? 1 : Math.min(comboLevel + 1, combo.getOrDefault(player.getUniqueId(), 0) + 1);
             combo.put(player.getUniqueId(), chain);
             comboExpiry.put(player.getUniqueId(), now + Math.max(350, 1050 - chain * 160L));
-            player.setVelocity(player.getVelocity().add(player.getLocation().getDirection().multiply(0.04 * chain)));
+            int duration = Math.max(12, 42 - chain * 6);
+            player.addPotionEffect(new PotionEffect(PotionEffectType.HASTE, duration, Math.max(0, chain - 1), true, false, true));
+            player.addPotionEffect(new PotionEffect(PotionEffectType.SPEED, duration, Math.max(0, chain - 1), true, false, true));
             player.sendActionBar(Component.text("Combo " + chain + "/" + (comboLevel + 1), NamedTextColor.GOLD));
         }
         String id = items.id(weapon).orElse("");
@@ -131,6 +147,27 @@ public final class EquipmentService {
         } else if (id.equals("aurelian_sunrise") && random.nextDouble() < 0.06) {
             for (LivingEntity entity : player.getWorld().getNearbyEntitiesByType(LivingEntity.class, target.getLocation(), 6)) if (isUndead(entity)) entity.damage(4, player);
         } else if (id.equals("obsidian_messenger") && random.nextDouble() < 0.12) target.damage(4, player);
+        } finally { procGuard.remove(player.getUniqueId()); }
+    }
+
+    public void modifyOutgoing(EntityDamageByEntityEvent event, Player player, LivingEntity target, ItemStack weapon) {
+        if (procGuard.contains(player.getUniqueId())) return;
+        double damage = event.getDamage();
+        String id = items.id(weapon).orElse("");
+        if (id.equals("sentinel_blade")) damage = Math.max(damage, 8);
+        if (id.equals("obsidian_messenger")) damage = Math.max(damage, 11);
+        if (id.equals("aurelian_sunrise") && isUndead(target)) damage += 15;
+        damage += statRank(weapon, "damage") * 0.75;
+        if (profiles.get(player.getUniqueId()).skills().contains("aurelian:legion_training") && heavyArmorPieces(player) >= 3) damage *= 1.05;
+        event.setDamage(damage);
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onIncomingDamage(EntityDamageEvent event) {
+        if (!(event.getEntity() instanceof Player player)) return;
+        int defense = 0;
+        for (ItemStack armor : player.getInventory().getArmorContents()) defense += statRank(armor, "defense");
+        if (defense > 0) event.setDamage(event.getDamage() * Math.max(0.70, 1.0 - defense * 0.04));
     }
 
     public void tick() {
@@ -138,8 +175,13 @@ public final class EquipmentService {
             int reservoir = 0;
             int warding = 0;
             for (ItemStack armor : player.getInventory().getArmorContents()) { reservoir += enchantment(armor, "reservoir"); warding += enchantment(armor, "warding"); }
-            profiles.get(player.getUniqueId()).maximumMana(100 + reservoir * 15);
+            var profile = profiles.get(player.getUniqueId());
+            profile.maximumMana(100 + reservoir * 15 + (profile.skills().contains("arcanum:resonant_mind") ? 10 : 0));
             if (warding > 0) player.addPotionEffect(new PotionEffect(PotionEffectType.RESISTANCE, 40, Math.min(1, warding - 1), true, false, true));
+            if (profile.skills().contains("tideborn:sure_footing") && player.isInWater()) {
+                player.addPotionEffect(new PotionEffect(PotionEffectType.DOLPHINS_GRACE, 40, 0, true, false, true));
+                player.addPotionEffect(new PotionEffect(PotionEffectType.WATER_BREATHING, 40, 0, true, false, true));
+            }
             String id = items.id(player.getInventory().getItemInMainHand()).orElse("");
             if (id.equals("sentinel_blade")) player.addPotionEffect(new PotionEffect(PotionEffectType.SPEED, 40, 0, true, false, true));
             if (id.equals("aurelian_sunrise")) {
@@ -166,6 +208,21 @@ public final class EquipmentService {
     private boolean isUndead(LivingEntity entity) {
         String name = entity.getType().name();
         return name.contains("ZOMBIE") || name.contains("SKELETON") || name.contains("WITHER") || name.equals("DROWNED") || name.equals("HUSK") || name.equals("PHANTOM");
+    }
+
+    public int statRank(ItemStack stack, String stat) {
+        if (stack == null || !stack.hasItemMeta()) return 0;
+        return decode(stack.getItemMeta().getPersistentDataContainer().get(keys.equipmentStats, PersistentDataType.STRING)).getOrDefault(stat, 0);
+    }
+
+    private int heavyArmorPieces(Player player) {
+        int count = 0;
+        for (ItemStack stack : player.getInventory().getArmorContents()) {
+            if (stack == null) continue;
+            String type = stack.getType().name();
+            if (type.startsWith("IRON_") || type.startsWith("GOLDEN_") || type.startsWith("DIAMOND_") || type.startsWith("NETHERITE_") || items.is(stack, "aurelian_fieldplate")) count++;
+        }
+        return count;
     }
 
     private Map<String, Integer> decode(String data) {

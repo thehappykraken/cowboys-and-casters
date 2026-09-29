@@ -17,11 +17,11 @@ public final class ProgressionService {
     public ProgressionService(ProfileRepository profiles) {
         this.profiles = profiles;
         add(new Skill("aurelian:legion_training", "Legion Training", "aurelian", 2, 10, "+5% melee damage in heavy armor."));
-        add(new Skill("forge:careful_hands", "Careful Hands", "forge", 2, 10, "Equipment repairs consume fewer materials."));
+        add(new Skill("forge:careful_hands", "Careful Hands", "forge", 2, 10, "Equipment Forge upgrades cost 1 fewer Artisan Point."));
         add(new Skill("arcanum:resonant_mind", "Resonant Mind", "arcanum", 2, 10, "+10 maximum mana."));
         add(new Skill("verdant:field_medicine", "Field Medicine", "verdant", 2, 10, "Food restores a small amount of health."));
-        add(new Skill("tideborn:sure_footing", "Sure Footing", "tideborn", 2, 10, "Move more quickly in water."));
-        add(new Skill("veiled:quiet_step", "Quiet Step", "veiled", 2, 10, "Hostiles detect you at shorter range."));
+        add(new Skill("tideborn:sure_footing", "Sure Footing", "tideborn", 2, 10, "Move more quickly and breathe longer in water."));
+        add(new Skill("veiled:quiet_step", "Quiet Step", "veiled", 2, 10, "Distant hostiles lose track of you while sneaking."));
     }
 
     private void add(Skill skill) { skills.put(skill.id(), skill); }
@@ -40,5 +40,15 @@ public final class ProgressionService {
         player.sendMessage(Component.text("Unlocked " + skill.name() + ".", NamedTextColor.GOLD));
         return true;
     }
-}
 
+    public boolean discover(Player player, String discovery, String culture, int knowledge, int mastery, int artisan) {
+        PlayerProfile profile = profiles.get(player.getUniqueId());
+        if (!profile.discoveries().add(discovery)) return false;
+        profile.grantKnowledge(knowledge);
+        profile.grantMastery(culture, mastery);
+        profile.grantArtisanPoints(artisan);
+        profiles.save(profile);
+        player.sendMessage(Component.text("Discovery: +" + knowledge + " Knowledge, +" + mastery + " " + culture + " Mastery" + (artisan > 0 ? ", +" + artisan + " Artisan Points" : "") + ".", NamedTextColor.GOLD));
+        return true;
+    }
+}

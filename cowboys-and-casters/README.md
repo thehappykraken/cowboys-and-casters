@@ -6,17 +6,17 @@ This repository is the Paper-authoritative port of Chapter I. It runs on a norma
 
 `./gradlew build` produces three deployable files:
 
-- `build/libs/forager-paper-0.14.0-alpha.1.jar`, the server plugin
-- `build/distributions/forager-resource-pack-0.14.0-alpha.1.zip`, the required client visuals
-- `build/distributions/forager-datapack-0.14.0-alpha.1.zip`, structures, loot, world generation, trims, and registry data
+- `build/libs/forager-paper-0.14.0-alpha.2.jar`, the server plugin
+- `build/distributions/forager-resource-pack-0.14.0-alpha.2.zip`, the required client visuals
+- `build/distributions/forager-datapack-0.14.0-alpha.2.zip`, structures, loot, world generation, trims, and registry data
 
 The source repository also includes all artwork, structure files, validation tools, Gradle wrapper files, GitHub Actions, and operating documentation.
 
 ## Main systems
 
-- Persistent Knowledge, Artisan Points, six Mastery tracks, skills, discoveries, rewards, and Mana
+- Persistent Knowledge, Artisan Points, six Mastery tracks, functional skills, discoveries, rewards, and Mana, with in-game earning paths
 - Chapter menu, skill menu, Arcane Workbench, Equipment Forge, Excavation Ledger, and Orin trading
-- Eight magic affinities, 42 spells, wands, staffs, robes, hood, shard ores, focus loading, spell selection, Mana, and magic enchantments
+- Eight magic affinities, 42 functional spells, biome-specific shard ores, wands, staffs, robes, hood, focus loading, spell selection, Mana, and magic enchantments
 - Combo, Charging Leap, Soul Bound, nine magic equipment enchantments, equipment ranks, dyeable robes, armor trims, and shard trim bonuses
 - Aurelian ruins and underground Deepvault jigsaw structures with converted Paper-safe structure files and loot
 - Evertorch blocks, embers, charged handheld Evertorches, and temporary held light
@@ -27,6 +27,7 @@ The source repository also includes all artwork, structure files, validation too
 - Four Sentinel Shard relic recipes
 
 Read [START_HERE.md](START_HERE.md), then [docs/PAPER_SERVER_INSTALL.md](docs/PAPER_SERVER_INSTALL.md).
+The completed code and content review is recorded in [docs/AUDIT_REPORT_0.14.0-alpha.2.md](docs/AUDIT_REPORT_0.14.0-alpha.2.md).
 
 ## Build
 

@@ -22,6 +22,8 @@ public final class DynamicLightService {
     private final ForagerItems items;
     private final File recoveryFile;
     private final Map<UUID, Location> active = new LinkedHashMap<>();
+    private boolean recoveryDirty;
+    private long lastRecoverySave;
 
     public DynamicLightService(Plugin plugin, ForagerItems items) {
         this.plugin = plugin;
@@ -31,6 +33,7 @@ public final class DynamicLightService {
     }
 
     public void tick() {
+        boolean changed = false;
         for (Player player : Bukkit.getOnlinePlayers()) {
             boolean holding = items.is(player.getInventory().getItemInMainHand(), "evertorch")
                     || items.is(player.getInventory().getItemInOffHand(), "evertorch");
@@ -40,9 +43,11 @@ public final class DynamicLightService {
             remove(previous);
             if (desired != null && place(desired)) active.put(player.getUniqueId(), desired.getBlock().getLocation());
             else active.remove(player.getUniqueId());
+            changed = true;
         }
-        active.keySet().removeIf(id -> Bukkit.getPlayer(id) == null);
-        saveRecoveryList();
+        if (active.keySet().removeIf(id -> Bukkit.getPlayer(id) == null)) changed = true;
+        if (changed) recoveryDirty = true;
+        if (recoveryDirty && System.currentTimeMillis() - lastRecoverySave >= 5000L) saveRecoveryList();
     }
 
     public void remove(Player player) {
@@ -65,7 +70,8 @@ public final class DynamicLightService {
 
     private boolean place(Location location) {
         Block block = location.getBlock();
-        if (!(block.isEmpty() || block.getType() == Material.LIGHT)) return false;
+        // Never claim an existing light block because removing it later would damage a map build.
+        if (!block.isEmpty()) return false;
         block.setType(Material.LIGHT, false);
         Light data = (Light) block.getBlockData();
         data.setLevel(13);
@@ -98,6 +104,7 @@ public final class DynamicLightService {
     private void saveRecoveryList() {
         var yaml = new YamlConfiguration();
         yaml.set("blocks", active.values().stream().map(location -> location.getWorld().getName() + ":" + location.getBlockX() + ":" + location.getBlockY() + ":" + location.getBlockZ()).toList());
-        try { yaml.save(recoveryFile); } catch (IOException exception) { plugin.getLogger().warning("Could not save dynamic light recovery list: " + exception.getMessage()); }
+        try { yaml.save(recoveryFile); recoveryDirty = false; lastRecoverySave = System.currentTimeMillis(); }
+        catch (IOException exception) { plugin.getLogger().warning("Could not save dynamic light recovery list: " + exception.getMessage()); }
     }
 }

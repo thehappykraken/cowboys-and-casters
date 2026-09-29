@@ -34,6 +34,7 @@ import org.joml.Vector3f;
 import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -61,7 +62,7 @@ public final class WagonService implements Listener {
 
     private UUID spawnInternal(Location location, UUID ownerId, UUID id, ItemStack[] contents, String horseId) {
         Minecart root = location.getWorld().spawn(location, Minecart.class, cart -> {
-            cart.setPersistent(true); cart.setInvulnerable(false); cart.setMaxSpeed(plugin.getConfig().getDouble("wagons.max-speed", 0.28));
+            cart.setPersistent(true); cart.setInvulnerable(true); cart.setMaxSpeed(plugin.getConfig().getDouble("wagons.max-speed", 0.28));
             cart.getPersistentDataContainer().set(keys.wagon, PersistentDataType.STRING, id.toString());
             cart.getPersistentDataContainer().set(keys.wagonOwner, PersistentDataType.STRING, ownerId.toString());
             if (horseId != null && !horseId.isBlank()) cart.getPersistentDataContainer().set(keys.wagonHorse, PersistentDataType.STRING, horseId);
@@ -70,7 +71,7 @@ public final class WagonService implements Listener {
         ItemDisplay display = location.getWorld().spawn(location.clone().add(0, -0.6, 0), ItemDisplay.class, entity -> {
             ItemStack visual;
             try { visual = items.create("wagon_entity"); } catch (IllegalArgumentException ignored) { visual = items.create("freight_wagon"); }
-            entity.setItemStack(visual); entity.setPersistent(true); entity.setViewRange(1.4f);
+            entity.setItemStack(visual); entity.setPersistent(true); entity.setInvulnerable(true); entity.setViewRange(1.4f);
             entity.setTransformation(new Transformation(new Vector3f(0, 0, 0), new Quaternionf(), new Vector3f(1, 1, 1), new Quaternionf()));
             entity.getPersistentDataContainer().set(keys.wagon, PersistentDataType.STRING, id.toString());
         });
@@ -96,6 +97,12 @@ public final class WagonService implements Listener {
                 Location location = yaml.getLocation("wagons." + idText + ".location");
                 String ownerText = yaml.getString("wagons." + idText + ".owner");
                 if (location == null || ownerText == null || location.getWorld() == null) continue;
+                location.getChunk().load();
+                for (Entity entity : new ArrayList<>(location.getWorld().getNearbyEntities(location, 16, 16, 16))) {
+                    String wagonId = entity.getPersistentDataContainer().get(keys.wagon, PersistentDataType.STRING);
+                    String seatId = entity.getPersistentDataContainer().get(keys.wagonSeat, PersistentDataType.STRING);
+                    if (idText.equals(wagonId) || (seatId != null && seatId.startsWith(idText + ":"))) entity.remove();
+                }
                 List<?> stored = yaml.getList("wagons." + idText + ".contents", List.of());
                 ItemStack[] contents = new ItemStack[108];
                 for (int i = 0; i < Math.min(108, stored.size()); i++) if (stored.get(i) instanceof ItemStack item) contents[i] = item;
@@ -218,11 +225,17 @@ public final class WagonService implements Listener {
     }
 
     public void save() {
+        for (OpenStorage open : openStorage.values()) {
+            Wagon wagon = wagons.get(open.wagonId()); if (wagon == null) continue;
+            int offset = (open.page() - 1) * 54;
+            for (int i = 0; i < 54; i++) wagon.contents()[offset + i] = open.inventory().getItem(i);
+        }
         var yaml = new YamlConfiguration();
         for (Wagon wagon : wagons.values()) {
             String base = "wagons." + wagon.id();
             yaml.set(base + ".location", wagon.root().getLocation());
-            yaml.set(base + ".contents", List.of(wagon.contents()));
+            // List.of rejects the null slots used by inventories and caused new wagons to fail on save.
+            yaml.set(base + ".contents", new ArrayList<>(Arrays.asList(wagon.contents().clone())));
             yaml.set(base + ".owner", wagon.root().getPersistentDataContainer().get(keys.wagonOwner, PersistentDataType.STRING));
             yaml.set(base + ".horse", wagon.root().getPersistentDataContainer().get(keys.wagonHorse, PersistentDataType.STRING));
         }

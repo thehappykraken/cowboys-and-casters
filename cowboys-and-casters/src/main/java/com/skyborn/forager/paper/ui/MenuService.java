@@ -68,20 +68,26 @@ public final class MenuService {
             if (slot == 17) slot = 19;
         }
         slot = 28;
+        boolean staff = items.id(focusStack).orElse("").contains("staff");
         for (String spellId : profiles.get(player.getUniqueId()).spells()) {
             var spell = SpellCatalog.get(spellId);
-            if (spell == null || slot >= 53) continue;
+            if (spell == null || (spell.focusType().name().equals("STAFF") != staff) || slot >= 54) continue;
             boolean loaded = focus.loadedSpells().contains(spellId);
-            menu.setItem(slot++, icon(loaded ? Material.ENCHANTED_BOOK : Material.BOOK, spell.name(), List.of(SpellCatalog.summary(spellId), "Mana: " + spell.manaCost(), loaded ? "Loaded. Click to select." : "Click to load.", "Spell: " + spell.id())));
+            menu.setItem(slot++, icon(loaded ? Material.ENCHANTED_BOOK : Material.BOOK, spell.name(), List.of(SpellCatalog.summary(spellId), "Mana: " + spell.manaCost(), loaded ? "Left-click to select. Right-click to unload." : "Click to load.", "Spell: " + spell.id())));
         }
         player.openInventory(menu);
     }
 
     public void openForge(Player player) {
         Inventory menu = Bukkit.createInventory(null, 27, Component.text(FORGE));
-        menu.setItem(11, icon(Material.ANVIL, "Damage Upgrade", List.of("Hold a FORAGER weapon.", "Costs 2 Artisan Points and one Honed Runic Edge.")));
-        menu.setItem(13, icon(Material.SHIELD, "Armor Upgrade", List.of("Hold FORAGER armor.", "Costs 2 Artisan Points.")));
-        menu.setItem(15, icon(Material.ENCHANTED_BOOK, "Custom Enchantments", List.of("Combo, Charging Leap, and Soul Bound are applied through commands or rewards.")));
+        menu.setItem(10, icon(Material.ANVIL, "Damage Rank", List.of("FORAGER weapons", "+0.75 melee damage per rank", "2 Artisan Points + Honed Runic Edge")));
+        menu.setItem(11, icon(Material.SHIELD, "Defense Rank", List.of("FORAGER armor", "4% damage reduction per rank", "2 Artisan Points")));
+        menu.setItem(12, icon(Material.BLAZE_POWDER, "Spell Power Rank", List.of("Focuses, Robes, and Hoods", "+5% spell damage/healing per rank", "2 Artisan Points")));
+        menu.setItem(13, icon(Material.LAPIS_LAZULI, "Mana Efficiency Rank", List.of("Focuses, Robes, and Hoods", "-3% mana cost per rank", "2 Artisan Points")));
+        menu.setItem(14, icon(Material.ENDER_EYE, "Radius Rank", List.of("Focuses, Robes, and Hoods", "+0.5 block area per rank", "2 Artisan Points")));
+        menu.setItem(15, icon(Material.CLOCK, "Duration Rank", List.of("Focuses, Robes, and Hoods", "+5% effect duration per rank", "2 Artisan Points")));
+        menu.setItem(16, icon(Material.BOOKSHELF, "Capacity Rank", List.of("Wands and Staffs", "+1 loaded spell per rank", "2 Artisan Points")));
+        menu.setItem(22, icon(Material.ENCHANTED_BOOK, "Custom Enchantments", List.of("Apply found enchantment books by sneak-right-clicking with the target in your offhand.")));
         player.openInventory(menu);
     }
 
@@ -94,4 +100,3 @@ public final class MenuService {
         return item;
     }
 }
-

@@ -2,6 +2,7 @@ package com.skyborn.forager.paper.npc;
 
 import com.skyborn.forager.paper.Keys;
 import com.skyborn.forager.paper.data.ProfileRepository;
+import com.skyborn.forager.paper.campaign.CampaignService;
 import com.skyborn.forager.paper.item.ForagerItems;
 import com.skyborn.forager.paper.ui.MenuService;
 import net.kyori.adventure.text.Component;
@@ -30,8 +31,9 @@ public final class NpcService implements Listener {
     private final ForagerItems items;
     private final ProfileRepository profiles;
     private final MenuService menus;
+    private final CampaignService campaign;
 
-    public NpcService(Plugin plugin, Keys keys, ForagerItems items, ProfileRepository profiles, MenuService menus) { this.plugin = plugin; this.keys = keys; this.items = items; this.profiles = profiles; this.menus = menus; }
+    public NpcService(Plugin plugin, Keys keys, ForagerItems items, ProfileRepository profiles, MenuService menus, CampaignService campaign) { this.plugin = plugin; this.keys = keys; this.items = items; this.profiles = profiles; this.menus = menus; this.campaign = campaign; }
 
     public Villager spawn(Location location, String rawType) {
         String type = rawType.toLowerCase(Locale.ROOT);
@@ -57,9 +59,9 @@ public final class NpcService implements Listener {
         event.setCancelled(true); Player player = event.getPlayer(); var profile = profiles.get(player.getUniqueId());
         switch (type) {
             case "orin" -> openOrin(player);
-            case "blacksmith" -> menus.openForge(player);
-            case "arcanist" -> { profile.magicAwakened(true); profile.discoveries().add("chapter1:magic_awakened"); profiles.save(profile); player.sendMessage(Component.text("The Arcanist awakens your mana.", NamedTextColor.LIGHT_PURPLE)); menus.openArcane(player); }
-            case "spellweaver" -> player.sendMessage(Component.text("Bring spell scrolls to an Arcane Workbench. I can teach you what the old ink remembers.", NamedTextColor.LIGHT_PURPLE));
+            case "blacksmith" -> { if (require(player, "orin_arrives", "The forge remains cold until Orin's work establishes the relic trade.")) menus.openForge(player); }
+            case "arcanist" -> { if (require(player, "forge_restored", "The Arcanist is still waiting for the town forge to stabilize the relic tools.")) { profile.magicAwakened(true); profile.discoveries().add("chapter1:magic_awakened"); profiles.save(profile); player.sendMessage(Component.text("The Arcanist awakens your mana.", NamedTextColor.LIGHT_PURPLE)); menus.openArcane(player); } }
+            case "spellweaver" -> { if (require(player, "magic_awakened", "The old script remains unreadable until the town witnesses working magic.")) player.sendMessage(Component.text("Bring spell scrolls to an Arcane Workbench. I can teach you what the old ink remembers.", NamedTextColor.LIGHT_PURPLE)); }
             case "stable_keeper" -> player.sendMessage(Component.text("Place a wagon, then use a Horse Harness on a nearby horse. Only a player can take the front bench.", NamedTextColor.GOLD));
             case "mine_foreman" -> { profile.discoveries().add("chapter1:mine_opened"); profiles.save(profile); player.sendMessage(Component.text("The old mine broke into worked stone. Whatever is below was here first.", NamedTextColor.GOLD)); }
             default -> { }
@@ -67,13 +69,23 @@ public final class NpcService implements Listener {
     }
 
     private void openOrin(Player player) {
+        if (!require(player, "ancient_breach", "Orin will not reveal his collection until the mine relics are returned.")) return;
         var inventory = org.bukkit.Bukkit.createInventory(null, 27, Component.text("Orin the Antiquarian"));
         inventory.setItem(10, items.create("aurelian_tablet"));
-        inventory.setItem(12, items.create("honed_runic_edge"));
-        inventory.setItem(14, items.create("deepvault_survey"));
         inventory.setItem(16, items.create("arcane_fabric", 4));
+        if (campaign.has("orin_arrives")) {
+            inventory.setItem(11, items.create("sunforged_blade"));
+            inventory.setItem(12, items.create("honed_runic_edge"));
+            inventory.setItem(13, items.create("aurelian_fieldplate"));
+        }
+        if (campaign.has("frontier_expeditions")) inventory.setItem(14, items.create("deepvault_survey"));
         player.openInventory(inventory);
-        player.sendMessage(Component.text("Orin accepts Relic Shards. Tablet 8, Runic Edge 12, Survey 24, Fabric bundle 6.", NamedTextColor.GOLD));
+        player.sendMessage(Component.text("Orin accepts Relic Shards. Tablet 8, Blade 12, Runic Edge 5, Fieldplate 16, Survey 24, Fabric bundle 6.", NamedTextColor.GOLD));
+    }
+
+    private boolean require(Player player, String milestone, String message) {
+        if (campaign.has(milestone)) return true;
+        player.sendMessage(Component.text(message, NamedTextColor.GRAY)); return false;
     }
 
     private String displayName(String type) {
@@ -88,4 +100,3 @@ public final class NpcService implements Listener {
         };
     }
 }
-

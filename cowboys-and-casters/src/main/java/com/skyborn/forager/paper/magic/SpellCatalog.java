@@ -104,15 +104,15 @@ public final class SpellCatalog {
             case "call_lightning" -> "Strike an exposed targeted creature with lightning.";
             case "nightfall" -> "Hide yourself and weaken nearby hostiles in darkness.";
             case "summon_undead" -> "Summon up to three temporary Bound Dead.";
-            case "resurrection" -> "Recall a recent Soul Remnant using full Mana and a Totem.";
-            case "meteor" -> "Sealed Chapter I capstone: call down a devastating meteor.";
-            case "blizzard" -> "Sealed Chapter I capstone: summon a violent blizzard.";
-            case "tempest" -> "Sealed Chapter I capstone: unleash a magical tempest.";
-            case "sanctuary" -> "Sealed Chapter I capstone: protect nearby allies.";
-            case "citadel" -> "Sealed Chapter I capstone: create an overwhelming ward.";
-            case "cataclysm" -> "Sealed Chapter I capstone: rupture the surrounding area.";
-            case "judgment" -> "Sealed Chapter I capstone: deliver radiant judgment.";
-            case "eclipse" -> "Sealed Chapter I capstone: engulf the area in darkness.";
+            case "resurrection" -> "Arm a 60-second ward that prevents one nearby ally's death.";
+            case "meteor" -> "Call down a devastating fiery blast around you.";
+            case "blizzard" -> "Damage and slow hostiles in a wide frozen storm.";
+            case "tempest" -> "Ward yourself and violently repel nearby hostiles.";
+            case "sanctuary" -> "Strongly heal and regenerate nearby allies.";
+            case "citadel" -> "Create an overwhelming personal defensive ward.";
+            case "cataclysm" -> "Rupture the surrounding area with fire and force.";
+            case "judgment" -> "Deliver radiant damage through a long piercing beam.";
+            case "eclipse" -> "Vanish and weaken nearby hostiles in magical darkness.";
             default -> "Undocumented spell effect.";
         };
     }

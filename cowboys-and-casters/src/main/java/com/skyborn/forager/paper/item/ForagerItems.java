@@ -1,6 +1,8 @@
 package com.skyborn.forager.paper.item;
 
 import com.skyborn.forager.paper.Keys;
+import com.skyborn.forager.paper.magic.FocusData;
+import com.skyborn.forager.paper.magic.MagicAffinity;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextDecoration;
@@ -51,10 +53,20 @@ public final class ForagerItems {
         meta.customName(Component.text(displayName(id), rarityColor(id)).decoration(TextDecoration.ITALIC, false));
         meta.setItemModel(new NamespacedKey("forager", id));
         meta.getPersistentDataContainer().set(keys.itemId, PersistentDataType.STRING, id);
-        meta.getPersistentDataContainer().set(keys.itemRevision, PersistentDataType.INTEGER, 0);
+        meta.getPersistentDataContainer().set(keys.itemRevision, PersistentDataType.INTEGER, id.equals("evertorch") ? 64 : 0);
         meta.lore(lore(id));
         meta.addItemFlags(ItemFlag.HIDE_ATTRIBUTES);
         meta.setMaxStackSize(maxStack(id));
+        if (id.endsWith("_wand") || id.endsWith("_staff")) {
+            String affinityId = id.substring(0, id.lastIndexOf('_'));
+            try {
+                var focus = new FocusData();
+                focus.improve(MagicAffinity.parse(affinityId));
+                meta.getPersistentDataContainer().set(keys.focusData, PersistentDataType.STRING, focus.encode());
+            } catch (IllegalArgumentException ignored) {
+                // Unique focuses without an affinity prefix start unaligned.
+            }
+        }
         if (id.equals("arcane_hood") || id.equals("arcane_robe") || id.equals("aurelian_fieldplate")) {
             var equippable = meta.getEquippable();
             equippable.setSlot(id.equals("arcane_hood") ? EquipmentSlot.HEAD : EquipmentSlot.CHEST);
@@ -122,7 +134,8 @@ public final class ForagerItems {
         if (id.equals("obsidian_messenger")) return Material.MACE;
         if (id.equals("aurelian_sunrise")) return Material.MACE;
         if (id.equals("arcane_hood")) return Material.LEATHER_HELMET;
-        if (id.equals("arcane_robe") || id.equals("aurelian_fieldplate")) return Material.LEATHER_CHESTPLATE;
+        if (id.equals("arcane_robe")) return Material.LEATHER_CHESTPLATE;
+        if (id.equals("aurelian_fieldplate")) return Material.IRON_CHESTPLATE;
         if (id.contains("workbench") || id.contains("forge") || id.contains("ledger") || id.contains("plinth") || id.contains("beacon")) return Material.BRICK;
         if (id.contains("wagon") || id.contains("doors") || id.contains("crate")) return Material.CHEST;
         if (id.contains("evertorch")) return Material.TORCH;
@@ -152,6 +165,7 @@ public final class ForagerItems {
             case "sentinel_shard" -> "A choice of four legendary relics waits within.";
             case "freight_wagon" -> "Carries passengers and 108 inventory slots.";
             case "horse_harness" -> "Use near a wagon, then select a horse.";
+            case "evertorch" -> "Provides held light and places up to 64 temporary torches.";
             case "arcane_robe", "arcane_hood" -> "Dyeable spellweaver attire. Accepts armor trims.";
             case "sentinel_blade" -> "Speed, lifesteal, and a chance to Thunderstrike.";
             case "aurelian_sunrise" -> "A radiant morningstar that shelters nearby allies.";
@@ -161,7 +175,7 @@ public final class ForagerItems {
         };
         lore.add(Component.text(line, NamedTextColor.GRAY).decoration(TextDecoration.ITALIC, false));
         if (id.endsWith("_wand") || id.endsWith("_staff")) {
-            lore.add(Component.text("Right-click to cast. Sneak + scroll to change spell.", NamedTextColor.DARK_PURPLE).decoration(TextDecoration.ITALIC, false));
+            lore.add(Component.text("Right-click to cast. Configure spells at an Arcane Workbench.", NamedTextColor.DARK_PURPLE).decoration(TextDecoration.ITALIC, false));
         }
         return lore;
     }

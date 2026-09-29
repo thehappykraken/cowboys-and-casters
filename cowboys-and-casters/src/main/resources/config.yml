@@ -1,6 +1,6 @@
 schema-version: 1
 resource-pack:
-  # Host build/distributions/forager-resource-pack-0.14.0-alpha.1.zip and put its direct HTTPS URL here.
+  # Host build/distributions/forager-resource-pack-0.14.0-alpha.2.zip and put its direct HTTPS URL here.
   url: ''
   sha1: ''
   required: true
@@ -24,13 +24,17 @@ wagons:
 deepvault:
   enabled: true
   discovery-radius: 48
+  survey-radius-chunks: 192
+  # Unexplored searches are useful but may briefly pause the server, just like vanilla /locate.
+  survey-find-unexplored: true
   sigils-per-vault: 3
 finale:
   sentinel-health: 1600.0
   conduit-health: 100.0
   arena-radius: 42
+  ability-interval-seconds: 6
+  enraged-ability-interval-seconds: 4
   forge-door-open-on-first-victory: true
 compatibility:
   preserve-vanilla-redstone: true
   disable-automatic-world-edits: false
-

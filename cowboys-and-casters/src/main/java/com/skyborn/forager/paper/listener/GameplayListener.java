@@ -12,6 +12,7 @@ import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.Particle;
+import org.bukkit.Registry;
 import org.bukkit.Sound;
 import org.bukkit.block.Block;
 import org.bukkit.enchantments.Enchantment;
@@ -24,10 +25,13 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
+import org.bukkit.event.entity.EntityTargetLivingEntityEvent;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.player.PlayerInputEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
+import org.bukkit.event.player.PlayerItemConsumeEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
+import org.bukkit.event.player.PlayerMoveEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.entity.EntityPickupItemEvent;
 import org.bukkit.event.world.LootGenerateEvent;
@@ -35,6 +39,7 @@ import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.util.Transformation;
+import org.bukkit.util.StructureSearchResult;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
@@ -52,12 +57,16 @@ public final class GameplayListener implements Listener {
     private final ForagerPaperPlugin plugin;
     private final PlainTextComponentSerializer plain = PlainTextComponentSerializer.plainText();
     private final Map<UUID, Long> leapCharge = new java.util.HashMap<>();
+    private final Map<UUID, Long> surveyCooldown = new java.util.HashMap<>();
 
     public GameplayListener(ForagerPaperPlugin plugin) { this.plugin = plugin; }
 
     @EventHandler
     public void onJoin(PlayerJoinEvent event) {
-        plugin.profiles().get(event.getPlayer().getUniqueId());
+        Player joining = event.getPlayer();
+        plugin.profiles().get(joining.getUniqueId());
+        plugin.finale().claimReward(joining);
+        discoverCoreRecipes(joining);
         String url = plugin.getConfig().getString("resource-pack.url", "").trim();
         String hash = plugin.getConfig().getString("resource-pack.sha1", "").trim();
         if (!url.isEmpty() && hash.matches("[0-9a-f]{40}")) event.getPlayer().setResourcePack(url, hash, plugin.getConfig().getBoolean("resource-pack.required", true), Component.text(plugin.getConfig().getString("resource-pack.prompt", "FORAGER visuals")));
@@ -69,15 +78,16 @@ public final class GameplayListener implements Listener {
 
     @EventHandler(priority = EventPriority.HIGH)
     public void onInteract(PlayerInteractEvent event) {
-        if (event.getHand() != EquipmentSlot.HAND || event.getItem() == null) return;
-        Player player = event.getPlayer(); ItemStack held = event.getItem(); String id = plugin.items().id(held).orElse("");
+        if (event.getHand() != EquipmentSlot.HAND) return;
+        Player player = event.getPlayer(); ItemStack held = event.getItem() == null ? new ItemStack(Material.AIR) : event.getItem(); String id = plugin.items().id(held).orElse("");
         if (player.isSneaking() && plugin.equipment().isEnchantmentBook(held)) {
             event.setCancelled(true); plugin.equipment().applyBook(player, held, player.getInventory().getItemInOffHand()); return;
         }
         Block clicked = event.getClickedBlock();
         if (clicked != null) {
             String object = plugin.objects().get(clicked.getLocation());
-            if (object != null && handleObject(player, object, clicked, held)) { event.setCancelled(true); return; }
+            boolean studyingScroll = "arcane_workbench".equals(object) && id.startsWith("scroll_");
+            if (object != null && !studyingScroll && handleObject(player, object, clicked, held)) { event.setCancelled(true); return; }
         }
         if (id.equals("freight_wagon") && clicked != null) {
             event.setCancelled(true); plugin.wagons().spawn(clicked.getRelative(event.getBlockFace()).getLocation().add(0.5, 0.2, 0.5), player); consume(player, held); return;
@@ -95,6 +105,9 @@ public final class GameplayListener implements Listener {
         if (id.equals("evertorch") && clicked != null) {
             event.setCancelled(true); Block target = clicked.getRelative(event.getBlockFace()); if (!target.isEmpty()) return; target.setType(Material.TORCH); plugin.objects().put(target.getLocation(), "evertorch_flame"); damageEvertorch(held, player); return;
         }
+        if (id.equals("deepvault_survey") && event.getAction().name().startsWith("RIGHT")) {
+            event.setCancelled(true); locateDeepvault(player); return;
+        }
         if (plugin.magic().isFocus(held) && event.getAction().name().startsWith("RIGHT")) {
             event.setCancelled(true); if (plugin.magic().cast(player, held)) plugin.campaign().record("cast", player.getUniqueId());
         }
@@ -102,9 +115,9 @@ public final class GameplayListener implements Listener {
 
     private boolean handleObject(Player player, String object, Block block, ItemStack held) {
         return switch (object) {
-            case "arcane_workbench" -> { plugin.menus().openArcane(player); yield true; }
-            case "equipment_forge" -> { plugin.menus().openForge(player); yield true; }
-            case "excavation_ledger" -> { openLedger(player); yield true; }
+            case "arcane_workbench" -> { if (!plugin.campaign().has("forge_restored")) player.sendMessage(Component.text("The Arcane Workbench remains dormant until the town forge is restored.", NamedTextColor.GRAY)); else if (!plugin.profiles().get(player.getUniqueId()).magicAwakened()) player.sendMessage(Component.text("Speak with the Arcanist before using this workbench.", NamedTextColor.GRAY)); else plugin.menus().openArcane(player); yield true; }
+            case "equipment_forge" -> { if (!plugin.campaign().has("orin_arrives")) player.sendMessage(Component.text("The Equipment Forge is not operational yet.", NamedTextColor.GRAY)); else plugin.menus().openForge(player); yield true; }
+            case "excavation_ledger" -> { if (!plugin.campaign().has("frontier_expeditions")) player.sendMessage(Component.text("The Excavation Ledger is still sealed.", NamedTextColor.GRAY)); else openLedger(player); yield true; }
             case "sigil_beacon" -> plugin.finale().deposit(player, block.getLocation(), held);
             case "breach_plinth" -> { if (!plugin.finale().active()) plugin.finale().start(); yield true; }
             default -> false;
@@ -129,6 +142,11 @@ public final class GameplayListener implements Listener {
         if (object != null) {
             event.setDropItems(false);
             if (object.equals("evertorch_flame")) return;
+            if (object.equals("forge_doors")) {
+                Location base = event.getBlock().getLocation();
+                for (int x = -2; x <= 1; x++) for (int y = 0; y < 6; y++) if (base.clone().add(x, y, 0).getBlock().getType() == Material.BARRIER) base.clone().add(x, y, 0).getBlock().setType(Material.AIR);
+                for (ItemDisplay display : base.getWorld().getNearbyEntitiesByType(ItemDisplay.class, base, 8, entity -> "forge_doors".equals(entity.getPersistentDataContainer().get(plugin.keys().placedObject, PersistentDataType.STRING)))) display.remove();
+            }
             event.getBlock().getWorld().dropItemNaturally(event.getBlock().getLocation(), plugin.items().create(object)); return;
         }
         if (event.getBlock().getType() == Material.PEARLESCENT_FROGLIGHT) {
@@ -153,12 +171,17 @@ public final class GameplayListener implements Listener {
             event.setDropItems(false); int fortune = event.getPlayer().getInventory().getItemInMainHand().getEnchantmentLevel(Enchantment.FORTUNE);
             int amount = 1 + (fortune > 0 ? ThreadLocalRandom.current().nextInt(fortune + 1) : 0);
             event.getBlock().getWorld().dropItemNaturally(event.getBlock().getLocation(), plugin.items().create(shard, amount));
+            plugin.progression().discover(event.getPlayer(), "chapter1:shard_" + shard, "arcanum", 1, 2, 0);
         }
     }
 
     @EventHandler
     public void onDamage(EntityDamageByEntityEvent event) {
-        if (event.getDamager() instanceof Player player && event.getEntity() instanceof LivingEntity target) plugin.equipment().onHit(player, target, player.getInventory().getItemInMainHand());
+        if (event.getDamager() instanceof Player player && event.getEntity() instanceof LivingEntity target) {
+            ItemStack weapon = player.getInventory().getItemInMainHand();
+            plugin.equipment().modifyOutgoing(event, player, target, weapon);
+            plugin.equipment().onHit(player, target, weapon);
+        }
     }
 
     @EventHandler
@@ -166,10 +189,12 @@ public final class GameplayListener implements Listener {
         Player player = event.getPlayer(); int level = plugin.equipment().enchantment(player.getInventory().getBoots(), "charging_leap"); if (level <= 0) return;
         if (event.getInput().isSprint() && !event.getInput().isJump()) leapCharge.putIfAbsent(player.getUniqueId(), System.currentTimeMillis());
         if (event.getInput().isJump() && leapCharge.containsKey(player.getUniqueId())) {
-            long elapsed = Math.min(1800, System.currentTimeMillis() - leapCharge.remove(player.getUniqueId())); double charge = elapsed / 1800.0;
+            long chargeTime = Math.max(700, 1800 - (level - 1) * 350L);
+            long elapsed = Math.min(chargeTime, System.currentTimeMillis() - leapCharge.remove(player.getUniqueId())); double charge = elapsed / (double) chargeTime;
             player.setVelocity(player.getLocation().getDirection().multiply(0.35 + charge * 0.3).setY(0.45 + charge * (0.35 + level * 0.12)));
             player.getWorld().spawnParticle(Particle.CLOUD, player.getLocation(), 30, 0.5, 0.1, 0.5, 0.03);
         }
+        if (!event.getInput().isSprint() && !event.getInput().isJump()) leapCharge.remove(player.getUniqueId());
     }
 
     @EventHandler
@@ -186,14 +211,52 @@ public final class GameplayListener implements Listener {
             int level = enchantment.equals("soul_bound") ? 1 : ThreadLocalRandom.current().nextInt(1, 4);
             event.getLoot().add(plugin.equipment().enchantmentBook(enchantment, level));
         }
-        if (event.getEntity() instanceof Player player && (key.contains("aurelian") || key.contains("deepvault"))) plugin.campaign().record("ruin", player.getUniqueId());
+        for (int i = 0; i < event.getLoot().size(); i++) event.getLoot().set(i, normalizeLoot(event.getLoot().get(i)));
+        if (event.getEntity() instanceof Player player && (key.contains("aurelian") || key.contains("deepvault"))) {
+            plugin.campaign().record("ruin", player.getUniqueId());
+            if (key.contains("aurelian")) plugin.progression().discover(player, "chapter1:aurelian_loot", "aurelian", 3, 6, 0);
+            if (key.contains("deepvault")) {
+                plugin.progression().discover(player, "chapter1:deepvault_arcana", "arcanum", 4, 8, 1);
+                plugin.progression().discover(player, "chapter1:deepvault_secrets", "veiled", 2, 10, 1);
+            }
+        }
     }
 
     @EventHandler
     public void onPickup(EntityPickupItemEvent event) {
         if (!(event.getEntity() instanceof Player player)) return;
-        String id = plugin.items().id(event.getItem().getItemStack()).orElse("");
-        if (id.equals("relic_shard") || id.equals("aurelian_tablet") || id.equals("aurelian_insignia")) plugin.campaign().record("ruin", player.getUniqueId());
+        ItemStack picked = event.getItem().getItemStack();
+        String id = plugin.items().id(picked).orElse("");
+        ItemStack normalized = normalizeLoot(picked); if (normalized != picked) event.getItem().setItemStack(normalized);
+        if (id.equals("relic_shard") || id.equals("aurelian_tablet") || id.equals("legion_insignia") || id.equals("cracked_solar_medallion") || id.equals("centurion_seal")) {
+            plugin.campaign().record("ruin", player.getUniqueId());
+            int knowledge = id.equals("relic_shard") ? 2 : 3;
+            plugin.progression().discover(player, "chapter1:found_" + id, "aurelian", knowledge, id.equals("relic_shard") ? 5 : 3, 0);
+        }
+        if (id.equals("sentinel_shard")) for (String recipe : List.of("sentinel_blade", "aurelian_sunrise", "staff_of_the_pact_keeper", "obsidian_messenger")) player.discoverRecipe(new NamespacedKey(plugin, recipe));
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onConsume(PlayerItemConsumeEvent event) {
+        if (!event.getItem().getType().isEdible()) return;
+        Player player = event.getPlayer();
+        plugin.progression().discover(player, "chapter1:frontier_provisions", "verdant", 2, 10, 0);
+        if (plugin.profiles().get(player.getUniqueId()).skills().contains("verdant:field_medicine")) {
+            plugin.getServer().getScheduler().runTask(plugin, () -> player.setHealth(Math.min(player.getMaxHealth(), player.getHealth() + 2)));
+        }
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onMove(PlayerMoveEvent event) {
+        if (event.getTo() == null || event.getFrom().getBlock().equals(event.getTo().getBlock()) || !event.getPlayer().isInWater()) return;
+        plugin.progression().discover(event.getPlayer(), "chapter1:first_swim", "tideborn", 2, 10, 0);
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onHostileTarget(EntityTargetLivingEntityEvent event) {
+        if (!(event.getEntity() instanceof org.bukkit.entity.Monster) || !(event.getTarget() instanceof Player player) || !player.isSneaking()) return;
+        if (!plugin.profiles().get(player.getUniqueId()).skills().contains("veiled:quiet_step")) return;
+        if (event.getEntity().getLocation().distanceSquared(player.getLocation()) > 36) event.setCancelled(true);
     }
 
     @EventHandler
@@ -203,31 +266,44 @@ public final class GameplayListener implements Listener {
         event.setCancelled(true); if (event.getRawSlot() < 0 || event.getRawSlot() >= event.getView().getTopInventory().getSize()) return;
         if (title.equals(MenuService.CHAPTER) && event.getRawSlot() == 12) plugin.menus().openSkills(player);
         else if (title.equals(MenuService.SKILLS)) clickSkill(player, event.getCurrentItem());
-        else if (title.equals(MenuService.ARCANE)) clickArcane(player, event.getRawSlot(), event.getCurrentItem());
-        else if (title.equals(MenuService.FORGE) && (event.getRawSlot() == 11 || event.getRawSlot() == 13)) { if (plugin.equipment().upgradeHeld(player, event.getRawSlot() == 11 ? "damage" : "defense")) plugin.campaign().record("upgrade", player.getUniqueId()); }
+        else if (title.equals(MenuService.ARCANE)) clickArcane(player, event.getRawSlot(), event.getCurrentItem(), event.getClick().isRightClick());
+        else if (title.equals(MenuService.FORGE)) {
+            String stat = switch (event.getRawSlot()) { case 10 -> "damage"; case 11 -> "defense"; case 12 -> "spell_power"; case 13 -> "mana_efficiency"; case 14 -> "radius"; case 15 -> "duration"; case 16 -> "capacity"; default -> null; };
+            if (stat != null && plugin.equipment().upgradeHeld(player, stat)) plugin.campaign().record("upgrade", player.getUniqueId());
+        }
         else if (title.equals("Orin the Antiquarian")) clickOrin(player, event.getRawSlot(), event.getCurrentItem());
     }
 
     private void clickSkill(Player player, ItemStack clicked) { String id = loreValue(clicked, "ID: "); if (id != null) plugin.progression().unlock(player, id); }
-    private void clickArcane(Player player, int slot, ItemStack clicked) {
+    private void clickArcane(Player player, int slot, ItemStack clicked, boolean remove) {
         ItemStack stack = player.getInventory().getItemInMainHand(); if (!plugin.magic().isFocus(stack)) { player.closeInventory(); return; }
         var focus = plugin.magic().focus(stack);
         int affinityIndex = -1; for (int i = 0; i < AFFINITY_SLOTS.length; i++) if (AFFINITY_SLOTS[i] == slot) affinityIndex = i;
         if (affinityIndex >= 0) {
-            MagicAffinity affinity = MagicAffinity.values()[affinityIndex]; int cost = focus.nextShardCost(affinity); String shard = affinity.id() + "_shard";
+            MagicAffinity affinity = MagicAffinity.values()[affinityIndex];
+            if (focus.level(affinity) >= 8) { player.sendMessage(Component.text(affinity.name() + " is already at its maximum rank.", NamedTextColor.GRAY)); return; }
+            int cost = focus.nextShardCost(affinity); String shard = affinity.id() + "_shard";
             if (plugin.items().count(player.getInventory(), shard) < cost) { player.sendMessage(Component.text("Requires " + cost + " " + shard + ".", NamedTextColor.RED)); return; }
             plugin.items().consume(player.getInventory(), shard, cost); focus.improve(affinity); plugin.magic().save(stack, focus); plugin.menus().openArcane(player); return;
         }
         String spellId = loreValue(clicked, "Spell: "); if (spellId == null) return; var spell = SpellCatalog.get(spellId); if (spell == null || !focus.qualifies(spell)) { player.sendMessage(Component.text("This focus does not meet the spell requirements.", NamedTextColor.RED)); return; }
         boolean staff = plugin.items().id(stack).orElse("").contains("staff"); if ((spell.focusType().name().equals("STAFF")) != staff) { player.sendMessage(Component.text("That spell belongs to the other focus tree.", NamedTextColor.RED)); return; }
-        int capacity = staff ? 6 : 4; if (!focus.loadedSpells().contains(spellId) && focus.loadedSpells().size() >= capacity) { player.sendMessage(Component.text("This focus has no open spell slot.", NamedTextColor.RED)); return; }
+        if (remove && focus.loadedSpells().remove(spellId)) {
+            if (focus.selectedSpell().equals(spellId)) focus.selectedSpell("");
+            plugin.magic().save(stack, focus); player.sendMessage(Component.text("Unloaded " + spell.name() + ".", NamedTextColor.GRAY)); plugin.menus().openArcane(player); return;
+        }
+        int capacity = (staff ? 6 : 4) + plugin.equipment().statRank(stack, "capacity"); if (!focus.loadedSpells().contains(spellId) && focus.loadedSpells().size() >= capacity) { player.sendMessage(Component.text("This focus has no open spell slot.", NamedTextColor.RED)); return; }
         focus.loadedSpells().add(spellId); focus.selectedSpell(spellId); plugin.magic().save(stack, focus); player.sendMessage(Component.text("Selected " + spell.name() + ".", NamedTextColor.LIGHT_PURPLE)); plugin.menus().openArcane(player);
     }
 
     private void clickOrin(Player player, int slot, ItemStack clicked) {
-        if (clicked == null) return; int cost = switch (slot) { case 10 -> 8; case 12 -> 12; case 14 -> 24; case 16 -> 6; default -> 0; }; if (cost == 0) return;
+        if (clicked == null) return; int cost = switch (slot) { case 10 -> 8; case 11 -> 12; case 12 -> 5; case 13 -> 16; case 14 -> 24; case 16 -> 6; default -> 0; }; if (cost == 0) return;
         if (plugin.items().count(player.getInventory(), "relic_shard") < cost) { player.sendMessage(Component.text("Orin requires " + cost + " Relic Shards.", NamedTextColor.RED)); return; }
-        plugin.items().consume(player.getInventory(), "relic_shard", cost); player.getInventory().addItem(clicked.clone()); plugin.campaign().record("meet_orin", player.getUniqueId()); player.playSound(player.getLocation(), Sound.ENTITY_VILLAGER_YES, 1, 1);
+        plugin.items().consume(player.getInventory(), "relic_shard", cost);
+        player.getInventory().addItem(clicked.clone()).values().forEach(left -> player.getWorld().dropItemNaturally(player.getLocation(), left));
+        plugin.campaign().record("meet_orin", player.getUniqueId());
+        if (slot == 12) plugin.progression().discover(player, "chapter1:orin_forge_lesson", "forge", 2, 10, 4);
+        player.playSound(player.getLocation(), Sound.ENTITY_VILLAGER_YES, 1, 1);
     }
 
     private void openLedger(Player player) {
@@ -237,7 +313,30 @@ public final class GameplayListener implements Listener {
         player.openInventory(inventory);
     }
 
+    @SuppressWarnings("deprecation")
+    private void locateDeepvault(Player player) {
+        long now = System.currentTimeMillis();
+        if (surveyCooldown.getOrDefault(player.getUniqueId(), 0L) > now) { player.sendActionBar(Component.text("The survey is still recalibrating.")); return; }
+        surveyCooldown.put(player.getUniqueId(), now + 60_000L);
+        var structure = Registry.STRUCTURE.get(new NamespacedKey("forager", "grand_arcanum_deepvault"));
+        if (structure == null) { player.sendMessage(Component.text("The Deepvault registry is unavailable. Confirm that the FORAGER datapack is enabled.", NamedTextColor.RED)); return; }
+        player.sendMessage(Component.text("The survey traces the nearest generated Deepvault...", NamedTextColor.LIGHT_PURPLE));
+        int radius = plugin.getConfig().getInt("deepvault.survey-radius-chunks", 192);
+        boolean unexplored = plugin.getConfig().getBoolean("deepvault.survey-find-unexplored", true);
+        StructureSearchResult result = player.getWorld().locateNearestStructure(player.getLocation(), structure, radius, unexplored);
+        if (result == null) { player.sendMessage(Component.text("No Deepvault answered within the survey range. Travel farther and try again.", NamedTextColor.GRAY)); return; }
+        Location found = result.getLocation();
+        player.sendMessage(Component.text("Deepvault resonance detected near X " + found.getBlockX() + ", Z " + found.getBlockZ() + ".", NamedTextColor.GOLD));
+        player.setCompassTarget(found);
+        plugin.progression().discover(player, "chapter1:deepvault_survey", "veiled", 1, 3, 0);
+    }
+
     private String loreValue(ItemStack item, String prefix) { if (item == null || !item.hasItemMeta() || item.getItemMeta().lore() == null) return null; for (Component line : item.getItemMeta().lore()) { String text = plain.serialize(line); if (text.startsWith(prefix)) return text.substring(prefix.length()); } return null; }
+    private ItemStack normalizeLoot(ItemStack stack) { String id = plugin.items().id(stack).orElse(""); return !id.isBlank() && plugin.items().hasModel(id) && stack.hasItemMeta() && stack.getItemMeta().customName() == null ? plugin.items().create(id, stack.getAmount()) : stack; }
+    private void discoverCoreRecipes(Player player) {
+        for (String recipe : List.of("arcane_hood", "arcane_robe", "freight_wagon", "horse_harness", "arcane_workbench", "equipment_forge", "evertorch", "runebound_trim", "stargazer_trim")) player.discoverRecipe(new NamespacedKey(plugin, recipe));
+        for (String affinity : List.of("flame", "frost", "wind", "light", "defense", "blast", "strike", "darkness")) for (String focus : List.of("_orb", "_wand", "_staff")) player.discoverRecipe(new NamespacedKey(plugin, affinity + focus));
+    }
     private boolean nearObject(Location location, String type, int radius) { for (var entry : plugin.objects().all().entrySet()) if (entry.getValue().equals(type)) { String[] p = entry.getKey().split(":"); if (p.length == 4 && p[0].equals(location.getWorld().getName())) { double dx = Double.parseDouble(p[1]) - location.getX(), dy = Double.parseDouble(p[2]) - location.getY(), dz = Double.parseDouble(p[3]) - location.getZ(); if (dx * dx + dy * dy + dz * dz <= radius * radius) return true; } } return false; }
     private void consume(Player player, ItemStack stack) { if (player.getGameMode() != GameMode.CREATIVE) stack.setAmount(stack.getAmount() - 1); }
     private void damageEvertorch(ItemStack stack, Player player) { var meta = stack.getItemMeta(); int charges = meta.getPersistentDataContainer().getOrDefault(plugin.keys().itemRevision, PersistentDataType.INTEGER, 64) - 1; if (charges <= 0) stack.setAmount(0); else { meta.getPersistentDataContainer().set(plugin.keys().itemRevision, PersistentDataType.INTEGER, charges); meta.lore(List.of(Component.text("Charges: " + charges + "/64", NamedTextColor.LIGHT_PURPLE))); stack.setItemMeta(meta); } player.sendActionBar(Component.text("Evertorch charges: " + Math.max(0, charges) + "/64")); }

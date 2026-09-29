@@ -36,3 +36,4 @@ Protection, inventory, custom-item, anti-cheat, vehicle, death-inventory, and re
 
 Wagons use one minecart carrier, one ItemDisplay model, and lightweight seat entities. The detailed appearance is a client-side model, not hundreds of server entities. The Sentinel, NPCs, and doors use the same display-model approach. Dynamic Evertorch lighting updates every five ticks and tracks only online holders.
 
+Deepvault Surveys use the same synchronous structure search as vanilla `/locate`. A survey has a 60-second per-player cooldown. If the first survey causes a noticeable pause on your hardware, lower `deepvault.survey-radius-chunks` or set `deepvault.survey-find-unexplored` to `false`.
