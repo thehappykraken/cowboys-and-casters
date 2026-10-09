@@ -9,25 +9,31 @@ on:
 permissions:
   contents: read
 
+# Supersede an in-progress run of the same event on the same branch. The event name is part of
+# the group so a push run never cancels the pull_request run (a required check) for that branch.
+concurrency:
+  group: build-${{ github.event_name }}-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
+
 jobs:
   build:
     # ARC scale set defined in ~/arc-runner (helm release github-arc-custom-runners).
     runs-on: github-arc-custom-runners
+    timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '25'
       # validateForagerContent runs tools/validate_paper_port.py; the ARC runner image has no Python.
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
-          python-version: '3.x'
-      - uses: gradle/actions/setup-gradle@v4
-      - name: Validate content
-        run: ./gradlew validateForagerContent
-      - name: Build distributions
-        run: ./gradlew clean build
+          python-version: '3.12'
+      - uses: gradle/actions/setup-gradle@v6
+      # `check` (part of `build`) depends on validateForagerContent, so content is validated here too.
+      - name: Build and validate
+        run: ./gradlew build
       # Branch-specific artifact name. The branch is passed through env, never interpolated
       # into the script, because branch names may contain shell metacharacters. Characters
       # outside [A-Za-z0-9._-] become '-' (also keeps '/' out of the artifact name).
@@ -39,12 +45,21 @@ jobs:
           version=$(sed -n 's/^version=//p' gradle.properties)
           slug=$(printf '%s' "$BRANCH" | tr -c 'A-Za-z0-9._-' '-' | cut -c1-100)
           echo "name=forager-paper-${version}-${slug}" >> "$GITHUB_OUTPUT"
-      # Deleted by .github/workflows/remove-branch-artifacts.yml when the branch is deleted.
-      - uses: actions/upload-artifact@v4
+      # Both artifacts are deleted by .github/workflows/cleanup.yml when the branch is deleted.
+      # Bundle: plugin jar + resource pack + datapack in one zip. Contents are already compressed.
+      - uses: actions/upload-artifact@v7
         with:
           name: ${{ steps.artifact.outputs.name }}
           if-no-files-found: error
+          compression-level: 0
           path: |
             build/libs/forager-paper-*.jar
             build/distributions/forager-resource-pack-*.zip
             build/distributions/forager-datapack-*.zip
+      # Standalone plugin jar: archive=false uploads the file as-is (no zip wrapper), and the
+      # artifact is named after the file, e.g. forager-paper-<version>.jar.
+      - uses: actions/upload-artifact@v7
+        with:
+          archive: false
+          if-no-files-found: error
+          path: build/libs/forager-paper-*.jar

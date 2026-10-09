@@ -14,7 +14,7 @@ jobs:
     runs-on: github-arc-custom-runners
     steps:
       - name: Delete artifacts built from the deleted branch
-        uses: actions/github-script@v7
+        uses: actions/github-script@v8
         env:
           BRANCH: ${{ github.event.ref }}
         with:
