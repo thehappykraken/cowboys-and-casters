@@ -33,10 +33,10 @@ for file in json_files:
 
 resource_meta = read_json(RES / "pack.mcmeta")
 data_meta = read_json(DATA / "pack.mcmeta")
-if resource_meta.get("pack", {}).get("pack_format") != 88.0:
-    fail("Resource pack format must be 88.0 for Minecraft 26.2")
-if data_meta.get("pack", {}).get("pack_format") != 107.1:
-    fail("Data pack format must be 107.1 for Minecraft 26.2")
+if resource_meta.get("pack", {}).get("min_format") != 88 or resource_meta.get("pack", {}).get("max_format") != 88:
+    fail("Resource pack min_format/max_format must be 88 for Minecraft 26.2")
+if data_meta.get("pack", {}).get("min_format") != [107, 1] or data_meta.get("pack", {}).get("max_format") != [107, 1]:
+    fail("Data pack min_format/max_format must be [107, 1] for Minecraft 26.2")
 
 index = [line.strip() for line in (ROOT / "src/main/resources/paper-item-index.txt").read_text().splitlines() if line.strip() and not line.startswith("#")]
 index_set = set(index)
@@ -106,6 +106,9 @@ for file in (DATA / "data/forager/structure").rglob("*.nbt"):
 for file in list((DATA / "data/forager/tags/item").rglob("*.json")) + list((DATA / "data/minecraft/tags/item").rglob("*.json")):
     if re.search(r'"forager:[^"]+"', file.read_text(encoding="utf-8")):
         fail(f"Paper data pack item tag still references a non-registry custom item: {file.relative_to(ROOT)}")
+for file in (path for path in DATA.rglob("*.json") if "/tags/block/" in path.as_posix()):
+    if re.search(r'"forager:[^"]+"', file.read_text(encoding="utf-8")):
+        fail(f"Paper block tag references a Fabric-only block: {file.relative_to(ROOT)}")
 
 catalog = (JAVA / "com/skyborn/forager/paper/magic/SpellCatalog.java").read_text(encoding="utf-8")
 spells = set(re.findall(r'(?:wand|staff|capstone)\("([^"]+)"', catalog))
@@ -146,8 +149,10 @@ if 'List.of(wagon.contents())' in wagon_source:
     fail("Wagon storage serialization must preserve null inventory slots")
 if 'focus.level(affinity) >= 8' not in listener_source:
     fail("Arcane Workbench must reject shard contributions at maximum affinity")
-if "new ShardOreService()" not in plugin_source:
+if "new ShardOreService(oreTracker)" not in plugin_source:
     fail("Paper shard ore generation is not registered")
+if "oreTracker().take(event.getBlock())" not in listener_source:
+    fail("FORAGER ore drops must be limited to tracked generated blocks")
 
 required = [
     ROOT / "src/main/resources/plugin.yml",

@@ -1,6 +1,7 @@
 {
   "pack": {
-    "pack_format": 88.0,
+    "min_format": 88,
+    "max_format": 88,
     "description": "FORAGER: The Lost Ages Paper visuals"
   }
 }

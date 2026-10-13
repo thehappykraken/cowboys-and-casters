@@ -1,0 +1,162 @@
+[
+  {
+    "stage": "ancient_breach",
+    "offers": [
+      {
+        "id": "forager:orin/tablet_exchange",
+        "slot": 10,
+        "result": "relic_shard",
+        "result_count": 2,
+        "cost": "aurelian_tablet",
+        "cost_count": 1,
+        "unique": false,
+        "required_discovery": ""
+      },
+      {
+        "id": "forager:orin/insignia_exchange",
+        "slot": 11,
+        "result": "relic_shard",
+        "result_count": 3,
+        "cost": "legion_insignia",
+        "cost_count": 1,
+        "unique": false,
+        "required_discovery": ""
+      },
+      {
+        "id": "forager:orin/medallion_exchange",
+        "slot": 12,
+        "result": "relic_shard",
+        "result_count": 4,
+        "cost": "cracked_solar_medallion",
+        "cost_count": 1,
+        "unique": false,
+        "required_discovery": ""
+      },
+      {
+        "id": "forager:orin/seal_exchange",
+        "slot": 13,
+        "result": "relic_shard",
+        "result_count": 6,
+        "cost": "centurion_seal",
+        "cost_count": 1,
+        "unique": false,
+        "required_discovery": ""
+      },
+      {
+        "id": "forager:orin/supply_crate",
+        "slot": 14,
+        "result": "expedition_supply_crate",
+        "result_count": 1,
+        "cost": "relic_shard",
+        "cost_count": 3,
+        "unique": false,
+        "required_discovery": ""
+      },
+      {
+        "id": "forager:orin/honed_edge",
+        "slot": 15,
+        "result": "honed_runic_edge",
+        "result_count": 1,
+        "cost": "relic_shard",
+        "cost_count": 5,
+        "unique": false,
+        "required_discovery": ""
+      }
+    ]
+  },
+  {
+    "stage": "orin_arrives",
+    "offers": [
+      {
+        "id": "forager:orin/sunforged_blade",
+        "slot": 16,
+        "result": "sunforged_blade",
+        "result_count": 1,
+        "cost": "relic_shard",
+        "cost_count": 12,
+        "unique": false,
+        "required_discovery": "forager:milestone/first_aurelian_ruin"
+      },
+      {
+        "id": "forager:orin/aurelian_fieldplate",
+        "slot": 19,
+        "result": "aurelian_fieldplate",
+        "result_count": 1,
+        "cost": "relic_shard",
+        "cost_count": 16,
+        "unique": false,
+        "required_discovery": "forager:collection/aurelian_antiquities"
+      }
+    ]
+  },
+  {
+    "stage": "frontier_expeditions",
+    "offers": [
+      {
+        "id": "forager:orin/equipment_forge",
+        "slot": 20,
+        "result": "equipment_forge",
+        "result_count": 1,
+        "cost": "relic_shard",
+        "cost_count": 10,
+        "unique": false,
+        "required_discovery": "forager:ruin/legion_burial_vault"
+      },
+      {
+        "id": "forager:orin/vault_supplies",
+        "slot": 21,
+        "result": "expedition_supply_crate",
+        "result_count": 2,
+        "cost": "relic_shard",
+        "cost_count": 5,
+        "unique": false,
+        "required_discovery": "forager:ruin/legion_burial_vault"
+      }
+    ]
+  },
+  {
+    "stage": "sealed_depths",
+    "offers": [
+      {
+        "id": "forager:orin/first_expedition_seal",
+        "slot": 22,
+        "result": "seal_of_the_first_expedition",
+        "result_count": 1,
+        "cost": "relic_shard",
+        "cost_count": 20,
+        "unique": true,
+        "required_discovery": "forager:collection/aurelian_antiquities"
+      }
+    ]
+  },
+  {
+    "stage": "ancient_breach",
+    "offers": [
+      {
+        "id": "fabric",
+        "slot": 24,
+        "result": "arcane_fabric",
+        "result_count": 4,
+        "cost": "relic_shard",
+        "cost_count": 6,
+        "unique": false,
+        "required_discovery": ""
+      }
+    ]
+  },
+  {
+    "stage": "frontier_expeditions",
+    "offers": [
+      {
+        "id": "survey",
+        "slot": 25,
+        "result": "deepvault_survey",
+        "result_count": 1,
+        "cost": "relic_shard",
+        "cost_count": 24,
+        "unique": false,
+        "required_discovery": ""
+      }
+    ]
+  }
+]

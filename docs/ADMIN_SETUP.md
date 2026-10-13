@@ -61,6 +61,8 @@ Each beacon accepts one Deepvault Sigil. A single player may fill only one beaco
 
 ```text
 /forager status
+/forager doctor
+/forager doctor worldgen
 /forager finale status
 /forager campaign objective
 ```

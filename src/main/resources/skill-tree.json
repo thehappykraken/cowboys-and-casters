@@ -1,0 +1,458 @@
+[
+  {
+    "id": "forager:arcanum/arcane_sensitivity",
+    "name": "Arcane Sensitivity",
+    "description": "Gain Night Vision while holding an enchanted item.",
+    "knowledge_cost": 2,
+    "mastery_requirements": {
+      "forager:arcanum": 10
+    },
+    "prerequisites": [],
+    "effect": "arcane_sensitivity"
+  },
+  {
+    "id": "forager:arcanum/charged_casting",
+    "name": "Charged Casting",
+    "description": "Staff spell damage is increased by 10%.",
+    "knowledge_cost": 4,
+    "mastery_requirements": {
+      "forager:arcanum": 20
+    },
+    "prerequisites": [
+      "forager:arcanum/deep_reservoir"
+    ],
+    "effect": "charged_casting"
+  },
+  {
+    "id": "forager:arcanum/deep_reservoir",
+    "name": "Deep Reservoir",
+    "description": "Increase maximum Mana by 20.",
+    "knowledge_cost": 3,
+    "mastery_requirements": {
+      "forager:arcanum": 20
+    },
+    "prerequisites": [
+      "forager:arcanum/staff_initiate"
+    ],
+    "effect": "deep_reservoir"
+  },
+  {
+    "id": "forager:arcanum/efficient_casting",
+    "name": "Efficient Casting",
+    "description": "Wand spells cost 2 less Mana.",
+    "knowledge_cost": 4,
+    "mastery_requirements": {
+      "forager:arcanum": 20
+    },
+    "prerequisites": [
+      "forager:arcanum/quick_channel"
+    ],
+    "effect": "efficient_casting"
+  },
+  {
+    "id": "forager:arcanum/enchanters_lore",
+    "name": "Enchanter's Lore",
+    "description": "Gain 1 bonus experience when mining ore with an enchanted tool.",
+    "knowledge_cost": 3,
+    "mastery_requirements": {
+      "forager:arcanum": 20
+    },
+    "prerequisites": [
+      "forager:arcanum/arcane_sensitivity"
+    ],
+    "effect": "enchanters_lore"
+  },
+  {
+    "id": "forager:arcanum/fifth_inscription",
+    "name": "Fifth Inscription",
+    "description": "Unlock a fifth staff spell slot.",
+    "knowledge_cost": 5,
+    "mastery_requirements": {
+      "forager:arcanum": 30
+    },
+    "prerequisites": [
+      "forager:arcanum/fourth_staff_inscription"
+    ],
+    "effect": "fifth_inscription"
+  },
+  {
+    "id": "forager:arcanum/fine_focus",
+    "name": "Fine Focus",
+    "description": "Wand targeting gains range and a wider acquisition cone.",
+    "knowledge_cost": 6,
+    "mastery_requirements": {
+      "forager:arcanum": 40
+    },
+    "prerequisites": [
+      "forager:arcanum/mobile_casting"
+    ],
+    "effect": "fine_focus"
+  },
+  {
+    "id": "forager:arcanum/fourth_inscription",
+    "name": "Fourth Inscription",
+    "description": "Unlock a fourth wand spell slot.",
+    "knowledge_cost": 5,
+    "mastery_requirements": {
+      "forager:arcanum": 30
+    },
+    "prerequisites": [
+      "forager:arcanum/third_inscription"
+    ],
+    "effect": "fourth_inscription"
+  },
+  {
+    "id": "forager:arcanum/fourth_staff_inscription",
+    "name": "Fourth Staff Inscription",
+    "description": "Unlock a fourth staff spell slot.",
+    "knowledge_cost": 3,
+    "mastery_requirements": {
+      "forager:arcanum": 20
+    },
+    "prerequisites": [
+      "forager:arcanum/staff_initiate"
+    ],
+    "effect": "fourth_staff_inscription"
+  },
+  {
+    "id": "forager:arcanum/lingering_field",
+    "name": "Lingering Field",
+    "description": "Spell fields and status effects last 3 seconds longer.",
+    "knowledge_cost": 4,
+    "mastery_requirements": {
+      "forager:arcanum": 30
+    },
+    "prerequisites": [
+      "forager:arcanum/deep_reservoir"
+    ],
+    "effect": "lingering_field"
+  },
+  {
+    "id": "forager:arcanum/master_wandcraft",
+    "name": "Master Wandcraft",
+    "description": "Wand spell damage is increased by 20%.",
+    "knowledge_cost": 8,
+    "mastery_requirements": {
+      "forager:arcanum": 50
+    },
+    "prerequisites": [
+      "forager:arcanum/spell_echo",
+      "forager:arcanum/fine_focus"
+    ],
+    "effect": "master_wandcraft"
+  },
+  {
+    "id": "forager:arcanum/mobile_casting",
+    "name": "Mobile Casting",
+    "description": "Casting grants a brief burst of movement speed.",
+    "knowledge_cost": 4,
+    "mastery_requirements": {
+      "forager:arcanum": 30
+    },
+    "prerequisites": [
+      "forager:arcanum/quick_channel"
+    ],
+    "effect": "mobile_casting"
+  },
+  {
+    "id": "forager:arcanum/overchannel",
+    "name": "Overchannel",
+    "description": "Gain 10 maximum Mana and 20% staff spell damage.",
+    "knowledge_cost": 6,
+    "mastery_requirements": {
+      "forager:arcanum": 40
+    },
+    "prerequisites": [
+      "forager:arcanum/lingering_field"
+    ],
+    "effect": "overchannel"
+  },
+  {
+    "id": "forager:arcanum/quick_channel",
+    "name": "Quick Channel",
+    "description": "Wand spells recover 2 ticks faster.",
+    "knowledge_cost": 3,
+    "mastery_requirements": {
+      "forager:arcanum": 20
+    },
+    "prerequisites": [
+      "forager:arcanum/wand_initiate"
+    ],
+    "effect": "quick_channel"
+  },
+  {
+    "id": "forager:arcanum/resonance",
+    "name": "Resonance",
+    "description": "Deal 10% more melee damage with an enchanted weapon.",
+    "knowledge_cost": 4,
+    "mastery_requirements": {
+      "forager:arcanum": 35
+    },
+    "prerequisites": [
+      "forager:arcanum/enchanters_lore"
+    ],
+    "effect": "resonance"
+  },
+  {
+    "id": "forager:arcanum/sixth_inscription",
+    "name": "Sixth Inscription",
+    "description": "Unlock a sixth staff spell slot.",
+    "knowledge_cost": 8,
+    "mastery_requirements": {
+      "forager:arcanum": 50
+    },
+    "prerequisites": [
+      "forager:arcanum/stable_channel",
+      "forager:arcanum/overchannel"
+    ],
+    "effect": "sixth_inscription"
+  },
+  {
+    "id": "forager:arcanum/spell_echo",
+    "name": "Spell Echo",
+    "description": "Wand spells have a 20% chance to spend no Mana.",
+    "knowledge_cost": 6,
+    "mastery_requirements": {
+      "forager:arcanum": 40
+    },
+    "prerequisites": [
+      "forager:arcanum/efficient_casting",
+      "forager:arcanum/fourth_inscription"
+    ],
+    "effect": "spell_echo"
+  },
+  {
+    "id": "forager:arcanum/stable_channel",
+    "name": "Stable Channel",
+    "description": "Staff spells recover 4 ticks faster.",
+    "knowledge_cost": 6,
+    "mastery_requirements": {
+      "forager:arcanum": 40
+    },
+    "prerequisites": [
+      "forager:arcanum/charged_casting",
+      "forager:arcanum/fifth_inscription"
+    ],
+    "effect": "stable_channel"
+  },
+  {
+    "id": "forager:arcanum/staff_initiate",
+    "name": "Staff Initiate",
+    "description": "Use staffs and inscribe three spells.",
+    "knowledge_cost": 2,
+    "mastery_requirements": {
+      "forager:arcanum": 10
+    },
+    "prerequisites": [],
+    "effect": "staff_initiate"
+  },
+  {
+    "id": "forager:arcanum/third_inscription",
+    "name": "Third Inscription",
+    "description": "Unlock a third wand spell slot.",
+    "knowledge_cost": 3,
+    "mastery_requirements": {
+      "forager:arcanum": 20
+    },
+    "prerequisites": [
+      "forager:arcanum/wand_initiate"
+    ],
+    "effect": "third_inscription"
+  },
+  {
+    "id": "forager:arcanum/wand_initiate",
+    "name": "Wand Initiate",
+    "description": "Use wands and inscribe two spells.",
+    "knowledge_cost": 2,
+    "mastery_requirements": {
+      "forager:arcanum": 10
+    },
+    "prerequisites": [],
+    "effect": "wand_initiate"
+  },
+  {
+    "id": "forager:aurelian/hold_the_line",
+    "name": "Hold the Line",
+    "description": "Gain 15% knockback resistance while crouching in heavy armor.",
+    "knowledge_cost": 4,
+    "mastery_requirements": {
+      "forager:aurelian": 35
+    },
+    "prerequisites": [
+      "forager:aurelian/shield_discipline"
+    ],
+    "effect": "hold_the_line"
+  },
+  {
+    "id": "forager:aurelian/legion_training",
+    "name": "Legion Training",
+    "description": "Deal 5% more melee damage while wearing heavy armor.",
+    "knowledge_cost": 2,
+    "mastery_requirements": {
+      "forager:aurelian": 10
+    },
+    "prerequisites": [],
+    "effect": "conditional_melee_multiplier"
+  },
+  {
+    "id": "forager:aurelian/shield_discipline",
+    "name": "Shield Discipline",
+    "description": "Gain 1 Armor while holding a shield.",
+    "knowledge_cost": 3,
+    "mastery_requirements": {
+      "forager:aurelian": 20
+    },
+    "prerequisites": [
+      "forager:aurelian/legion_training"
+    ],
+    "effect": "shield_discipline"
+  },
+  {
+    "id": "forager:forge_lords/metallurgy",
+    "name": "Metallurgy",
+    "description": "Gain Haste while wielding a pickaxe.",
+    "knowledge_cost": 2,
+    "mastery_requirements": {
+      "forager:forge_lords": 10
+    },
+    "prerequisites": [],
+    "effect": "metallurgy"
+  },
+  {
+    "id": "forager:forge_lords/salvager",
+    "name": "Salvager",
+    "description": "Ores have a 15% chance to yield an extra iron nugget.",
+    "knowledge_cost": 4,
+    "mastery_requirements": {
+      "forager:forge_lords": 35
+    },
+    "prerequisites": [
+      "forager:forge_lords/tempering"
+    ],
+    "effect": "salvager"
+  },
+  {
+    "id": "forager:forge_lords/tempering",
+    "name": "Tempering",
+    "description": "Your held tool has a 20% chance to ignore durability loss.",
+    "knowledge_cost": 3,
+    "mastery_requirements": {
+      "forager:forge_lords": 20
+    },
+    "prerequisites": [
+      "forager:forge_lords/metallurgy"
+    ],
+    "effect": "tempering"
+  },
+  {
+    "id": "forager:tideborn/fleetfoot",
+    "name": "Fleetfoot",
+    "description": "Move 3% faster at all times.",
+    "knowledge_cost": 4,
+    "mastery_requirements": {
+      "forager:tideborn": 35
+    },
+    "prerequisites": [
+      "forager:tideborn/mariner"
+    ],
+    "effect": "fleetfoot"
+  },
+  {
+    "id": "forager:tideborn/mariner",
+    "name": "Mariner",
+    "description": "Breathe underwater.",
+    "knowledge_cost": 3,
+    "mastery_requirements": {
+      "forager:tideborn": 20
+    },
+    "prerequisites": [
+      "forager:tideborn/wayfinder"
+    ],
+    "effect": "mariner"
+  },
+  {
+    "id": "forager:tideborn/wayfinder",
+    "name": "Wayfinder",
+    "description": "Move 10% faster in water or rain.",
+    "knowledge_cost": 2,
+    "mastery_requirements": {
+      "forager:tideborn": 10
+    },
+    "prerequisites": [],
+    "effect": "wayfinder"
+  },
+  {
+    "id": "forager:veiled/ambush",
+    "name": "Ambush",
+    "description": "Deal 20% more melee damage while crouching.",
+    "knowledge_cost": 3,
+    "mastery_requirements": {
+      "forager:veiled": 20
+    },
+    "prerequisites": [
+      "forager:veiled/opportunist"
+    ],
+    "effect": "ambush"
+  },
+  {
+    "id": "forager:veiled/nimble_step",
+    "name": "Nimble Step",
+    "description": "Slow your fall when a dangerous drop begins.",
+    "knowledge_cost": 4,
+    "mastery_requirements": {
+      "forager:veiled": 35
+    },
+    "prerequisites": [
+      "forager:veiled/ambush"
+    ],
+    "effect": "nimble_step"
+  },
+  {
+    "id": "forager:veiled/opportunist",
+    "name": "Opportunist",
+    "description": "Deal 15% more damage to targets below 40% health.",
+    "knowledge_cost": 2,
+    "mastery_requirements": {
+      "forager:veiled": 10
+    },
+    "prerequisites": [],
+    "effect": "opportunist"
+  },
+  {
+    "id": "forager:verdant/forager",
+    "name": "Wild Forager",
+    "description": "Plants and leaves have a 20% chance to yield sweet berries.",
+    "knowledge_cost": 2,
+    "mastery_requirements": {
+      "forager:verdant": 10
+    },
+    "prerequisites": [],
+    "effect": "forager"
+  },
+  {
+    "id": "forager:verdant/hunter",
+    "name": "Hunter",
+    "description": "Deal 10% more ranged damage.",
+    "knowledge_cost": 4,
+    "mastery_requirements": {
+      "forager:verdant": 35
+    },
+    "prerequisites": [
+      "forager:verdant/trailborn"
+    ],
+    "effect": "hunter"
+  },
+  {
+    "id": "forager:verdant/trailborn",
+    "name": "Trailborn",
+    "description": "Move 5% faster beneath the open sky.",
+    "knowledge_cost": 3,
+    "mastery_requirements": {
+      "forager:verdant": 20
+    },
+    "prerequisites": [
+      "forager:verdant/forager"
+    ],
+    "effect": "trailborn"
+  }
+]

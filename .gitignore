@@ -6,4 +6,4 @@ run/
 *.log
 *.zip
 server/plugins/FORAGER/
-
+.paper-test-cache/

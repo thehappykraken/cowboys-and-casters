@@ -1,11 +1,14 @@
 package com.skyborn.forager.paper.command;
 
 import com.skyborn.forager.paper.ForagerPaperPlugin;
+import com.skyborn.forager.paper.DeploymentDiagnostics;
 import com.skyborn.forager.paper.magic.MagicAffinity;
 import com.skyborn.forager.paper.npc.NpcService;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
+import org.bukkit.NamespacedKey;
+import org.bukkit.Registry;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandExecutor;
 import org.bukkit.command.CommandSender;
@@ -28,6 +31,13 @@ public final class ForagerCommand implements CommandExecutor, TabCompleter {
         String root = args[0].toLowerCase(Locale.ROOT);
         if (root.equals("help")) { help(sender); return true; }
         if (root.equals("status")) { status(sender, args.length > 1 ? target(sender, args[1]) : player(sender)); return true; }
+        if (root.equals("doctor")) {
+            if (args.length > 1 && args[1].equalsIgnoreCase("worldgen")) {
+                if (!sender.hasPermission("forager.admin")) { sender.sendMessage("Admin permission required."); return true; }
+                DeploymentDiagnostics.worldgen(plugin, sender);
+            } else DeploymentDiagnostics.report(plugin, sender);
+            return true;
+        }
         if (root.equals("contribute")) { Player player = player(sender); if (player != null && args.length >= 3) plugin.community().contribute(player, args[1], integer(args[2], 1)); else sender.sendMessage("Usage: /forager contribute <item> <amount>"); return true; }
         if (root.equals("wagon")) return wagon(sender, Arrays.copyOfRange(args, 1, args.length));
         if (!sender.hasPermission("forager.admin")) { sender.sendMessage(Component.text("You do not have permission.", NamedTextColor.RED)); return true; }
@@ -41,6 +51,8 @@ public final class ForagerCommand implements CommandExecutor, TabCompleter {
                 case "finale" -> finale(sender, args);
                 case "campaign" -> campaign(sender, args);
                 case "enchant" -> enchant(sender, args);
+                case "selftest" -> selfTest(sender);
+                case "event" -> { if (args.length<2) throw new IllegalArgumentException("/forager event start <type> | finish"); if (args[1].equals("finish")) plugin.weeklyEvents().finish(); else if (args.length>2 && args[1].equals("start")) plugin.weeklyEvents().start(args[2]); }
                 case "reload" -> { plugin.reloadConfig(); sender.sendMessage("FORAGER configuration reloaded."); }
                 default -> help(sender);
             }
@@ -84,6 +96,7 @@ public final class ForagerCommand implements CommandExecutor, TabCompleter {
             case "setarena" -> { Player player = player(sender); require(player); plugin.finale().setArena(player.getLocation()); sender.sendMessage("Finale arena center saved."); }
             case "status" -> sender.sendMessage(plugin.finale().status());
             case "start" -> sender.sendMessage(plugin.finale().start() ? "Finale started." : "Finale requirements are not met.");
+            case "clear" -> { plugin.finale().clearDeposits(); sender.sendMessage("Sigils queued for return to their owners; deposits cleared."); }
             case "reset" -> { plugin.finale().reset(); sender.sendMessage("Active finale actors reset; Sigil deposits retained."); }
             default -> throw new IllegalArgumentException("/forager finale <setarena|status|start|reset>");
         }
@@ -106,6 +119,69 @@ public final class ForagerCommand implements CommandExecutor, TabCompleter {
         sender.sendMessage("Applied " + id + " " + level + ".");
     }
 
+    private void selfTest(CommandSender sender) {
+        var failures = new ArrayList<String>();
+        var warnings = new ArrayList<String>();
+        int checks = 0;
+
+        for (String id : plugin.items().knownIds()) {
+            checks++;
+            try {
+                var stack = plugin.items().create(id);
+                if (stack.getType().isAir()) failures.add("Item is air: " + id);
+                else if (!plugin.items().id(stack).orElse("").equals(id)) failures.add("Item ID did not round-trip: " + id);
+            } catch (RuntimeException exception) {
+                failures.add("Item failed to construct: " + id + " (" + exception.getMessage() + ")");
+            }
+        }
+
+        for (var entry : com.skyborn.forager.paper.magic.SpellCatalog.all().entrySet()) {
+            checks++;
+            var spell = entry.getValue();
+            if (!entry.getKey().equals(spell.id())) failures.add("Spell map key mismatch: " + entry.getKey());
+            if (spell.manaCost() <= 0 || spell.tier() < 1 || spell.tier() > 4) failures.add("Invalid spell cost or tier: " + spell.id());
+            if (com.skyborn.forager.paper.magic.SpellCatalog.summary(spell.id()).startsWith("Undocumented")) failures.add("Missing spell summary: " + spell.id());
+        }
+
+        var recipeIds = List.of(
+                "arcane_hood", "arcane_robe", "freight_wagon", "horse_harness", "arcane_workbench", "equipment_forge", "evertorch",
+                "flame_orb", "flame_wand", "flame_staff", "frost_orb", "frost_wand", "frost_staff",
+                "wind_orb", "wind_wand", "wind_staff", "light_orb", "light_wand", "light_staff",
+                "defense_orb", "defense_wand", "defense_staff", "blast_orb", "blast_wand", "blast_staff",
+                "strike_orb", "strike_wand", "strike_staff", "darkness_orb", "darkness_wand", "darkness_staff",
+                "sentinel_blade", "aurelian_sunrise", "staff_of_the_pact_keeper", "obsidian_messenger", "runebound_trim", "stargazer_trim"
+        );
+        for (String id : recipeIds) {
+            checks++;
+            if (Bukkit.getRecipe(new NamespacedKey(plugin, id)) == null) failures.add("Recipe is not registered: " + id);
+        }
+
+        for (String id : List.of("flame", "frost", "wind", "light", "defense", "blast", "strike", "darkness")) {
+            checks++;
+            if (Registry.TRIM_MATERIAL.get(new NamespacedKey("forager", id)) == null) failures.add("Trim material is not loaded: forager:" + id);
+        }
+        for (String id : List.of("runebound", "stargazer")) {
+            checks++;
+            if (Registry.TRIM_PATTERN.get(new NamespacedKey("forager", id)) == null) failures.add("Trim pattern is not loaded: forager:" + id);
+        }
+
+        checks++;
+        if (Bukkit.getWorlds().isEmpty()) failures.add("No server world is loaded");
+        checks++;
+        if (plugin.getConfig().getInt("campaign.minimum-finale-players", 0) < 1) failures.add("campaign.minimum-finale-players must be positive");
+        checks++;
+        if (plugin.getConfig().getInt("campaign.sigils-required", 0) != 6) failures.add("Chapter I requires exactly six Sigil Beacons");
+        checks++;
+        if (plugin.getConfig().getInt("wagons.inventory-size", 0) != 108) failures.add("Wagon storage must be 108 slots");
+        checks++;
+        if (plugin.getConfig().getString("resource-pack.url", "").isBlank()) warnings.add("Resource-pack URL is blank; expected in an isolated smoke test");
+
+        for (String failure : failures) sender.sendMessage("[FORAGER-SELFTEST] FAIL: " + failure);
+        for (String warning : warnings) sender.sendMessage("[FORAGER-SELFTEST] WARN: " + warning);
+        String result = failures.isEmpty() ? "PASS" : "FAIL";
+        sender.sendMessage("FORAGER_SELFTEST_RESULT=" + result + " checks=" + checks + " failures=" + failures.size() + " warnings=" + warnings.size());
+    }
+
     private void status(CommandSender sender, Player player) {
         if (player == null) return; var profile = plugin.profiles().get(player.getUniqueId());
         sender.sendMessage(Component.text("FORAGER | " + player.getName(), NamedTextColor.GOLD));
@@ -118,7 +194,7 @@ public final class ForagerCommand implements CommandExecutor, TabCompleter {
         sender.sendMessage(Component.text("FORAGER Paper", NamedTextColor.GOLD));
         sender.sendMessage("/forager menu, status, contribute <item> <amount>");
         sender.sendMessage("/forager wagon load|board|storage 1|2");
-        if (sender.hasPermission("forager.admin")) sender.sendMessage("Admin: give, grant, awaken_magic, npc spawn, campaign, finale, enchant, reload");
+        if (sender.hasPermission("forager.admin")) sender.sendMessage("Admin: doctor, give, grant, awaken_magic, npc spawn, campaign, finale, event, enchant, selftest, reload");
     }
 
     private Player player(CommandSender sender) { if (sender instanceof Player player) return player; sender.sendMessage("This command requires a player."); return null; }
@@ -128,7 +204,7 @@ public final class ForagerCommand implements CommandExecutor, TabCompleter {
 
     @Override
     public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
-        if (args.length == 1) return filter(args[0], List.of("menu", "status", "contribute", "wagon", "give", "grant", "skill", "awaken_magic", "npc", "campaign", "finale", "enchant", "reload"));
+        if (args.length == 1) return filter(args[0], List.of("menu", "status", "doctor", "contribute", "wagon", "give", "grant", "skill", "awaken_magic", "npc", "campaign", "finale", "enchant", "selftest", "reload"));
         if (args.length == 2 && args[0].equalsIgnoreCase("npc")) return List.of("spawn");
         if (args.length == 3 && args[0].equalsIgnoreCase("npc")) return filter(args[2], new ArrayList<>(NpcService.TYPES));
         if (args.length == 2 && args[0].equalsIgnoreCase("wagon")) return filter(args[1], List.of("spawn", "load", "board", "storage"));

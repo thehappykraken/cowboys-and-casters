@@ -15,7 +15,7 @@
 - Orin, the Equipment Forge, the Arcanist, the Ledger, and Sigil Beacons remain gated until their preceding milestone.
 - Knowledge, Artisan Points, Mastery, skills, Mana, and discoveries survive a restart.
 - Relics, shards, Deepvault exploration, frontier provisions, swimming, and Orin's forge lesson award their one-time progression rewards.
-- Each of the six launch skills produces its described gameplay effect.
+- Each of the 36 packaged skills produces its described gameplay effect.
 - Arcane Workbench, Forge, Ledger, and Chapter menus open and reject invalid input.
 
 ## Magic and equipment

@@ -49,6 +49,7 @@ public final class CampaignService {
     }
 
     private void evaluate() {
+        if (!plugin.getConfig().getBoolean("campaign.automatic-progression",true)) return;
         advance("mine_opened", count("mine_visit") >= 3);
         advance("ancient_breach", has("mine_opened") && count("mine_relic") >= 3);
         advance("orin_arrives", has("ancient_breach") && count("meet_orin") >= 2);
@@ -64,6 +65,8 @@ public final class CampaignService {
     }
 
     public String objective() {
+        if (has("complete")) return "Chapter I complete: the ancient forge is open.";
+        if (has("finale")) return "Destroy the conduits and defeat the Breach Sentinel.";
         if (!has("mine_opened")) return "Explore the old mine: " + count("mine_visit") + "/3 players.";
         if (!has("ancient_breach")) return "Return relics to the mine: " + count("mine_relic") + "/3 players.";
         if (!has("orin_arrives")) return "Meet Orin: " + count("meet_orin") + "/2 players.";
