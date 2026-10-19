@@ -32,7 +32,12 @@ git commit -m "Add FORAGER Chapter I Paper plugin"
 git push -u origin feature/forager-paper
 ```
 
-Open a pull request. The workflow validates content, compiles against the Paper 26.2 API with Java 25, and uploads the plugin, resource pack, and datapack as build artifacts.
+Open a pull request. The workflow runs on the `github-arc-custom-runners` GitHub ARC runner scale set (defined in the `arc-runner` repository), validates content, compiles against the Paper 26.2 API with Java 25, and uploads two artifacts:
+
+- a branch-specific bundle named `forager-paper-<version>-<branch>` (a zip containing the plugin jar, resource pack, and datapack; characters outside `A-Za-z0-9._-` in the branch name become `-`);
+- the plugin jar on its own, uploaded without a zip wrapper and named after the file (`forager-paper-<version>.jar`).
+
+When a branch is deleted, `.github/workflows/cleanup.yml` deletes every artifact produced by workflow runs of that branch. GitHub only runs `delete`-triggered workflows from the default branch, so the cleanup takes effect once it is merged to `main`.
 
 ## Publishing a release
 
