@@ -2,7 +2,7 @@ name: Build FORAGER Paper
 
 on:
   push:
-    branches: ['**']
+    branches: ['main']
   pull_request:
   workflow_dispatch:
 
