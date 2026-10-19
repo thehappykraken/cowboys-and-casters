@@ -1,6 +1,6 @@
 schema-version: 1
 resource-pack:
-  # Host build/distributions/forager-resource-pack-0.14.0-alpha.2.zip and put its direct HTTPS URL here.
+  # Host build/distributions/forager-resource-pack-0.16.0-alpha.1.zip and put its direct HTTPS URL here.
   url: ''
   sha1: ''
   required: true
@@ -21,6 +21,8 @@ wagons:
   step-height: 1
   require-horse: true
   inventory-size: 108
+  # Cooperative cargo remains shared; set false to restrict it to the owner.
+  public-storage: true
 deepvault:
   enabled: true
   discovery-radius: 48
@@ -38,3 +40,11 @@ finale:
 compatibility:
   preserve-vanilla-redstone: true
   disable-automatic-world-edits: false
+
+ui:
+  # Set false for vanilla inventory titles if a client rejects the themed font.
+  themed-menus: true
+events:
+  enabled: true
+  score-cap-per-player: 1024
+  leader-knowledge: 3

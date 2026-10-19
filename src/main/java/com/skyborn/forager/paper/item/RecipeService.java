@@ -32,6 +32,8 @@ public final class RecipeService {
         shaped("aurelian_sunrise", new String[]{"DGD", "GSG", " T "}, 'S', "sentinel_shard", 'D', Material.DIAMOND, 'G', Material.GOLD_INGOT, 'T', Material.STICK);
         shaped("staff_of_the_pact_keeper", new String[]{" AS", " TA", "T  "}, 'S', "sentinel_shard", 'A', Material.AMETHYST_SHARD, 'T', Material.STICK);
         shaped("obsidian_messenger", new String[]{"OSO", "OOO", " T "}, 'S', "sentinel_shard", 'O', Material.OBSIDIAN, 'T', Material.STICK);
+        shaped("solar_fragment",new String[]{" R ","GFG"," G "},'R',"centurion_seal",'F',"flame_shard",'G',Material.GOLD_INGOT);
+        shaped("antiquarians_bell",new String[]{"RBR"},'R',"relic_shard",'B',Material.BELL);
         registerTrim("runebound");
         registerTrim("stargazer");
     }
@@ -39,7 +41,7 @@ public final class RecipeService {
     private void registerTrim(String patternId) {
         var pattern = Registry.TRIM_PATTERN.get(new NamespacedKey("forager", patternId));
         if (pattern == null) { plugin.getLogger().warning("Trim pattern is unavailable: forager:" + patternId); return; }
-        var template = new RecipeChoice.ExactChoice(items.create(patternId + "_trim_template"));
+        var template = new RecipeChoice.ExactChoice(java.util.List.of(items.create(patternId + "_trim_template")));
         var base = new RecipeChoice.MaterialChoice(Material.LEATHER_HELMET, Material.LEATHER_CHESTPLATE, Material.LEATHER_LEGGINGS, Material.LEATHER_BOOTS,
                 Material.CHAINMAIL_HELMET, Material.CHAINMAIL_CHESTPLATE, Material.CHAINMAIL_LEGGINGS, Material.CHAINMAIL_BOOTS,
                 Material.IRON_HELMET, Material.IRON_CHESTPLATE, Material.IRON_LEGGINGS, Material.IRON_BOOTS,
@@ -56,7 +58,7 @@ public final class RecipeService {
         for (int i = 0; i < ingredients.length; i += 2) {
             char key = (Character) ingredients[i]; Object value = ingredients[i + 1];
             if (value instanceof Material material) recipe.setIngredient(key, material);
-            else recipe.setIngredient(key, new RecipeChoice.ExactChoice(items.create((String) value)));
+            else recipe.setIngredient(key, new RecipeChoice.ExactChoice(java.util.List.of(items.create((String) value))));
         }
         Bukkit.addRecipe(recipe);
     }

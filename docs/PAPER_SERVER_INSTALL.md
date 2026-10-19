@@ -26,10 +26,10 @@ Do not continue if either command reports `BUILD FAILED`.
 Stop the server cleanly. Copy:
 
 ```text
-build/libs/forager-paper-0.14.0-alpha.2.jar
+build/libs/forager-paper-0.16.0-alpha.1.jar
     -> SERVER/plugins/
 
-build/distributions/forager-datapack-0.14.0-alpha.2.zip
+build/distributions/forager-datapack-0.16.0-alpha.1.zip
     -> SERVER/WORLD/datapacks/
 ```
 
@@ -43,19 +43,19 @@ The supplied PowerShell installer can perform those two copies and back up an ol
 
 ## 3. Configure the resource pack
 
-Upload `forager-resource-pack-0.14.0-alpha.2.zip` to a direct HTTPS URL. A GitHub Release asset works. Do not use a GitHub HTML page URL.
+Upload `forager-resource-pack-0.16.0-alpha.1.zip` to a direct HTTPS URL. A GitHub Release asset works. Do not use a GitHub HTML page URL. The plugin cannot send the artwork until this URL and the matching SHA-1 are configured.
 
 Calculate its SHA-1:
 
 ```powershell
-Get-FileHash .\build\distributions\forager-resource-pack-0.14.0-alpha.2.zip -Algorithm SHA1
+Get-FileHash .\build\distributions\forager-resource-pack-0.16.0-alpha.1.zip -Algorithm SHA1
 ```
 
 Start the server once, then edit `plugins/ForagerLostAges/config.yml`:
 
 ```yaml
 resource-pack:
-  url: 'https://your-direct-download/forager-resource-pack-0.14.0-alpha.2.zip'
+  url: 'https://your-direct-download/forager-resource-pack-0.16.0-alpha.1.zip'
   sha1: '40-lowercase-hex-characters'
   required: true
 ```
@@ -71,11 +71,22 @@ plugins
 datapack list enabled
 forager status
 forager help
+forager doctor
 ```
 
-Confirm that `ForagerLostAges` is green, the FORAGER datapack is enabled, and no datapack registry error appears in `logs/latest.log`.
+Confirm that `ForagerLostAges` is green, the FORAGER datapack is enabled, `/forager doctor` reports all four structures and two trim patterns as OK, and no pack metadata or tag errors appear in `logs/latest.log`.
 
-The structures generate only in newly generated chunks. Existing chunks are not rewritten.
+As an operator in the Overworld, run:
+
+```text
+/locate structure forager:aurelian_sunroad_shrine
+/locate structure forager:grand_arcanum_deepvault
+/forager doctor worldgen
+```
+
+Both `/locate` calls should return coordinates. The optional admin diagnostic searches within 192 chunks, loads each structure's start chunk, and reports the assembled piece count. Travel to the coordinates in staging and verify the rooms, doors, chests, and passages in a client. A loaded registry entry alone does not prove that rooms generated. Set `generate-structures=true` in `server.properties`; the FORAGER datapack must be enabled when new chunks are generated.
+
+The structures generate only in newly generated chunks. Existing chunks are not rewritten. A pre-existing world often requires exploring beyond its previously generated map border. Keep backups of the world and plugin data before installing the release.
 
 ## 5. Preserve Paper behavior
 

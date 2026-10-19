@@ -1,3 +1,5 @@
+Current release: [0.16.0-alpha.1](RELEASE_NOTES_0.16.0-alpha.1.md).
+
 # 0.14.0-alpha.2 Paper audit release
 
 - Rebuilt Chapter I as a Paper 26.2 plugin using Java 25.

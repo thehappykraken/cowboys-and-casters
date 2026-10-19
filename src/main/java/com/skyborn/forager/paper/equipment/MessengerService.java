@@ -32,20 +32,27 @@ public final class MessengerService implements Listener {
     private final Plugin plugin;
     private final Keys keys;
     private final ForagerItems items;
+    private final com.skyborn.forager.paper.data.DeliveryService deliveries;
     private record Escrow(UUID ownerId, ItemStack hammer) { }
     private final Map<UUID, Escrow> escrow = new HashMap<>();
 
-    public MessengerService(Plugin plugin, Keys keys, ForagerItems items) { this.plugin = plugin; this.keys = keys; this.items = items; }
+    public MessengerService(Plugin plugin, Keys keys, ForagerItems items,com.skyborn.forager.paper.data.DeliveryService deliveries) { this.plugin = plugin; this.keys = keys; this.items = items; this.deliveries=deliveries; }
 
     @EventHandler
     public void onThrow(PlayerInteractEvent event) {
         if (event.getHand() != EquipmentSlot.HAND || !event.getAction().name().startsWith("RIGHT") || !items.is(event.getItem(), "obsidian_messenger")) return;
         event.setCancelled(true); Player player = event.getPlayer(); ItemStack hammer = event.getItem().clone(); hammer.setAmount(1);
-        event.getItem().setAmount(event.getItem().getAmount() - 1);
+
         Snowball projectile = player.launchProjectile(Snowball.class); projectile.setItem(items.create("obsidian_messenger")); projectile.setVelocity(player.getEyeLocation().getDirection().multiply(1.8));
         projectile.getPersistentDataContainer().set(keys.itemId, PersistentDataType.STRING, "obsidian_messenger_projectile");
         projectile.getPersistentDataContainer().set(keys.wagonOwner, PersistentDataType.STRING, player.getUniqueId().toString());
+        String deliveryId=projectile.getUniqueId().toString();
+        deliveries.enqueue(deliveryId,player.getUniqueId(),hammer); deliveries.hold(deliveryId);
+        event.getItem().setAmount(event.getItem().getAmount()-1); player.saveData();
         escrow.put(projectile.getUniqueId(), new Escrow(player.getUniqueId(), hammer));
+        plugin.getServer().getScheduler().runTaskLater(plugin,() -> {
+            if (escrow.containsKey(projectile.getUniqueId())) { deliver(projectile.getUniqueId(),null); projectile.remove(); }
+        },120L);
     }
 
     @EventHandler
@@ -55,7 +62,7 @@ public final class MessengerService implements Listener {
         event.setCancelled(true);
         String ownerId = projectile.getPersistentDataContainer().get(keys.wagonOwner, PersistentDataType.STRING); if (ownerId == null) return;
         Player owner = Bukkit.getPlayer(UUID.fromString(ownerId)); Escrow held = escrow.get(projectile.getUniqueId());
-        if (event.getHitEntity() instanceof LivingEntity target && owner != null) {
+        if (event.getHitEntity() instanceof LivingEntity target && target instanceof org.bukkit.entity.Monster && !target.getPersistentDataContainer().has(keys.summonOwner,PersistentDataType.STRING) && owner != null) {
             target.damage(11, owner); if (ThreadLocalRandom.current().nextDouble() < 0.30) target.getWorld().strikeLightning(target.getLocation());
         }
         if (held == null) { projectile.remove(); return; }
@@ -73,18 +80,16 @@ public final class MessengerService implements Listener {
                 if (direction.lengthSquared() < 2.2) { deliver(projectile.getUniqueId(), owner.getLocation()); projectile.remove(); cancel(); return; }
                 projectile.teleport(projectile.getLocation().add(direction.normalize().multiply(0.9)));
                 projectile.getWorld().spawnParticle(Particle.ELECTRIC_SPARK, projectile.getLocation(), 4, 0.1, 0.1, 0.1, 0.01);
-                for (LivingEntity entity : projectile.getWorld().getNearbyEntitiesByType(LivingEntity.class, projectile.getLocation(), 1.1, entity -> entity != owner && hit.add(entity.getUniqueId()))) entity.damage(8, owner);
+                for (LivingEntity entity : projectile.getWorld().getNearbyEntitiesByType(LivingEntity.class, projectile.getLocation(), 1.1, entity -> entity instanceof org.bukkit.entity.Monster && !entity.getPersistentDataContainer().has(keys.summonOwner,PersistentDataType.STRING) && hit.add(entity.getUniqueId()))) entity.damage(8, owner);
             }
         }.runTaskTimer(plugin, 1L, 1L);
     }
 
     private void deliver(UUID projectileId, Location fallback) {
         Escrow held = escrow.remove(projectileId); if (held == null) return;
+        deliveries.release(projectileId.toString());
         Player owner = Bukkit.getPlayer(held.ownerId());
-        if (owner != null && owner.isOnline()) {
-            owner.getInventory().addItem(held.hammer()).values().forEach(left -> owner.getWorld().dropItemNaturally(owner.getLocation(), left));
-            owner.sendActionBar(Component.text("Obsidian Messenger returned.", NamedTextColor.GOLD));
-        } else if (fallback != null && fallback.getWorld() != null) fallback.getWorld().dropItemNaturally(fallback, held.hammer());
+        if (owner != null && owner.isOnline()) { deliveries.claim(owner); owner.sendActionBar(Component.text("Obsidian Messenger returned.",NamedTextColor.GOLD)); }
     }
 
     @EventHandler

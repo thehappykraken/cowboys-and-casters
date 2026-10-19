@@ -46,6 +46,9 @@ public final class WagonService implements Listener {
     private final ForagerItems items;
     private final File file;
     private final Map<UUID, Wagon> wagons = new HashMap<>();
+    private final Map<String, Inventory> pages = new HashMap<>();
+    private final Map<UUID, org.bukkit.Input> inputs = new HashMap<>();
+    private boolean restoring;
     private final Map<UUID, OpenStorage> openStorage = new HashMap<>();
 
     private record Wagon(UUID id, Minecart root, ItemDisplay display, List<ArmorStand> seats, ItemStack[] contents) { }
@@ -78,7 +81,7 @@ public final class WagonService implements Listener {
         List<ArmorStand> seats = new ArrayList<>();
         for (int i = 0; i < 7; i++) seats.add(spawnSeat(location, id, i));
         wagons.put(id, new Wagon(id, root, display, seats, contents));
-        save();
+        if (!restoring) save();
         return id;
     }
 
@@ -91,6 +94,7 @@ public final class WagonService implements Listener {
         var yaml = YamlConfiguration.loadConfiguration(file);
         var section = yaml.getConfigurationSection("wagons");
         if (section == null) return;
+        restoring = true;
         for (String idText : section.getKeys(false)) {
             try {
                 UUID id = UUID.fromString(idText);
@@ -109,6 +113,7 @@ public final class WagonService implements Listener {
                 spawnInternal(location, UUID.fromString(ownerText), id, contents, yaml.getString("wagons." + idText + ".horse"));
             } catch (RuntimeException exception) { plugin.getLogger().warning("Skipped invalid wagon " + idText + ": " + exception.getMessage()); }
         }
+        restoring = false; save();
     }
 
     private ArmorStand spawnSeat(Location location, UUID wagonId, int index) {
@@ -121,6 +126,8 @@ public final class WagonService implements Listener {
     public void tick() {
         for (Wagon wagon : new ArrayList<>(wagons.values())) {
             if (!wagon.root().isValid()) continue;
+            Player driver = wagon.root().getPassengers().stream().filter(Player.class::isInstance).map(Player.class::cast).findFirst().orElse(null);
+            if (driver != null && inputs.containsKey(driver.getUniqueId())) drive(driver,wagon.root(),inputs.get(driver.getUniqueId()));
             Location root = wagon.root().getLocation();
             wagon.display().teleport(root.clone().add(0, -0.65, 0));
             wagon.display().setRotation(root.getYaw(), 0);
@@ -129,7 +136,7 @@ public final class WagonService implements Listener {
             for (int i = 0; i < wagon.seats().size(); i++) {
                 int row = i / 2; double lateral = i % 2 == 0 ? -0.65 : 0.65;
                 Location seatLocation = root.clone().add(forward.clone().multiply(-1.2 - row * 0.75)).add(side.clone().multiply(lateral)).add(0, 0.15, 0);
-                wagon.seats().get(i).teleport(seatLocation);
+                wagon.seats().get(i).teleport(seatLocation, io.papermc.paper.entity.TeleportFlag.EntityState.RETAIN_PASSENGERS);
             }
             String horseId = wagon.root().getPersistentDataContainer().get(keys.wagonHorse, PersistentDataType.STRING);
             if (horseId != null) {
@@ -142,24 +149,28 @@ public final class WagonService implements Listener {
         }
     }
 
-    @EventHandler
-    public void onInput(PlayerInputEvent event) {
-        Player player = event.getPlayer();
-        if (!(player.getVehicle() instanceof Minecart cart)) return;
+    @EventHandler public void onInput(PlayerInputEvent event) { inputs.put(event.getPlayer().getUniqueId(),event.getInput()); }
+    @EventHandler public void onQuit(org.bukkit.event.player.PlayerQuitEvent event) { inputs.remove(event.getPlayer().getUniqueId()); }
+    private boolean validHorse(Minecart cart) {
+        String id = cart.getPersistentDataContainer().get(keys.wagonHorse,PersistentDataType.STRING);
+        try { return id != null && Bukkit.getEntity(UUID.fromString(id)) instanceof Horse horse && horse.isValid() && !horse.isDead() && horse.getWorld().equals(cart.getWorld()); }
+        catch (IllegalArgumentException ignored) { return false; }
+    }
+    private void drive(Player player, Minecart cart, org.bukkit.Input input) {
         Wagon wagon = wagon(cart);
         if (wagon == null || cart.getPassengers().stream().filter(Player.class::isInstance).findFirst().orElse(null) != player) return;
-        if (plugin.getConfig().getBoolean("wagons.require-horse", true) && cart.getPersistentDataContainer().get(keys.wagonHorse, PersistentDataType.STRING) == null) {
+        if (plugin.getConfig().getBoolean("wagons.require-horse", true) && !validHorse(cart)) {
             player.sendActionBar(Component.text("Harness a horse before driving.", NamedTextColor.GRAY)); return;
         }
         float yaw = cart.getYaw();
-        if (event.getInput().isLeft()) yaw -= 4.5f;
-        if (event.getInput().isRight()) yaw += 4.5f;
+        if (input.isLeft()) yaw -= 4.5f;
+        if (input.isRight()) yaw += 4.5f;
         cart.setRotation(yaw, 0);
-        double throttle = event.getInput().isForward() ? 1 : event.getInput().isBackward() ? -0.55 : 0;
+        double throttle = input.isForward() ? 1 : input.isBackward() ? -0.55 : 0;
         if (throttle == 0) { cart.setVelocity(cart.getVelocity().multiply(0.6)); return; }
         Vector direction = cart.getLocation().getDirection().setY(0).normalize();
         Location ahead = cart.getLocation().clone().add(direction.clone().multiply(1.1));
-        if (ahead.getBlock().getType().isSolid() && !ahead.clone().add(0, 1, 0).getBlock().getType().isSolid()) cart.teleport(cart.getLocation().add(0, 1, 0));
+        if (ahead.getBlock().getType().isSolid() && !ahead.clone().add(0, 1, 0).getBlock().getType().isSolid()) cart.teleport(cart.getLocation().add(0, 1, 0), io.papermc.paper.entity.TeleportFlag.EntityState.RETAIN_PASSENGERS);
         cart.setVelocity(direction.multiply(plugin.getConfig().getDouble("wagons.max-speed", 0.28) * throttle));
     }
 
@@ -168,6 +179,7 @@ public final class WagonService implements Listener {
         Player player = event.getPlayer();
         if (event.getRightClicked() instanceof Horse horse && items.is(player.getInventory().getItemInMainHand(), "horse_harness")) {
             Wagon nearest = wagons.values().stream().filter(w -> w.root().getWorld().equals(horse.getWorld()) && w.root().getLocation().distanceSquared(horse.getLocation()) <= 64).min(java.util.Comparator.comparingDouble(w -> w.root().getLocation().distanceSquared(horse.getLocation()))).orElse(null);
+            if (nearest != null && !owns(player,nearest)) { event.setCancelled(true); return; }
             if (nearest == null) { player.sendMessage(Component.text("No wagon is close enough.", NamedTextColor.RED)); return; }
             nearest.root().getPersistentDataContainer().set(keys.wagonHorse, PersistentDataType.STRING, horse.getUniqueId().toString());
             event.setCancelled(true); player.sendMessage(Component.text("Horse harnessed to wagon.", NamedTextColor.GOLD)); save(); return;
@@ -190,7 +202,7 @@ public final class WagonService implements Listener {
     public int loadNearby(Player player) {
         Wagon wagon = nearest(player.getLocation(), 8); if (wagon == null) return 0;
         int loaded = 0;
-        for (Villager villager : player.getWorld().getNearbyEntitiesByType(Villager.class, wagon.root().getLocation(), 6)) {
+        for (Villager villager : player.getWorld().getNearbyEntitiesByType(Villager.class, wagon.root().getLocation(), 6, villager -> !villager.getPersistentDataContainer().has(keys.npcType,PersistentDataType.STRING))) {
             ArmorStand seat = wagon.seats().stream().filter(Entity::isEmpty).findFirst().orElse(null); if (seat == null) break;
             seat.addPassenger(villager); loaded++;
         }
@@ -209,15 +221,25 @@ public final class WagonService implements Listener {
     public void openPage(Player player, int page) { Wagon wagon = nearest(player.getLocation(), 8); if (wagon != null) open(player, wagon, page); }
     private void open(Player player, Wagon wagon, int page) {
         int normalized = page == 2 ? 2 : 1;
-        Inventory inventory = Bukkit.createInventory(new WagonHolder(wagon.id(), normalized), 54, Component.text("Freight Wagon " + normalized + "/2"));
-        int offset = (normalized - 1) * 54;
-        for (int i = 0; i < 54; i++) inventory.setItem(i, wagon.contents()[offset + i]);
-        openStorage.put(player.getUniqueId(), new OpenStorage(wagon.id(), normalized, inventory)); player.openInventory(inventory);
+        if (!plugin.getConfig().getBoolean("wagons.public-storage",true) && !owns(player,wagon)) { player.sendMessage(Component.text("Only the wagon owner may open cargo.",NamedTextColor.RED)); return; }
+        String pageKey = wagon.id() + ":" + normalized;
+        Inventory inventory = pages.computeIfAbsent(pageKey, ignored -> {
+            Inventory shared = Bukkit.createInventory(new WagonHolder(wagon.id(), normalized),54,Component.text("Freight Wagon " + normalized + "/2"));
+            int offset = (normalized-1)*54;
+            for (int i=0;i<54;i++) shared.setItem(i,wagon.contents()[offset+i]);
+            return shared;
+        });
+        player.openInventory(inventory);
+        openStorage.put(player.getUniqueId(),new OpenStorage(wagon.id(),normalized,inventory));
+    }
+    private boolean owns(Player player,Wagon wagon) {
+        return player.hasPermission("forager.admin") || player.getUniqueId().toString().equals(wagon.root().getPersistentDataContainer().get(keys.wagonOwner,PersistentDataType.STRING));
     }
 
     @EventHandler
     public void onClose(InventoryCloseEvent event) {
-        OpenStorage open = openStorage.remove(event.getPlayer().getUniqueId()); if (open == null || open.inventory() != event.getInventory()) return;
+        OpenStorage open = openStorage.get(event.getPlayer().getUniqueId()); if (open == null || open.inventory() != event.getInventory()) return;
+        openStorage.remove(event.getPlayer().getUniqueId());
         Wagon wagon = wagons.get(open.wagonId()); if (wagon == null) return;
         int offset = (open.page() - 1) * 54;
         for (int i = 0; i < 54; i++) wagon.contents()[offset + i] = event.getInventory().getItem(i);
@@ -225,7 +247,9 @@ public final class WagonService implements Listener {
     }
 
     public void save() {
-        for (OpenStorage open : openStorage.values()) {
+        for (Inventory inventory : pages.values()) {
+            WagonHolder holder = (WagonHolder) inventory.getHolder();
+            OpenStorage open = new OpenStorage(holder.wagonId(),holder.page(),inventory);
             Wagon wagon = wagons.get(open.wagonId()); if (wagon == null) continue;
             int offset = (open.page() - 1) * 54;
             for (int i = 0; i < 54; i++) wagon.contents()[offset + i] = open.inventory().getItem(i);
@@ -242,5 +266,18 @@ public final class WagonService implements Listener {
         try { yaml.save(file); } catch (IOException exception) { plugin.getLogger().severe("Could not save wagons: " + exception.getMessage()); }
     }
 
+    @EventHandler public void onChunkLoad(org.bukkit.event.world.ChunkLoadEvent event) {
+        Bukkit.getScheduler().runTask(plugin,() -> {
+            if (!event.getChunk().isLoaded()) return;
+            for (Entity entity:event.getChunk().getEntities()) {
+                String id=entity.getPersistentDataContainer().get(keys.wagon,PersistentDataType.STRING);
+                String seat=entity.getPersistentDataContainer().get(keys.wagonSeat,PersistentDataType.STRING);
+                if (id==null && seat==null) continue;
+                if (id==null) id=seat.substring(0,seat.indexOf(':'));
+                Wagon current; try { current=wagons.get(UUID.fromString(id)); } catch (IllegalArgumentException bad) { entity.remove();continue; }
+                if (current==null || !entity.getUniqueId().equals(current.root().getUniqueId()) && !entity.getUniqueId().equals(current.display().getUniqueId()) && current.seats().stream().noneMatch(existing -> existing.getUniqueId().equals(entity.getUniqueId()))) entity.remove();
+            }
+        });
+    }
     public void removeVisuals() { wagons.values().forEach(w -> { if (w.display().isValid()) w.display().remove(); w.seats().forEach(Entity::remove); }); }
 }

@@ -51,9 +51,15 @@ public final class CommunityService {
         String normalized = rawId.toLowerCase(java.util.Locale.ROOT).trim();
         String id = normalized.contains(":") ? normalized : items.hasModel(normalized) ? "forager:" + normalized : "minecraft:" + normalized;
         int required = stage.requirements().getOrDefault(id, 0); if (required == 0) { player.sendMessage(Component.text("That material is not needed for this stage.", NamedTextColor.RED)); return false; }
-        int remaining = required - totals.getOrDefault(id, 0); int amount = Math.min(Math.max(1, requested), remaining);
+        int remaining = required - totals.getOrDefault(id, 0);
+        // A player can finish the distinct-contributor requirement even after
+        // earlier players have supplied every listed material.
+        boolean witness = remaining <= 0 && ready() && contributors.size() < 3 && !contributors.contains(player.getUniqueId());
+        int amount = witness ? 1 : Math.min(Math.max(1, requested), remaining);
+        if (amount <= 0) { player.sendMessage(Component.text("That requirement is complete.", NamedTextColor.GRAY)); return false; }
         int available = count(player, id); amount = Math.min(amount, available);
         if (amount <= 0) { player.sendMessage(Component.text("You do not have that material.", NamedTextColor.RED)); return false; }
+        campaign.advance("excavation_begins");
         consume(player, id, amount); totals.merge(id, amount, Integer::sum); contributors.add(player.getUniqueId());
         player.sendMessage(Component.text("Contributed " + amount + " " + id + " (" + totals.get(id) + "/" + required + ").", NamedTextColor.GOLD));
         if (ready() && contributors.size() >= 3) complete(); else if (ready()) Bukkit.broadcast(Component.text("Materials are complete, but three distinct contributors are required (" + contributors.size() + "/3).", NamedTextColor.YELLOW));
@@ -70,13 +76,13 @@ public final class CommunityService {
     private int count(Player player, String id) {
         if (id.startsWith("forager:")) return items.count(player.getInventory(), id.substring(8));
         Material material = Material.matchMaterial(id); if (material == null) return 0;
-        return java.util.Arrays.stream(player.getInventory().getStorageContents()).filter(stack -> stack != null && stack.getType() == material).mapToInt(ItemStack::getAmount).sum();
+        return java.util.Arrays.stream(player.getInventory().getStorageContents()).filter(stack -> stack != null && items.id(stack).isEmpty() && stack.getType() == material).mapToInt(ItemStack::getAmount).sum();
     }
 
     private void consume(Player player, String id, int amount) {
         if (id.startsWith("forager:")) { items.consume(player.getInventory(), id.substring(8), amount); return; }
         Material material = Material.matchMaterial(id); int left = amount;
-        for (ItemStack stack : player.getInventory().getStorageContents()) { if (left <= 0) break; if (stack == null || stack.getType() != material) continue; int take = Math.min(left, stack.getAmount()); stack.setAmount(stack.getAmount() - take); left -= take; }
+        for (ItemStack stack : player.getInventory().getStorageContents()) { if (left <= 0) break; if (stack == null || items.id(stack).isPresent() || stack.getType() != material) continue; int take = Math.min(left, stack.getAmount()); stack.setAmount(stack.getAmount() - take); left -= take; }
     }
 
     public String status() {

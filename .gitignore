@@ -1,9 +1,10 @@
 .gradle/
 .idea/
 build/
+bin/
 run/
 *.iml
 *.log
 *.zip
 server/plugins/FORAGER/
-
+.paper-test-cache/

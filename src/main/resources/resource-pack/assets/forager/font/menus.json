@@ -1,0 +1,29 @@
+{
+  "providers": [
+    {
+      "type": "space",
+      "advances": {
+        "\ue000": -8,
+        "\ue003": -169
+      }
+    },
+    {
+      "type": "bitmap",
+      "file": "forager:gui/paper/menu_6.png",
+      "ascent": 13,
+      "height": 256,
+      "chars": [
+        "\ue001"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "forager:gui/paper/menu_3.png",
+      "ascent": 13,
+      "height": 256,
+      "chars": [
+        "\ue002"
+      ]
+    }
+  ]
+}

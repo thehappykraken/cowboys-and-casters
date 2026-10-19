@@ -17,8 +17,14 @@ dependencies {
     } else {
         compileOnly("io.papermc.paper:paper-api:${providers.gradleProperty("paperVersion").get()}")
     }
-    testImplementation(platform("org.junit:junit-bom:5.12.2"))
-    testImplementation("org.junit.jupiter:junit-jupiter")
+    if (providers.gradleProperty("offlinePaperApi").orNull == "true") {
+        testImplementation(fileTree("../manual-deps") { include("*.jar") })
+    } else {
+        testImplementation("io.papermc.paper:paper-api:${providers.gradleProperty("paperVersion").get()}")
+        testImplementation(platform("org.junit:junit-bom:5.12.2"))
+        testImplementation("org.junit.jupiter:junit-jupiter")
+        testRuntimeOnly("org.junit.platform:junit-platform-launcher")
+    }
 }
 
 java {
@@ -73,3 +79,11 @@ tasks.register<Exec>("validateForagerContent") {
 tasks.named("check") {
     dependsOn("validateForagerContent")
 }
+
+tasks.register<Exec>("validateCorrectedRelease") {
+    group = "verification"
+    description = "Checks skill and merchant definitions, NBT round trips, and Deepvault walking geometry."
+    val windows = System.getProperty("os.name").lowercase().contains("windows")
+    commandLine(if (windows) listOf("py", "-3", "tools/validate_release.py") else listOf("python3", "tools/validate_release.py"))
+}
+tasks.named("check") { dependsOn("validateCorrectedRelease") }
