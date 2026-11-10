@@ -1,0 +1,27 @@
+[
+  {
+    "status": "PASS",
+    "test": "Campaign persistence",
+    "detail": "Victory, milestone and six deposits loaded from disk"
+  },
+  {
+    "status": "PASS",
+    "test": "Offline winner on join",
+    "detail": "One shard and 25 diamonds; duplicate claim denied"
+  },
+  {
+    "status": "PASS",
+    "test": "Queued delivery on restart",
+    "detail": "Five queued shards were claimed and removed from the ledger"
+  },
+  {
+    "status": "PASS",
+    "test": "Skill and spell persistence",
+    "detail": "Mana awakening, Wand Initiate and Ember Spark loaded from the player profile"
+  },
+  {
+    "status": "PASS",
+    "test": "Both wagon pages persisted",
+    "detail": "Page 1 emeralds and page 2 gold loaded from disk"
+  }
+]

@@ -1,0 +1,5 @@
+name: ForagerLab
+version: '1'
+main: LabProbe
+api-version: '26.2'
+depend: [ForagerLostAges]
