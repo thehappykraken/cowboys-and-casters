@@ -1,0 +1,33 @@
+{
+  "version": "0.16.0-alpha.5",
+  "target": "Paper 26.2 / Java 25",
+  "base": "FORAGER Paper 0.16.0-alpha.4 deployment and alpha.1 datapack",
+  "static": {
+    "png_files": 188,
+    "ogg_files": 5,
+    "json_documents": 534,
+    "cross_references": 623,
+    "indexed_items": 132,
+    "model_cuboids": 1397,
+    "nbt_templates": 20,
+    "registry_structures": 4
+  },
+  "test_summary": {
+    "server_version": "Paper 26.2 build 133",
+    "java_version": "25.0.5",
+    "seed": 734946,
+    "server_tests": {
+      "PASS": 38
+    },
+    "structures": 9,
+    "complete_burial_vaults": 6,
+    "reachable_burial_chests": 18,
+    "scope": "isolated server and saved terrain, not production deployment"
+  },
+  "sha256": {
+    "forager-datapack-0.16.0-alpha.5.zip": "46d46efc6d3689fe6b8f9cabb8d327f96e3a8fe55c9ca4190c91568c8d72db7c",
+    "forager-paper-0.16.0-alpha.5.jar": "b046abf8c89b9f99533568ac70672f25bfe9eecd3bdfd128923a5f760bf3a4fb",
+    "forager-resource-pack-0.16.0-alpha.5.zip": "97691e51262be2848381cd2673e2d21bf48fcdd63a6da094b1d7fcc7e7486d53"
+  },
+  "resource_pack_sha1": "9e1c5807abb1de9d3612104360a952724f55c81a"
+}

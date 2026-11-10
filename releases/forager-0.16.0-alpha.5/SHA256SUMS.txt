@@ -1,0 +1,3 @@
+46d46efc6d3689fe6b8f9cabb8d327f96e3a8fe55c9ca4190c91568c8d72db7c  forager-datapack-0.16.0-alpha.5.zip
+b046abf8c89b9f99533568ac70672f25bfe9eecd3bdfd128923a5f760bf3a4fb  forager-paper-0.16.0-alpha.5.jar
+97691e51262be2848381cd2673e2d21bf48fcdd63a6da094b1d7fcc7e7486d53  forager-resource-pack-0.16.0-alpha.5.zip

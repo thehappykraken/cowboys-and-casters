@@ -1,0 +1,18 @@
+{
+  "unchanged_jar_entries": 55,
+  "unchanged_resource_pack_entries": 538,
+  "changed_datapack_entries": [
+    "data/forager/structure/aurelian/burial_vault/chamber_1.nbt",
+    "data/forager/structure/aurelian/burial_vault/chamber_2.nbt",
+    "data/forager/structure/aurelian/burial_vault/corridor_1.nbt",
+    "data/forager/structure/aurelian/burial_vault/corridor_2.nbt",
+    "data/forager/structure/aurelian/burial_vault/entrance.nbt",
+    "data/forager/structure/aurelian/fallen_watchpost_1.nbt",
+    "data/forager/structure/aurelian/fallen_watchpost_2.nbt",
+    "data/forager/structure/aurelian/sunroad_shrine_1.nbt",
+    "data/forager/structure/aurelian/sunroad_shrine_2.nbt",
+    "data/forager/worldgen/structure/aurelian_burial_vault.json",
+    "pack.mcmeta"
+  ],
+  "repeat_build_byte_identical": true
+}
