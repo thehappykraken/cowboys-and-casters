@@ -9,6 +9,12 @@
 
 This is an alpha intended for a complete staging playtest before use on the live server.
 
+## Packaging change
+
+- The datapack is now bundled in the plugin JAR and registered through Paper's datapack discovery (`PluginBootstrap`, `paper-plugin.yml`). The standalone `forager-datapack-*.zip` is no longer built or installed; delete any copy left in `WORLD/datapacks/`.
+- The plugin descriptor moved from `plugin.yml` to `paper-plugin.yml`, which Paper requires for a bootstrapper. `/forager` (alias `/fla`) is now registered through Paper's command lifecycle event instead of `plugin.yml`.
+- The resource pack is still a separate ZIP at a direct HTTPS URL; Paper only sends clients a URL and SHA-1.
+
 ## Complete-system audit changes
 
 - Fixed wagon storage serialization and open-inventory shutdown saves.

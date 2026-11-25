@@ -1,5 +1,7 @@
 package com.skyborn.forager.paper;
 
+import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents;
+import java.util.List;
 import com.skyborn.forager.paper.campaign.CampaignService;
 import com.skyborn.forager.paper.command.ForagerCommand;
 import com.skyborn.forager.paper.community.CommunityService;
@@ -73,10 +75,8 @@ public final class ForagerPaperPlugin extends JavaPlugin {
         manager.registerEvents(magic, this);
         manager.registerEvents(new ShardOreService(), this);
 
-        var command = new ForagerCommand(this);
-        var registered = getCommand("forager");
-        if (registered == null) throw new IllegalStateException("forager command is missing from plugin.yml");
-        registered.setExecutor(command); registered.setTabCompleter(command);
+        getLifecycleManager().registerEventHandler(LifecycleEvents.COMMANDS, event ->
+            event.registrar().register("forager", "Opens and administers FORAGER.", List.of("fla"), new ForagerCommand(this)));
         new RecipeService(this, items).register();
 
         getServer().getScheduler().runTaskLater(this, wagons::restore, 1L);

@@ -21,24 +21,27 @@ From this repository:
 
 Do not continue if either command reports `BUILD FAILED`.
 
-## 2. Install the plugin and datapack
+## 2. Install the plugin
 
 Stop the server cleanly. Copy:
 
 ```text
 build/libs/forager-paper-0.14.0-alpha.2.jar
     -> SERVER/plugins/
-
-build/distributions/forager-datapack-0.14.0-alpha.2.zip
-    -> SERVER/WORLD/datapacks/
 ```
 
-`WORLD` is the folder named by `level-name` in `server.properties`, usually `world`.
+The datapack is bundled inside the JAR. Paper registers it at startup as `ForagerLostAges/provided` and force-enables it on every start, so nothing goes in `SERVER/WORLD/datapacks/`.
 
-The supplied PowerShell installer can perform those two copies and back up an older FORAGER JAR:
+**If FORAGER was installed before, delete the old standalone datapack** (`SERVER/WORLD/datapacks/forager-datapack-*.zip`). Leaving it in place loads the same `forager:*` registries twice. The install scripts move it to `SERVER/backups/` for you.
+
+The supplied scripts copy the JAR and back up an older FORAGER JAR and standalone datapack:
 
 ```powershell
 .\scripts\install-to-paper.ps1 -ServerRoot "D:\Minecraft\Server" -WorldName "world"
+```
+
+```bash
+./scripts/install-to-paper.sh /path/to/server world
 ```
 
 ## 3. Configure the resource pack
@@ -73,7 +76,7 @@ forager status
 forager help
 ```
 
-Confirm that `ForagerLostAges` is green, the FORAGER datapack is enabled, and no datapack registry error appears in `logs/latest.log`.
+Confirm that `ForagerLostAges` is green, `ForagerLostAges/provided` appears in the enabled datapack list, and no datapack registry error appears in `logs/latest.log`.
 
 The structures generate only in newly generated chunks. Existing chunks are not rewritten.
 
@@ -86,6 +89,6 @@ The plugin does not replace Paper's tick loop, redstone engine, chunk system, or
 1. Stop the server.
 2. Back up the world and `plugins/ForagerLostAges`.
 3. Remove the old FORAGER JAR. Never keep two versions in `plugins`.
-4. Replace the JAR and, when supplied, the datapack ZIP.
+4. Delete any standalone `forager-datapack-*.zip` left in `WORLD/datapacks/` from an earlier install, then replace the JAR. The datapack updates with it.
 5. Replace the hosted resource pack and update its SHA-1.
 6. Restart and review `latest.log`.
