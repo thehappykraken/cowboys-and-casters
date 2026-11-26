@@ -1,6 +1,13 @@
 {
   "pack": {
-    "pack_format": 107.1,
-    "description": "FORAGER: The Lost Ages structures and world generation"
+    "min_format": [
+      107,
+      1
+    ],
+    "max_format": [
+      107,
+      1
+    ],
+    "description": "FORAGER: The Lost Ages | Paper datapack 0.16.0-alpha.5"
   }
 }
