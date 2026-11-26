@@ -3,7 +3,9 @@ plugins {
 }
 
 group = "com.skyborn"
-version = providers.gradleProperty("version").get()
+// CI passes -PbuildId (commit hash or release tag) so every artifact name is unique; local builds use `version`.
+val buildId = providers.gradleProperty("buildId")
+version = buildId.orElse(providers.gradleProperty("version")).get()
 
 repositories {
     maven("https://repo.papermc.io/repository/maven-public/") {
@@ -31,7 +33,21 @@ tasks.withType<JavaCompile>().configureEach {
     options.release.set(25)
 }
 
+// Keeps the `version=` line of gradle.properties equal to the version of the artifacts being built. It only
+// runs when -PbuildId is given and only rewrites the file when the line differs, so it is a no-op otherwise.
+// A local -PbuildId build therefore leaves gradle.properties modified; set the line back before committing.
+val syncVersionProperty = tasks.register("syncVersionProperty") {
+    val propertiesFile = layout.projectDirectory.file("gradle.properties").asFile
+    onlyIf { buildId.isPresent }
+    doLast {
+        val current = propertiesFile.readText()
+        val updated = current.replace(Regex("(?m)^version=.*$"), Regex.escapeReplacement("version=${buildId.get()}"))
+        if (updated != current) propertiesFile.writeText(updated)
+    }
+}
+
 tasks.processResources {
+    dependsOn(syncVersionProperty)
     val properties = mapOf("version" to project.version)
     inputs.properties(properties)
     filesMatching("paper-plugin.yml") { expand(properties) }
