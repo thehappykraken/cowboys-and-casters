@@ -4,11 +4,10 @@ This repository is the Paper-authoritative port of Chapter I. It runs on a norma
 
 ## Included distributions
 
-`./gradlew build` produces three deployable files:
+`./gradlew build` produces two deployable files:
 
-- `build/libs/forager-paper-0.14.0-alpha.2.jar`, the server plugin
-- `build/distributions/forager-resource-pack-0.14.0-alpha.2.zip`, the required client visuals
-- `build/distributions/forager-datapack-0.14.0-alpha.2.zip`, structures, loot, world generation, trims, and registry data
+- `build/libs/forager-paper-0.14.0-alpha.2.jar`, the server plugin. It bundles the datapack (structures, loot, world generation, trims, and registry data), which Paper registers at startup as `ForagerLostAges/provided`.
+- `build/distributions/forager-resource-pack-0.14.0-alpha.2.zip`, the required client visuals. This must be hosted at a direct HTTPS URL; Paper cannot serve it from the JAR.
 
 The source repository also includes all artwork, structure files, validation tools, Gradle wrapper files, GitHub Actions, and operating documentation.
 

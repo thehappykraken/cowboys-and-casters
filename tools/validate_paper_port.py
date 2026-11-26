@@ -150,7 +150,9 @@ if "new ShardOreService()" not in plugin_source:
     fail("Paper shard ore generation is not registered")
 
 required = [
-    ROOT / "src/main/resources/plugin.yml",
+    ROOT / "src/main/resources/paper-plugin.yml",
+    ROOT / "src/main/resources/datapack/pack.mcmeta",
+    ROOT / "src/main/java/com/skyborn/forager/paper/ForagerPaperBootstrap.java",
     ROOT / "src/main/resources/config.yml",
     ROOT / "README.md",
     ROOT / "START_HERE.md",
@@ -159,6 +161,15 @@ required = [
 for file in required:
     if not file.is_file():
         fail(f"Required release file is missing: {file.relative_to(ROOT)}")
+
+# paper-plugin.yml silently replaces plugin.yml when both exist, so a leftover plugin.yml would hide the real descriptor.
+if (ROOT / "src/main/resources/plugin.yml").exists():
+    fail("plugin.yml must not coexist with paper-plugin.yml; Paper ignores it and its commands/permissions are not loaded")
+descriptor = (ROOT / "src/main/resources/paper-plugin.yml").read_text(encoding="utf-8")
+if "bootstrapper: com.skyborn.forager.paper.ForagerPaperBootstrap" not in descriptor:
+    fail("paper-plugin.yml must declare the datapack bootstrapper")
+if 'DATAPACK_RESOURCE = "/datapack"' not in (JAVA / "com/skyborn/forager/paper/ForagerPaperBootstrap.java").read_text(encoding="utf-8"):
+    fail("Bootstrapper must discover the bundled /datapack resource folder")
 
 if errors:
     print("FORAGER Paper validation failed:", file=sys.stderr)

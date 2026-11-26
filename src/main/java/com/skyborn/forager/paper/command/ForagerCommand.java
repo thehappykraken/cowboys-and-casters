@@ -1,15 +1,14 @@
 package com.skyborn.forager.paper.command;
 
+import io.papermc.paper.command.brigadier.BasicCommand;
+import io.papermc.paper.command.brigadier.CommandSourceStack;
 import com.skyborn.forager.paper.ForagerPaperPlugin;
 import com.skyborn.forager.paper.magic.MagicAffinity;
 import com.skyborn.forager.paper.npc.NpcService;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
-import org.bukkit.command.Command;
-import org.bukkit.command.CommandExecutor;
 import org.bukkit.command.CommandSender;
-import org.bukkit.command.TabCompleter;
 import org.bukkit.entity.Player;
 import org.bukkit.persistence.PersistentDataType;
 
@@ -18,12 +17,14 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 
-public final class ForagerCommand implements CommandExecutor, TabCompleter {
+public final class ForagerCommand implements BasicCommand {
     private final ForagerPaperPlugin plugin;
     public ForagerCommand(ForagerPaperPlugin plugin) { this.plugin = plugin; }
 
     @Override
-    public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
+    public void execute(CommandSourceStack source, String[] args) { run(source.getSender(), args); }
+
+    private boolean run(CommandSender sender, String[] args) {
         if (args.length == 0 || args[0].equalsIgnoreCase("menu")) { Player player = player(sender); if (player != null) plugin.menus().openChapter(player); return true; }
         String root = args[0].toLowerCase(Locale.ROOT);
         if (root.equals("help")) { help(sender); return true; }
@@ -127,7 +128,7 @@ public final class ForagerCommand implements CommandExecutor, TabCompleter {
     private int integer(String value, int fallback) { try { return Integer.parseInt(value); } catch (NumberFormatException ignored) { return fallback; } }
 
     @Override
-    public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
+    public List<String> suggest(CommandSourceStack source, String[] args) {
         if (args.length == 1) return filter(args[0], List.of("menu", "status", "contribute", "wagon", "give", "grant", "skill", "awaken_magic", "npc", "campaign", "finale", "enchant", "reload"));
         if (args.length == 2 && args[0].equalsIgnoreCase("npc")) return List.of("spawn");
         if (args.length == 3 && args[0].equalsIgnoreCase("npc")) return filter(args[2], new ArrayList<>(NpcService.TYPES));

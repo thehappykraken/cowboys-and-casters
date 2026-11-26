@@ -34,6 +34,12 @@ jobs:
       # `check` (part of `build`) depends on validateForagerContent, so content is validated here too.
       - name: Build and validate
         run: ./gradlew build
+      # config.yml's resource-pack.sha1 must match the hosted ZIP exactly, so publish the hash of the built file.
+      - name: Resource pack SHA-1
+        run: |
+          for f in build/distributions/forager-resource-pack-*.zip; do
+            printf '%s  %s\n' "$(sha1sum "$f" | cut -d' ' -f1)" "$(basename "$f")" | tee -a "$GITHUB_STEP_SUMMARY"
+          done
       # Branch-specific artifact name. The branch is passed through env, never interpolated
       # into the script, because branch names may contain shell metacharacters. Characters
       # outside [A-Za-z0-9._-] become '-' (also keeps '/' out of the artifact name).
@@ -46,7 +52,7 @@ jobs:
           slug=$(printf '%s' "$BRANCH" | tr -c 'A-Za-z0-9._-' '-' | cut -c1-100)
           echo "name=forager-paper-${version}-${slug}" >> "$GITHUB_OUTPUT"
       # Both artifacts are deleted by .github/workflows/cleanup.yml when the branch is deleted.
-      # Bundle: plugin jar + resource pack + datapack in one zip. Contents are already compressed.
+      # Bundle: plugin jar (datapack inside) + resource pack in one zip. Contents are already compressed.
       - uses: actions/upload-artifact@v7
         with:
           name: ${{ steps.artifact.outputs.name }}
@@ -55,7 +61,6 @@ jobs:
           path: |
             build/libs/forager-paper-*.jar
             build/distributions/forager-resource-pack-*.zip
-            build/distributions/forager-datapack-*.zip
       # Standalone plugin jar: archive=false uploads the file as-is (no zip wrapper), and the
       # artifact is named after the file, e.g. forager-paper-<version>.jar.
       - uses: actions/upload-artifact@v7
@@ -63,3 +68,9 @@ jobs:
           archive: false
           if-no-files-found: error
           path: build/libs/forager-paper-*.jar
+      # Standalone resource pack ZIP, uploaded as-is so it can be re-hosted without unpacking a bundle.
+      - uses: actions/upload-artifact@v7
+        with:
+          archive: false
+          if-no-files-found: error
+          path: build/distributions/forager-resource-pack-*.zip

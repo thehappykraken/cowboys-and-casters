@@ -34,8 +34,9 @@ tasks.withType<JavaCompile>().configureEach {
 tasks.processResources {
     val properties = mapOf("version" to project.version)
     inputs.properties(properties)
-    filesMatching("plugin.yml") { expand(properties) }
-    exclude("resource-pack/**", "datapack/**")
+    filesMatching("paper-plugin.yml") { expand(properties) }
+    // The datapack ships inside the JAR; the resource pack is a separate hosted ZIP.
+    exclude("resource-pack/**")
 }
 
 tasks.test {
@@ -54,14 +55,7 @@ tasks.register<Zip>("resourcePack") {
     from("src/main/resources/resource-pack")
 }
 
-tasks.register<Zip>("dataPack") {
-    group = "distribution"
-    archiveFileName.set("forager-datapack-${project.version}.zip")
-    destinationDirectory.set(layout.buildDirectory.dir("distributions"))
-    from("src/main/resources/datapack")
-}
-
-tasks.named("assemble") { dependsOn("resourcePack", "dataPack") }
+tasks.named("assemble") { dependsOn("resourcePack") }
 
 tasks.register<Exec>("validateForagerContent") {
     group = "verification"

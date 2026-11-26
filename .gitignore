@@ -7,3 +7,13 @@ run/
 *.zip
 server/plugins/FORAGER/
 
+
+# Java / IDE build output (Eclipse, VS Code Java)
+bin/
+out/
+*.class
+.classpath
+.project
+.settings/
+.kotlin/
+hs_err_pid*

@@ -32,15 +32,15 @@ git commit -m "Add FORAGER Chapter I Paper plugin"
 git push -u origin feature/forager-paper
 ```
 
-Open a pull request. The workflow validates content, compiles against the Paper 26.2 API with Java 25, and uploads the plugin, resource pack, and datapack as build artifacts.
+Open a pull request. The workflow validates content, compiles against the Paper 26.2 API with Java 25, and uploads the plugin (which bundles the datapack) and the resource pack as build artifacts.
 
 ## Publishing a release
 
 After a successful build:
 
-1. Download the three workflow artifacts or build locally.
+1. Download the plugin JAR and resource-pack ZIP from the workflow run (each is also uploaded on its own, and both are in the branch bundle), or build locally. The run summary lists the resource pack's SHA-1.
 2. Create a GitHub Release such as `v0.14.0-alpha.2`.
-3. Attach the plugin JAR, datapack ZIP, and resource-pack ZIP.
+3. Attach the plugin JAR and resource-pack ZIP. The datapack is inside the JAR.
 4. Use the resource-pack release asset's direct URL in the server configuration.
 5. Recalculate and commit or configure the exact SHA-1 used by the live server.
 
