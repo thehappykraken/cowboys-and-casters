@@ -35,8 +35,9 @@ resource_meta = read_json(RES / "pack.mcmeta")
 data_meta = read_json(DATA / "pack.mcmeta")
 if resource_meta.get("pack", {}).get("pack_format") != 88.0:
     fail("Resource pack format must be 88.0 for Minecraft 26.2")
-if data_meta.get("pack", {}).get("pack_format") != 107.1:
-    fail("Data pack format must be 107.1 for Minecraft 26.2")
+data_pack = data_meta.get("pack", {})
+if data_pack.get("min_format") != [107, 1] or data_pack.get("max_format") != [107, 1]:
+    fail("Data pack min_format and max_format must both be [107, 1] for Minecraft 26.2")
 
 index = [line.strip() for line in (ROOT / "src/main/resources/paper-item-index.txt").read_text().splitlines() if line.strip() and not line.startswith("#")]
 index_set = set(index)

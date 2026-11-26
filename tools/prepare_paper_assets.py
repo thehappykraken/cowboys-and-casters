@@ -64,7 +64,7 @@ def carrier(item_id: str) -> str:
 
 def pack_meta() -> None:
     (RESOURCE / "pack.mcmeta").write_text(json.dumps({"pack": {"pack_format": 88.0, "description": "FORAGER: The Lost Ages Paper visuals"}}, indent=2) + "\n")
-    (DATA / "pack.mcmeta").write_text(json.dumps({"pack": {"pack_format": 107.1, "description": "FORAGER: The Lost Ages structures and world generation"}}, indent=2) + "\n")
+    (DATA / "pack.mcmeta").write_text(json.dumps({"pack": {"min_format": [107, 1], "max_format": [107, 1], "description": "FORAGER: The Lost Ages | Paper datapack 0.16.0-alpha.5"}}, indent=2) + "\n")
     icon = RESOURCE / "assets/forager/icon.png"
     if icon.exists():
         shutil.copy2(icon, RESOURCE / "pack.png")
