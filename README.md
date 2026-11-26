@@ -1,6 +1,6 @@
 # FORAGER: The Lost Ages, Paper Edition
 
-This repository is the Paper-authoritative port of Chapter I. It runs on a normal Paper 26.2 server with Java 25. Players join with an unmodified Minecraft 26.2 client and accept the required server resource pack. Fabric is not required on the server or client.
+This repository is the Paper-authoritative port of Chapter I. It runs on a normal Paper 26.3 server with Java 25. Players join with an unmodified Minecraft 26.3 client and accept the required server resource pack. Fabric is not required on the server or client.
 
 ## Included distributions
 

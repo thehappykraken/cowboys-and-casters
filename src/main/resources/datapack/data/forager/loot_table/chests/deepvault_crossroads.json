@@ -12,28 +12,26 @@
           "type": "minecraft:item",
           "name": "minecraft:paper",
           "weight": 18,
-          "functions": [
-            {
-              "function": "minecraft:set_components",
-              "components": {
-                "minecraft:item_model": "forager:evertorch_ember",
-                "minecraft:custom_data": {
-                  "PublicBukkitValues": {
-                    "forager:item_id": "evertorch_ember",
-                    "forager:item_revision": 0
-                  }
+          "modifier": {
+            "type": "minecraft:set_components",
+            "components": {
+              "minecraft:item_model": "forager:evertorch_ember",
+              "minecraft:custom_data": {
+                "PublicBukkitValues": {
+                  "forager:item_id": "evertorch_ember",
+                  "forager:item_revision": 0
                 }
               }
             }
-          ]
+          }
         },
         {
           "type": "minecraft:item",
           "name": "minecraft:paper",
           "weight": 20,
-          "functions": [
+          "modifier": [
             {
-              "function": "minecraft:set_count",
+              "type": "minecraft:set_count",
               "count": {
                 "type": "minecraft:uniform",
                 "min": 1,
@@ -41,7 +39,7 @@
               }
             },
             {
-              "function": "minecraft:set_components",
+              "type": "minecraft:set_components",
               "components": {
                 "minecraft:item_model": "forager:arcane_fabric",
                 "minecraft:custom_data": {
@@ -58,9 +56,9 @@
           "type": "minecraft:item",
           "name": "minecraft:amethyst_shard",
           "weight": 12,
-          "functions": [
+          "modifier": [
             {
-              "function": "minecraft:set_count",
+              "type": "minecraft:set_count",
               "count": {
                 "type": "minecraft:uniform",
                 "min": 1,
@@ -68,7 +66,7 @@
               }
             },
             {
-              "function": "minecraft:set_components",
+              "type": "minecraft:set_components",
               "components": {
                 "minecraft:item_model": "forager:strike_shard",
                 "minecraft:custom_data": {
@@ -85,9 +83,9 @@
           "type": "minecraft:item",
           "name": "minecraft:echo_shard",
           "weight": 12,
-          "functions": [
+          "modifier": [
             {
-              "function": "minecraft:set_count",
+              "type": "minecraft:set_count",
               "count": {
                 "type": "minecraft:uniform",
                 "min": 1,
@@ -95,7 +93,7 @@
               }
             },
             {
-              "function": "minecraft:set_components",
+              "type": "minecraft:set_components",
               "components": {
                 "minecraft:item_model": "forager:darkness_shard",
                 "minecraft:custom_data": {
@@ -112,20 +110,18 @@
           "type": "minecraft:item",
           "name": "minecraft:paper",
           "weight": 5,
-          "functions": [
-            {
-              "function": "minecraft:set_components",
-              "components": {
-                "minecraft:item_model": "forager:scroll_gleam",
-                "minecraft:custom_data": {
-                  "PublicBukkitValues": {
-                    "forager:item_id": "scroll_gleam",
-                    "forager:item_revision": 0
-                  }
+          "modifier": {
+            "type": "minecraft:set_components",
+            "components": {
+              "minecraft:item_model": "forager:scroll_gleam",
+              "minecraft:custom_data": {
+                "PublicBukkitValues": {
+                  "forager:item_id": "scroll_gleam",
+                  "forager:item_revision": 0
                 }
               }
             }
-          ]
+          }
         },
         {
           "type": "minecraft:item",

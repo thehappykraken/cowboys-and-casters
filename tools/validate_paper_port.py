@@ -5,6 +5,7 @@ from __future__ import annotations
 import gzip
 import json
 import re
+import struct
 import sys
 from pathlib import Path
 
@@ -33,11 +34,43 @@ for file in json_files:
 
 resource_meta = read_json(RES / "pack.mcmeta")
 data_meta = read_json(DATA / "pack.mcmeta")
-if resource_meta.get("pack", {}).get("pack_format") != 88.0:
-    fail("Resource pack format must be 88.0 for Minecraft 26.2")
+if resource_meta.get("pack", {}).get("min_format") != [97, 1] or resource_meta.get("pack", {}).get("max_format") != [97, 1]:
+    fail("Resource pack min_format and max_format must both be [97, 1] for Minecraft 26.3")
 data_pack = data_meta.get("pack", {})
-if data_pack.get("min_format") != [107, 1] or data_pack.get("max_format") != [107, 1]:
-    fail("Data pack min_format and max_format must both be [107, 1] for Minecraft 26.2")
+if data_pack.get("min_format") != [121, 0] or data_pack.get("max_format") != [121, 0]:
+    fail("Data pack min_format and max_format must both be [121, 0] for Minecraft 26.3")
+
+
+def palette_file(identifier: str) -> Path:
+    namespace, _, path = identifier.rpartition(":")
+    return RES / "assets" / (namespace or "minecraft") / "textures/palettes" / f"{path}.png"
+
+
+def check_palette(identifier, owner: str, expected_pixels: int = 8) -> None:
+    # Vanilla palettes ship with the client; only forager: palettes live in this pack.
+    if not isinstance(identifier, str) or not identifier.startswith("forager:"):
+        return
+    file = palette_file(identifier)
+    if not file.is_file():
+        fail(f"{owner} references missing palette {identifier} ({file.relative_to(ROOT)})")
+        return
+    header = file.read_bytes()[:24]
+    width, height = struct.unpack(">II", header[16:24])
+    # The client maps palettes pixel for pixel and rejects a base/target size mismatch.
+    if width * height != expected_pixels:
+        fail(f"Palette {identifier} has {width * height} colors; trim palettes need {expected_pixels}")
+
+
+for material in (DATA / "data/forager/trim_material").glob("*.json"):
+    check_palette(read_json(material).get("palette_id"), str(material.relative_to(ROOT)))
+for meta in (RES / "assets/forager/textures/trims").rglob("*.png.mcmeta"):
+    check_palette(read_json(meta).get("palette", {}).get("base_palette"), str(meta.relative_to(ROOT)))
+for atlas in (RES / "assets/minecraft/atlases").glob("*.json"):
+    for source in read_json(atlas).get("sources", []):
+        if source.get("type") == "minecraft:paletted_permutations":
+            check_palette(source.get("palette_key"), str(atlas.relative_to(ROOT)))
+            for palette in source.get("permutations", {}).values():
+                check_palette(palette, str(atlas.relative_to(ROOT)))
 
 index = [line.strip() for line in (ROOT / "src/main/resources/paper-item-index.txt").read_text().splitlines() if line.strip() and not line.startswith("#")]
 index_set = set(index)
@@ -124,9 +157,9 @@ for spell in sorted(spells - implemented):
 for placed in (DATA / "data/forager/worldgen/placed_feature").glob("*.json"):
     feature = read_json(placed).get("feature", "")
     if isinstance(feature, str) and feature.startswith("forager:"):
-        target = DATA / "data/forager/worldgen/configured_feature" / f"{feature.split(':', 1)[1]}.json"
+        target = DATA / "data/forager/worldgen/feature" / f"{feature.split(':', 1)[1]}.json"
         if not target.is_file():
-            fail(f"{placed.relative_to(ROOT)} references missing configured feature {feature}")
+            fail(f"{placed.relative_to(ROOT)} references missing feature {feature}")
 
 for pool_file in (DATA / "data/forager/worldgen/template_pool").rglob("*.json"):
     pool = read_json(pool_file)

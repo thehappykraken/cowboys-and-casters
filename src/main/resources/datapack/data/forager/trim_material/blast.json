@@ -1,6 +1,6 @@
 {
-  "asset_name": "blast",
   "description": {
     "translate": "trim_material.forager.blast"
-  }
+  },
+  "palette_id": "forager:trim/blast"
 }

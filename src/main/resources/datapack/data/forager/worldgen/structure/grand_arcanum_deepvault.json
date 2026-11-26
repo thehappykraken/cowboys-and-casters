@@ -9,33 +9,48 @@
       "spawns": [
         {
           "type": "minecraft:witch",
-          "maxCount": 2,
-          "minCount": 1,
-          "weight": 5
+          "weight": 5,
+          "count": {
+            "type": "minecraft:uniform",
+            "min_inclusive": 1,
+            "max_inclusive": 2
+          }
         },
         {
           "type": "minecraft:vindicator",
-          "maxCount": 3,
-          "minCount": 1,
-          "weight": 5
+          "weight": 5,
+          "count": {
+            "type": "minecraft:uniform",
+            "min_inclusive": 1,
+            "max_inclusive": 3
+          }
         },
         {
           "type": "minecraft:creeper",
-          "maxCount": 3,
-          "minCount": 1,
-          "weight": 4
+          "weight": 4,
+          "count": {
+            "type": "minecraft:uniform",
+            "min_inclusive": 1,
+            "max_inclusive": 3
+          }
         },
         {
           "type": "minecraft:enderman",
-          "maxCount": 2,
-          "minCount": 1,
-          "weight": 3
+          "weight": 3,
+          "count": {
+            "type": "minecraft:uniform",
+            "min_inclusive": 1,
+            "max_inclusive": 2
+          }
         },
         {
           "type": "minecraft:creaking",
-          "maxCount": 2,
-          "minCount": 1,
-          "weight": 2
+          "weight": 2,
+          "count": {
+            "type": "minecraft:uniform",
+            "min_inclusive": 1,
+            "max_inclusive": 2
+          }
         }
       ]
     }

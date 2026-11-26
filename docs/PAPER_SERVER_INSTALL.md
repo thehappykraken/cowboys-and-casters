@@ -2,7 +2,7 @@
 
 ## Requirements
 
-- Paper 26.2
+- Paper 26.3
 - Java 25
 - A full server backup
 - A direct HTTPS host for the resource-pack ZIP

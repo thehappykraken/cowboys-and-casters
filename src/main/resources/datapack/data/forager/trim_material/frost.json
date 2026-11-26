@@ -1,6 +1,6 @@
 {
-  "asset_name": "frost",
   "description": {
     "translate": "trim_material.forager.frost"
-  }
+  },
+  "palette_id": "forager:trim/frost"
 }

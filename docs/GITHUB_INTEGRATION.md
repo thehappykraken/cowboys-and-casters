@@ -32,7 +32,7 @@ git commit -m "Add FORAGER Chapter I Paper plugin"
 git push -u origin feature/forager-paper
 ```
 
-Open a pull request. The workflow validates content, compiles against the Paper 26.2 API with Java 25, and uploads the plugin (which bundles the datapack) and the resource pack as build artifacts.
+Open a pull request. The workflow validates content, compiles against the Paper 26.3 API with Java 25, and uploads the plugin (which bundles the datapack) and the resource pack as build artifacts.
 
 ## Publishing a release
 

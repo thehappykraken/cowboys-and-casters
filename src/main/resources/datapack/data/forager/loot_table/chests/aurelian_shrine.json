@@ -12,9 +12,9 @@
           "type": "minecraft:item",
           "name": "minecraft:amethyst_shard",
           "weight": 30,
-          "functions": [
+          "modifier": [
             {
-              "function": "minecraft:set_count",
+              "type": "minecraft:set_count",
               "count": {
                 "type": "minecraft:uniform",
                 "min": 1,
@@ -22,7 +22,7 @@
               }
             },
             {
-              "function": "minecraft:set_components",
+              "type": "minecraft:set_components",
               "components": {
                 "minecraft:item_model": "forager:relic_shard",
                 "minecraft:custom_data": {
@@ -39,9 +39,9 @@
           "type": "minecraft:item",
           "name": "minecraft:paper",
           "weight": 22,
-          "functions": [
+          "modifier": [
             {
-              "function": "minecraft:set_count",
+              "type": "minecraft:set_count",
               "count": {
                 "type": "minecraft:uniform",
                 "min": 1,
@@ -49,7 +49,7 @@
               }
             },
             {
-              "function": "minecraft:set_components",
+              "type": "minecraft:set_components",
               "components": {
                 "minecraft:item_model": "forager:aurelian_coin_cache",
                 "minecraft:custom_data": {
@@ -66,20 +66,18 @@
           "type": "minecraft:item",
           "name": "minecraft:paper",
           "weight": 8,
-          "functions": [
-            {
-              "function": "minecraft:set_components",
-              "components": {
-                "minecraft:item_model": "forager:aurelian_tablet",
-                "minecraft:custom_data": {
-                  "PublicBukkitValues": {
-                    "forager:item_id": "aurelian_tablet",
-                    "forager:item_revision": 0
-                  }
+          "modifier": {
+            "type": "minecraft:set_components",
+            "components": {
+              "minecraft:item_model": "forager:aurelian_tablet",
+              "minecraft:custom_data": {
+                "PublicBukkitValues": {
+                  "forager:item_id": "aurelian_tablet",
+                  "forager:item_revision": 0
                 }
               }
             }
-          ]
+          }
         },
         {
           "type": "minecraft:item",

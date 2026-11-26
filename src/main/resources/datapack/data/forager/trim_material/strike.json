@@ -1,6 +1,6 @@
 {
-  "asset_name": "strike",
   "description": {
     "translate": "trim_material.forager.strike"
-  }
+  },
+  "palette_id": "forager:trim/strike"
 }
