@@ -49,6 +49,7 @@ public final class CampaignService {
     }
 
     private void evaluate() {
+        if (!plugin.getConfig().getBoolean("campaign.automatic-progression",true)) return;
         advance("mine_opened", count("mine_visit") >= 3);
         advance("ancient_breach", has("mine_opened") && count("mine_relic") >= 3);
         advance("orin_arrives", has("ancient_breach") && count("meet_orin") >= 2);
@@ -64,14 +65,41 @@ public final class CampaignService {
     }
 
     public String objective() {
-        if (!has("mine_opened")) return "Explore the old mine: " + count("mine_visit") + "/3 players.";
-        if (!has("ancient_breach")) return "Return relics to the mine: " + count("mine_relic") + "/3 players.";
-        if (!has("orin_arrives")) return "Meet Orin: " + count("meet_orin") + "/2 players.";
-        if (!has("forge_restored")) return "Complete equipment upgrades: " + count("upgrade") + "/2 players.";
-        if (!has("magic_awakened")) return "Cast learned spells: " + count("cast") + "/2 players.";
-        if (!has("frontier_expeditions")) return "Find Aurelian ruins: " + count("ruin") + "/3 players.";
-        if (!has("sealed_depths")) return "Complete the four shared excavation projects at the Ledger.";
+        if (this.has("complete")) {
+            return "Chapter I complete: the ancient forge is open.";
+        }
+        if (this.has("finale")) {
+            return "Destroy the conduits and defeat the Breach Sentinel.";
+        }
+        if (!this.has("mine_opened")) {
+            return "Visit the marked mine: " + this.count("mine_visit") + "/3 explorers." + this.mineDirections();
+        }
+        if (!this.has("ancient_breach")) {
+            return "Get relic shards from the Mine Foreman and bring them to the mine: " + this.count("mine_relic") + "/3 explorers." + this.mineDirections();
+        }
+        if (!this.has("orin_arrives")) {
+            return "Two explorers must each buy an item from Orin: " + this.count("meet_orin") + "/2.";
+        }
+        if (!this.has("forge_restored")) {
+            return "Two explorers must each upgrade FORAGER gear at the Forge: " + this.count("upgrade") + "/2.";
+        }
+        if (!this.has("magic_awakened")) {
+            return "Learn and cast a spell after visiting the Arcanist: " + this.count("cast") + "/2 explorers.";
+        }
+        if (!this.has("frontier_expeditions")) {
+            return "Find Aurelian ruins: " + this.count("ruin") + "/3 players.";
+        }
+        if (!this.has("sealed_depths")) {
+            return "Complete the four shared excavation projects at the Ledger.";
+        }
         return "Recover six Deepvault Sigils and fill the six Sigil Beacons.";
+    }
+
+    public String mineDirections() {
+        if (this.mine == null || !this.mine.isWorldLoaded()) {
+            return " Ask an admin to mark the mine.";
+        }
+        return " Mine: " + this.mine.getWorld().getName() + " (" + this.mine.getBlockX() + ", " + this.mine.getBlockY() + ", " + this.mine.getBlockZ() + ").";
     }
 
     private void load() {

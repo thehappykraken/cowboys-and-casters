@@ -8,6 +8,7 @@ val buildId = providers.gradleProperty("buildId")
 version = buildId.orElse(providers.gradleProperty("version")).get()
 
 repositories {
+    mavenCentral()
     maven("https://repo.papermc.io/repository/maven-public/") {
         name = "papermc"
     }
@@ -19,6 +20,12 @@ dependencies {
     } else {
         compileOnly("io.papermc.paper:paper-api:${providers.gradleProperty("paperVersion").get()}")
     }
+    if (providers.gradleProperty("offlinePaperApi").orNull == "true") {
+        testImplementation(fileTree("../manual-deps") { include("*.jar") })
+    } else {
+        testImplementation("io.papermc.paper:paper-api:${providers.gradleProperty("paperVersion").get()}")
+    }
+    testRuntimeOnly("org.junit.platform:junit-platform-launcher")
     testImplementation(platform("org.junit:junit-bom:5.12.2"))
     testImplementation("org.junit.jupiter:junit-jupiter")
 }
@@ -83,3 +90,19 @@ tasks.register<Exec>("validateForagerContent") {
 tasks.named("check") {
     dependsOn("validateForagerContent")
 }
+
+// Validate the bytes that deployment actually installs, including the embedded datapack.
+tasks.register<Exec>("validateDistribution") {
+    group = "verification"
+    dependsOn("jar", "resourcePack")
+    val windows = System.getProperty("os.name").lowercase().contains("windows")
+    commandLine(if (windows) listOf("py", "-3", "tools/validate_distribution.py") else listOf("python3", "tools/validate_distribution.py"))
+}
+tasks.named("check") { dependsOn("validateDistribution") }
+
+tasks.register<Exec>("validateDeepvault") {
+    group = "verification"
+    val windows = System.getProperty("os.name").lowercase().contains("windows")
+    commandLine(if (windows) listOf("py", "-3", "tools/validate_release.py") else listOf("python3", "tools/validate_release.py"))
+}
+tasks.named("check") { dependsOn("validateDeepvault") }

@@ -19,6 +19,10 @@
         "strike": "forager:trim/strike",
         "darkness": "forager:trim/darkness"
       }
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "forager:item/visual/materials"
     }
   ]
 }

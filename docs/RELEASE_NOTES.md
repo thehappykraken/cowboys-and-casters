@@ -8,7 +8,7 @@
 - Loot table `functions` became `modifier`, and each `function` key became `type`.
 - The root advancement `chapter1/awaken_the_forge` now declares a `background`, which 26.3 requires for visible roots.
 - Resource pack: `assets/minecraft/atlases/armor_trims.json` is gone. Material palettes moved from `textures/trims/color_palettes/` to `textures/palettes/trim/`, and the trim item atlas uses `palette_key: minecraft:trim_base`.
-- Runebound and Stargazer trims declare `forager:trim_flat_key` as their base palette in `*.png.mcmeta`. It is an 8-color palette with white at index 2, so they take color 3 of every material palette, which is the old flat color for the Forager materials. The old `*_flat` palettes and `white_key.png` are removed. Vanilla materials now show their own palette color 3 on these two patterns instead of the former custom flat colors.
+- Runebound and Stargazer trims declare `forager:trim_base` as their base palette in `*.png.mcmeta`. It is an 8-color palette with white at index 2, so they take color 3 of every material palette, which is the old flat color for the Forager materials. The old `*_flat` palettes and `white_key.png` are removed. Vanilla materials now show their own palette color 3 on these two patterns instead of the former custom flat colors.
 
 # 0.14.0-alpha.2 Paper audit release
 

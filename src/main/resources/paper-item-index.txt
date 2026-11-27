@@ -129,3 +129,4 @@ npc_blacksmith
 npc_arcanist
 npc_spellweaver
 npc_stable_keeper
+solar_fragment

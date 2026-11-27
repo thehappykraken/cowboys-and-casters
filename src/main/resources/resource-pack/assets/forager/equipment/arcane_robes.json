@@ -6,6 +6,9 @@
         "dyeable": {
           "color_when_undyed": 7037877
         }
+      },
+      {
+        "texture": "forager:arcane_robes_overlay"
       }
     ],
     "humanoid_baby": [
@@ -14,6 +17,9 @@
         "dyeable": {
           "color_when_undyed": 7037877
         }
+      },
+      {
+        "texture": "forager:arcane_robes_overlay"
       }
     ]
   }
