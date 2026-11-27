@@ -4,7 +4,7 @@ main: com.skyborn.forager.paper.ForagerPaperPlugin
 bootstrapper: com.skyborn.forager.paper.ForagerPaperBootstrap
 description: Paper-authoritative port of FORAGER The Lost Ages.
 author: Jordan Fontenot
-api-version: '26.2'
+api-version: '26.3'
 load: POSTWORLD
 permissions:
   forager.use:

@@ -1,6 +1,6 @@
 {
-  "asset_name": "defense",
   "description": {
     "translate": "trim_material.forager.defense"
-  }
+  },
+  "palette_id": "forager:trim/defense"
 }

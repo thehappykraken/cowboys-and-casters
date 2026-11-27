@@ -23,6 +23,7 @@ import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
 import java.util.HashSet;
+import java.util.Collections;
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
@@ -48,7 +49,7 @@ public final class ForagerItems {
     public ItemStack create(String rawId, int amount) {
         String id = normalize(rawId);
         if (!hasModel(id)) throw new IllegalArgumentException("Unknown FORAGER item: " + rawId);
-        var stack = new ItemStack(carrier(id), Math.max(1, amount));
+        var stack = new ItemStack(carrier(id), Math.min(maxStack(id),Math.max(1, amount)));
         var meta = stack.getItemMeta();
         meta.customName(Component.text(displayName(id), rarityColor(id)).decoration(TextDecoration.ITALIC, false));
         meta.setItemModel(new NamespacedKey("forager", id));
@@ -84,13 +85,37 @@ public final class ForagerItems {
     }
 
     public Optional<String> id(ItemStack stack) {
-        if (stack == null || stack.getType().isAir() || !stack.hasItemMeta()) return Optional.empty();
-        return Optional.ofNullable(stack.getItemMeta().getPersistentDataContainer().get(keys.itemId, PersistentDataType.STRING));
+        if (stack == null || stack.isEmpty() || !stack.hasItemMeta()) return Optional.empty();
+        var pdc = stack.getItemMeta().getPersistentDataContainer();
+        String raw = pdc.get(keys.itemId, PersistentDataType.STRING);
+        if (raw == null) raw = pdc.get(new NamespacedKey("forager", "item_id"), PersistentDataType.STRING);
+        if (raw == null) return Optional.empty();
+        String value = normalize(raw);
+        return knownModels.contains(value) ? Optional.of(value) : Optional.empty();
+    }
+
+    public ItemStack normalizeLoot(ItemStack stack) {
+        String id = id(stack).orElse("");
+        if (id.isEmpty()) return stack;
+        var meta = stack.getItemMeta();
+        // Canonical runtime items may contain upgrades, charge counts or focus state.
+        if (meta.getPersistentDataContainer().has(keys.itemId, PersistentDataType.STRING)) return stack;
+        ItemStack normalized = create(id, stack.getAmount());
+        var target = normalized.getItemMeta();
+        meta.getPersistentDataContainer().copyTo(target.getPersistentDataContainer(), false);
+        target.getPersistentDataContainer().remove(new NamespacedKey("forager","item_id"));
+        target.getPersistentDataContainer().remove(new NamespacedKey("forager","item_revision"));
+        for (var enchantment : meta.getEnchants().entrySet()) target.addEnchant(enchantment.getKey(), enchantment.getValue(), true);
+        if (meta instanceof org.bukkit.inventory.meta.Damageable oldDamage && target instanceof org.bukkit.inventory.meta.Damageable damage)
+            damage.setDamage(oldDamage.getDamage());
+        normalized.setItemMeta(target);
+        return normalized;
     }
 
     public boolean is(ItemStack stack, String id) { return id(stack).map(normalize(id)::equals).orElse(false); }
 
     public boolean consume(org.bukkit.inventory.PlayerInventory inventory, String id, int amount) {
+        if (amount < 0 || count(inventory, id) < amount) return false;
         int remaining = amount;
         for (ItemStack stack : inventory.getStorageContents()) {
             if (remaining <= 0) break;
@@ -108,6 +133,10 @@ public final class ForagerItems {
 
     public boolean hasModel(String id) {
         return knownModels.contains(normalize(id));
+    }
+
+    public Set<String> knownIds() {
+        return Collections.unmodifiableSet(knownModels);
     }
 
     private String normalize(String value) {

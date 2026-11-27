@@ -1,13 +1,13 @@
 # FORAGER: The Lost Ages, Paper Edition
 
-This repository is the Paper-authoritative port of Chapter I. It runs on a normal Paper 26.2 server with Java 25. Players join with an unmodified Minecraft 26.2 client and accept the required server resource pack. Fabric is not required on the server or client.
+This repository is the Paper-authoritative port of Chapter I. It runs on a normal Paper 26.3 server with Java 25. Players join with an unmodified Minecraft 26.3 client and accept the required server resource pack. Fabric is not required on the server or client.
 
 ## Included distributions
 
 `./gradlew build` produces two deployable files:
 
-- `build/libs/forager-paper-0.14.0-alpha.2.jar`, the server plugin. It bundles the datapack (structures, loot, world generation, trims, and registry data), which Paper registers at startup as `ForagerLostAges/provided`.
-- `build/distributions/forager-resource-pack-0.14.0-alpha.2.zip`, the required client visuals. This must be hosted at a direct HTTPS URL; Paper cannot serve it from the JAR.
+- `build/libs/forager-paper-0.16.0-alpha.6.jar`, the server plugin. It bundles the datapack (structures, loot, world generation, trims, and registry data), which Paper registers at startup as `ForagerLostAges/provided`.
+- `build/distributions/forager-resource-pack-0.16.0-alpha.6.zip`, the required client visuals. Enable this ZIP locally for testing, or host it at a direct HTTPS URL for automatic delivery; Paper cannot serve it from the JAR.
 
 The source repository also includes all artwork, structure files, validation tools, Gradle wrapper files, GitHub Actions, and operating documentation.
 
@@ -26,7 +26,7 @@ The source repository also includes all artwork, structure files, validation too
 - Four Sentinel Shard relic recipes
 
 Read [START_HERE.md](START_HERE.md), then [docs/PAPER_SERVER_INSTALL.md](docs/PAPER_SERVER_INSTALL.md).
-The completed code and content review is recorded in [docs/AUDIT_REPORT_0.14.0-alpha.2.md](docs/AUDIT_REPORT_0.14.0-alpha.2.md).
+The 26.3 integration changes and test scope are recorded in [docs/INTEGRATION_0.16.0-alpha.6.md](docs/INTEGRATION_0.16.0-alpha.6.md).
 
 ## Build
 
@@ -42,7 +42,7 @@ Linux:
 ./gradlew build
 ```
 
-The build requires Java 25. The wrapper downloads Gradle 9.5.1 automatically.
+The build requires Java 25 and Python 3 (Windows: `py -3`). CI retains the owner's commit/tag build IDs through `-PbuildId`; local builds use the release version. The wrapper downloads Gradle 9.5.1 automatically.
 
 ## Important carrier-block note
 

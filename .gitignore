@@ -17,3 +17,6 @@ out/
 .settings/
 .kotlin/
 hs_err_pid*
+
+__pycache__/
+*.pyc

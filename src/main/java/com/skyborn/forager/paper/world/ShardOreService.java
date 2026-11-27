@@ -13,6 +13,8 @@ import java.util.Set;
 
 /** Generates the eight Paper carrier ores in new overworld chunks. */
 public final class ShardOreService implements Listener {
+    private final OreTracker tracker;
+    public ShardOreService(OreTracker tracker) { this.tracker = tracker; }
     private record Ore(Material block, int minY, int maxY, Set<String> biomes) { }
 
     private static final List<Ore> ORES = List.of(
@@ -50,7 +52,10 @@ public final class ShardOreService implements Listener {
         int size = 3 + random.nextInt(3);
         for (int i = 0; i < size; i++) {
             var block = world.getBlockAt(x, y, z);
-            if (block.getType() == Material.STONE || block.getType() == Material.DEEPSLATE || block.getType() == Material.TUFF) block.setType(ore, false);
+            if (block.getType() == Material.STONE || block.getType() == Material.DEEPSLATE || block.getType() == Material.TUFF) {
+                block.setType(ore, false);
+                tracker.mark(block);
+            }
             x += random.nextInt(3) - 1;
             y += random.nextInt(3) - 1;
             z += random.nextInt(3) - 1;

@@ -27,6 +27,7 @@ import java.util.concurrent.ThreadLocalRandom;
 import net.kyori.adventure.text.format.TextDecoration;
 
 public final class EquipmentService implements Listener {
+    private final Map<java.util.UUID,Long> solarReady=new LinkedHashMap<>();
     private final Keys keys;
     private final ForagerItems items;
     private final ProfileRepository profiles;
@@ -49,9 +50,13 @@ public final class EquipmentService implements Listener {
         }
         var meta = stack.getItemMeta();
         Map<String, Integer> values = decode(meta.getPersistentDataContainer().get(keys.equipmentStats, PersistentDataType.STRING));
-        if (values.getOrDefault(stat, 0) >= 5) { player.sendMessage(Component.text("That equipment stat is already at rank 5.", NamedTextColor.GRAY)); return false; }
+        if (values.getOrDefault(stat, 0) >= (stat.equals("damage") ? 3 : 5)) { player.sendMessage(Component.text("That equipment stat is already at its maximum rank.", NamedTextColor.GRAY)); return false; }
         var profile = profiles.get(player.getUniqueId());
-        int artisanCost = profile.skills().contains("forge:careful_hands") ? 1 : 2;
+        int nextRank=values.getOrDefault(stat,0)+1;
+        int requiredMastery=stat.equals("damage") ? new int[]{0,0,10,25}[nextRank] : 0;
+        if (profile.mastery().getOrDefault("forge",0)<requiredMastery) { player.sendMessage(Component.text("Requires "+requiredMastery+" Forge mastery.",NamedTextColor.RED)); return false; }
+        int artisanCost = stat.equals("damage") ? new int[]{0,0,2,3}[nextRank] : 2;
+        if (profile.skills().contains("forge:careful_hands")) artisanCost=Math.max(0,artisanCost-1);
         if (!profile.spendArtisan(artisanCost)) { player.sendMessage(Component.text("Requires " + artisanCost + " Artisan Point" + (artisanCost == 1 ? "" : "s") + ".", NamedTextColor.RED)); return false; }
         if (stat.equals("damage") && items.count(player.getInventory(), "honed_runic_edge") < 1) { profile.grantArtisanPoints(artisanCost); player.sendMessage(Component.text("Requires one Honed Runic Edge.", NamedTextColor.RED)); return false; }
         if (stat.equals("damage")) items.consume(player.getInventory(), "honed_runic_edge", 1);
@@ -128,6 +133,10 @@ public final class EquipmentService implements Listener {
     public void onHit(Player player, LivingEntity target, ItemStack weapon) {
         if (!procGuard.add(player.getUniqueId())) return;
         try {
+        if (weapon.hasItemMeta() && weapon.getItemMeta().getPersistentDataContainer().has(new org.bukkit.NamespacedKey("forager","solar_core"),PersistentDataType.BYTE)
+                && isUndead(target) && solarReady.getOrDefault(player.getUniqueId(),0L)<=System.currentTimeMillis() && Math.random()<0.1) {
+            solarReady.put(player.getUniqueId(),System.currentTimeMillis()+2000); target.damage(2,player);
+        }
         int comboLevel = enchantment(weapon, "combo");
         if (comboLevel > 0) {
             long now = System.currentTimeMillis();
@@ -158,7 +167,7 @@ public final class EquipmentService implements Listener {
         if (id.equals("obsidian_messenger")) damage = Math.max(damage, 11);
         if (id.equals("aurelian_sunrise") && isUndead(target)) damage += 15;
         damage += statRank(weapon, "damage") * 0.75;
-        if (profiles.get(player.getUniqueId()).skills().contains("aurelian:legion_training") && heavyArmorPieces(player) >= 3) damage *= 1.05;
+        if (com.skyborn.forager.paper.progression.ProgressionService.has(profiles.get(player.getUniqueId()),"aurelian","legion_training") && heavyArmorPieces(player) >= 3) damage *= 1.05;
         event.setDamage(damage);
     }
 
@@ -176,7 +185,9 @@ public final class EquipmentService implements Listener {
             int warding = 0;
             for (ItemStack armor : player.getInventory().getArmorContents()) { reservoir += enchantment(armor, "reservoir"); warding += enchantment(armor, "warding"); }
             var profile = profiles.get(player.getUniqueId());
-            profile.maximumMana(100 + reservoir * 15 + (profile.skills().contains("arcanum:resonant_mind") ? 10 : 0));
+            profile.maximumMana(100 + reservoir * 15 + (profile.skills().contains("arcanum:resonant_mind") ? 10 : 0)
+                    + (com.skyborn.forager.paper.progression.ProgressionService.has(profile,"arcanum","deep_reservoir") ? 20 : 0)
+                    + (com.skyborn.forager.paper.progression.ProgressionService.has(profile,"arcanum","overchannel") ? 10 : 0));
             if (warding > 0) player.addPotionEffect(new PotionEffect(PotionEffectType.RESISTANCE, 40, Math.min(1, warding - 1), true, false, true));
             if (profile.skills().contains("tideborn:sure_footing") && player.isInWater()) {
                 player.addPotionEffect(new PotionEffect(PotionEffectType.DOLPHINS_GRACE, 40, 0, true, false, true));
@@ -191,7 +202,7 @@ public final class EquipmentService implements Listener {
             }
             for (ItemStack armor : player.getInventory().getArmorContents()) {
                 if (armor == null || !(armor.getItemMeta() instanceof ArmorMeta meta) || !meta.hasTrim()) continue;
-                String material = meta.getTrim().getMaterial().getKey().getKey();
+                String material = org.bukkit.Registry.TRIM_MATERIAL.getKey(meta.getTrim().getMaterial()).getKey();
                 switch (material) {
                     case "flame", "strike" -> player.addPotionEffect(new PotionEffect(PotionEffectType.STRENGTH, 40, 0, true, false, true));
                     case "frost", "defense" -> player.addPotionEffect(new PotionEffect(PotionEffectType.RESISTANCE, 40, 0, true, false, true));
