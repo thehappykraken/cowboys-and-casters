@@ -1,6 +1,13 @@
 {
   "pack": {
-    "pack_format": 88.0,
-    "description": "FORAGER: The Lost Ages Paper visuals"
+    "min_format": [
+      97,
+      1
+    ],
+    "max_format": [
+      97,
+      1
+    ],
+    "description": "FORAGER: The Lost Ages | alpha.5 stationfix.1 + armorfix.1"
   }
 }

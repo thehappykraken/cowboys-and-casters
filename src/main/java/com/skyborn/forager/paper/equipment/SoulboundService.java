@@ -18,32 +18,24 @@ import java.util.UUID;
 
 public final class SoulboundService implements Listener {
     private final Keys keys;
-    private final Map<UUID, List<ItemStack>> pending = new HashMap<>();
-    public SoulboundService(Keys keys) { this.keys = keys; }
+    private final org.bukkit.plugin.Plugin plugin;
+    private final com.skyborn.forager.paper.data.DeliveryService deliveries;
+    public SoulboundService(org.bukkit.plugin.Plugin plugin,Keys keys,com.skyborn.forager.paper.data.DeliveryService deliveries) { this.plugin=plugin;this.keys=keys;this.deliveries=deliveries; }
 
     @EventHandler
     public void onDeath(PlayerDeathEvent event) {
-        List<ItemStack> retained = new ArrayList<>();
+        if (event.getKeepInventory()) return;
         event.getDrops().removeIf(item -> {
             boolean registered = item.getEnchantments().keySet().stream().anyMatch(enchantment -> enchantment.getKey().getNamespace().equals("forager") && enchantment.getKey().getKey().equals("soul_bound"));
             if (!item.hasItemMeta() || (!item.getItemMeta().getPersistentDataContainer().has(keys.soulbound, PersistentDataType.BYTE) && !registered)) return false;
-            retained.add(item.clone()); return true;
+            deliveries.enqueue(UUID.randomUUID().toString(),event.getPlayer().getUniqueId(),item); return true;
         });
-        if (!retained.isEmpty()) pending.put(event.getPlayer().getUniqueId(), retained);
+
     }
 
     @EventHandler
     public void onRespawn(PlayerRespawnEvent event) {
-        List<ItemStack> retained = pending.remove(event.getPlayer().getUniqueId());
-        if (retained == null) return;
-        for (ItemStack item : retained) event.getPlayer().getInventory().addItem(item).values().forEach(left -> event.getPlayer().getWorld().dropItemNaturally(event.getPlayer().getLocation(), left));
+        plugin.getServer().getScheduler().runTask(plugin,() -> deliveries.claim(event.getPlayer()));
     }
-
-    public void recoverAll() {
-        for (var entry : new ArrayList<>(pending.entrySet())) {
-            Player player = Bukkit.getPlayer(entry.getKey()); if (player == null) continue;
-            for (ItemStack item : entry.getValue()) player.getInventory().addItem(item).values().forEach(left -> player.getWorld().dropItemNaturally(player.getLocation(), left));
-            pending.remove(entry.getKey());
-        }
-    }
+    public void recoverAll() { for (Player player : Bukkit.getOnlinePlayers()) deliveries.claim(player); }
 }

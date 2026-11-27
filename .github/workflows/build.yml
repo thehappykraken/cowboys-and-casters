@@ -2,9 +2,12 @@ name: Build FORAGER Paper
 
 on:
   push:
-    branches: ['**']
+    branches: ['main']
   pull_request:
   workflow_dispatch:
+  # Publishing a release builds the tagged commit; its artifacts are named after the release tag.
+  release:
+    types: [published]
 
 permissions:
   contents: read
@@ -31,38 +34,55 @@ jobs:
         with:
           python-version: '3.12'
       - uses: gradle/actions/setup-gradle@v6
+      # Every artifact name carries a unique build id instead of the static gradle.properties version:
+      # the release tag for a release, otherwise the short commit hash (a pull request uses the PR head
+      # commit, not the synthetic merge commit). Values reach the script through env, never interpolated
+      # into it, because tag names may contain shell metacharacters. Characters outside [A-Za-z0-9._-]
+      # become '-' (also keeps '/' out of file and artifact names).
+      - name: Compute build id
+        id: build-id
+        env:
+          EVENT: ${{ github.event_name }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          SHA: ${{ github.sha }}
+        run: |
+          case "$EVENT" in
+            release) id="$RELEASE_TAG" ;;
+            pull_request) id="${PR_HEAD_SHA:0:8}" ;;
+            *) id="${SHA:0:8}" ;;
+          esac
+          id=$(printf '%s' "$id" | tr -c 'A-Za-z0-9._-' '-')
+          if [ -z "$id" ]; then
+            echo "::error::Could not determine a build id for event $EVENT"
+            exit 1
+          fi
+          echo "id=$id" >> "$GITHUB_OUTPUT"
+          echo "Build id: \`$id\`" >> "$GITHUB_STEP_SUMMARY"
       # `check` (part of `build`) depends on validateForagerContent, so content is validated here too.
+      # -PbuildId names the jar and resource pack (and is the plugin's descriptor version).
       - name: Build and validate
-        run: ./gradlew build
+        env:
+          BUILD_ID: ${{ steps.build-id.outputs.id }}
+        run: ./gradlew build -PbuildId="$BUILD_ID"
       # config.yml's resource-pack.sha1 must match the hosted ZIP exactly, so publish the hash of the built file.
       - name: Resource pack SHA-1
         run: |
           for f in build/distributions/forager-resource-pack-*.zip; do
             printf '%s  %s\n' "$(sha1sum "$f" | cut -d' ' -f1)" "$(basename "$f")" | tee -a "$GITHUB_STEP_SUMMARY"
           done
-      # Branch-specific artifact name. The branch is passed through env, never interpolated
-      # into the script, because branch names may contain shell metacharacters. Characters
-      # outside [A-Za-z0-9._-] become '-' (also keeps '/' out of the artifact name).
-      - name: Compute artifact name
-        id: artifact
-        env:
-          BRANCH: ${{ github.head_ref || github.ref_name }}
-        run: |
-          version=$(sed -n 's/^version=//p' gradle.properties)
-          slug=$(printf '%s' "$BRANCH" | tr -c 'A-Za-z0-9._-' '-' | cut -c1-100)
-          echo "name=forager-paper-${version}-${slug}" >> "$GITHUB_OUTPUT"
       # Both artifacts are deleted by .github/workflows/cleanup.yml when the branch is deleted.
       # Bundle: plugin jar (datapack inside) + resource pack in one zip. Contents are already compressed.
       - uses: actions/upload-artifact@v7
         with:
-          name: ${{ steps.artifact.outputs.name }}
+          name: forager-paper-bundle-${{ steps.build-id.outputs.id }}
           if-no-files-found: error
           compression-level: 0
           path: |
             build/libs/forager-paper-*.jar
             build/distributions/forager-resource-pack-*.zip
       # Standalone plugin jar: archive=false uploads the file as-is (no zip wrapper), and the
-      # artifact is named after the file, e.g. forager-paper-<version>.jar.
+      # artifact is named after the file, e.g. forager-paper-<build id>.jar.
       - uses: actions/upload-artifact@v7
         with:
           archive: false

@@ -13,7 +13,7 @@
             "predicate_type": "minecraft:always_true"
           },
           "output_state": {
-            "Name": "minecraft:cut_sandstone"
+            "id": "minecraft:cut_sandstone"
           }
         },
         {
@@ -26,7 +26,7 @@
             "predicate_type": "minecraft:always_true"
           },
           "output_state": {
-            "Name": "minecraft:chiseled_sandstone"
+            "id": "minecraft:chiseled_sandstone"
           }
         },
         {
@@ -38,8 +38,8 @@
             "predicate_type": "minecraft:always_true"
           },
           "output_state": {
-            "Name": "minecraft:suspicious_sand",
-            "Properties": {
+            "id": "minecraft:suspicious_sand",
+            "properties": {
               "dusted": "0"
             }
           },

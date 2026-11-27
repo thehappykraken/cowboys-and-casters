@@ -8,7 +8,8 @@
     "frame": "challenge",
     "show_toast": true,
     "announce_to_chat": true,
-    "hidden": false
+    "hidden": false,
+    "background": "minecraft:gui/advancements/backgrounds/stone"
   },
   "criteria": {
     "sentinel_defeated": {

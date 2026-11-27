@@ -1,6 +1,6 @@
 {
-  "asset_name": "wind",
   "description": {
     "translate": "trim_material.forager.wind"
-  }
+  },
+  "palette_id": "forager:trim/wind"
 }
