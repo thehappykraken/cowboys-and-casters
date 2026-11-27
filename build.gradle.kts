@@ -12,6 +12,10 @@ repositories {
     maven("https://repo.papermc.io/repository/maven-public/") {
         name = "papermc"
     }
+    maven("https://jitpack.io") {
+        name = "jitpack"
+        content { includeGroup("com.github.GriefPrevention") }
+    }
 }
 
 val paperApi: Any = if (providers.gradleProperty("offlinePaperApi").orNull == "true")
@@ -20,6 +24,9 @@ else "io.papermc.paper:paper-api:${providers.gradleProperty("paperVersion").get(
 
 dependencies {
     compileOnly(paperApi)
+    // Offline builds supply the GriefPrevention jar through ../manual-deps instead.
+    if (providers.gradleProperty("offlinePaperApi").orNull != "true")
+        compileOnly("com.github.GriefPrevention:GriefPrevention:16.18.8") { isTransitive = false }
     testImplementation(paperApi)
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
     testImplementation(platform("org.junit:junit-bom:5.12.2"))

@@ -3,6 +3,8 @@ package com.skyborn.forager.paper.magic;
 import com.skyborn.forager.paper.Keys;
 import com.skyborn.forager.paper.data.ProfileRepository;
 import com.skyborn.forager.paper.item.ForagerItems;
+import com.skyborn.forager.paper.compat.ProtectionService;
+import com.skyborn.forager.paper.item.StoredStats;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Color;
@@ -26,6 +28,7 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.EntityTargetLivingEntityEvent;
+import org.bukkit.event.entity.EntityDeathEvent;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 import org.bukkit.util.Vector;
@@ -42,6 +45,7 @@ public final class MagicService implements Listener {
     private final ForagerItems items;
     private final ProfileRepository profiles;
     private final ManaService mana;
+    private final ProtectionService protection;
     private final Map<UUID, Long> resurrectionReady = new LinkedHashMap<>();
     private final Map<UUID, Long> castCooldown = new LinkedHashMap<>();
     private boolean spellDamage;
@@ -56,8 +60,8 @@ public final class MagicService implements Listener {
     private int castBonusTicks;
     private int duration(int base) { return (int)(base*castDuration)+castBonusTicks; }
 
-    public MagicService(Plugin plugin, Keys keys, ForagerItems items, ProfileRepository profiles, ManaService mana) {
-        this.plugin = plugin; this.keys = keys; this.items = items; this.profiles = profiles; this.mana = mana;
+    public MagicService(Plugin plugin, Keys keys, ForagerItems items, ProfileRepository profiles, ManaService mana, ProtectionService protection) {
+        this.plugin = plugin; this.keys = keys; this.items = items; this.profiles = profiles; this.mana = mana; this.protection = protection;
     }
 
     public boolean isFocus(ItemStack stack) { return items.id(stack).map(id -> id.endsWith("_wand") || id.endsWith("_staff") || id.equals("staff_of_the_pact_keeper")).orElse(false); }
@@ -73,6 +77,9 @@ public final class MagicService implements Listener {
         var spell = SpellCatalog.get(data.selectedSpell());
         if (spell == null || !data.loadedSpells().contains(spell.id())) { caster.sendMessage(Component.text("This focus has no selected spell.", NamedTextColor.RED)); return false; }
         if (!profile.spells().contains(spell.id()) || !data.qualifies(spell) || (spell.focusType().name().equals("STAFF") != items.id(focusStack).orElse("").contains("staff"))) { caster.sendMessage(Component.text("This focus lacks the required shard affinities.", NamedTextColor.RED)); return false; }
+        if (spell.id().equals("summon_undead") && !protection.allowsHostileSummons(caster, caster.getLocation())) {
+            caster.sendMessage(Component.text("Bound Dead cannot be summoned where PvP is disabled.", NamedTextColor.RED)); return false;
+        }
         int quickcasting = enchantment(focusStack, "quickcasting");
         long now = System.currentTimeMillis();
         if (castCooldown.getOrDefault(caster.getUniqueId(), 0L) > now) { caster.sendActionBar(Component.text("The focus is still recovering.")); return false; }
@@ -129,7 +136,7 @@ public final class MagicService implements Listener {
             case "rime_field", "blizzard" -> field(caster,5+tier,3+tier,Particle.SNOWFLAKE,false,PotionEffectType.SLOWNESS,false);
             case "unused_frost_pulse" -> area(caster, 5 + tier, 3 + tier * 1.5, Particle.SNOWFLAKE, false, PotionEffectType.SLOWNESS);
             case "frost_nova" -> { area(caster, 8 + castRadius, 7.5, Particle.SNOWFLAKE, false, PotionEffectType.SLOWNESS); hostiles(caster, 8 + castRadius).forEach(entity -> push(caster, entity, 1.1, 0)); }
-            case "updraft" -> hostiles(caster, 7).forEach(entity -> entity.setVelocity(entity.getVelocity().add(new Vector(0, 1.15, 0))));
+            case "updraft" -> hostiles(caster, 7).forEach(entity -> { if (protection.canDisplace(caster, entity)) entity.setVelocity(entity.getVelocity().add(new Vector(0, 1.15, 0))); });
             case "lightwell", "healing_circle", "sanctuary" -> field(caster,7+tier,3+tier,Particle.HEART,false,null,true);
             case "shockwave" -> hostiles(caster, 7).forEach(entity -> push(caster, entity, 1.4, 6));
             case "force_spear", "judgment" -> beam(caster, id.equals("judgment") ? 16 : 10, 8 + tier * 2, id.equals("judgment") ? Particle.END_ROD : Particle.ENCHANT);
@@ -150,7 +157,7 @@ public final class MagicService implements Listener {
     private LivingEntity target(Player caster, int range) {
         var hit = caster.getWorld().rayTrace(caster.getEyeLocation(),caster.getEyeLocation().getDirection(),range,
                 org.bukkit.FluidCollisionMode.NEVER,true,has(caster,"fine_focus") ? 0.65 : 0.3,
-                entity -> entity instanceof LivingEntity living && hostile(caster,living));
+                entity -> entity instanceof LivingEntity living && hostile(living));
         return hit != null && hit.getHitEntity() instanceof LivingEntity living ? living : null;
     }
 
@@ -163,7 +170,7 @@ public final class MagicService implements Listener {
     }
 
     private void push(Player caster, LivingEntity target, double strength, double damage) {
-        if (target == null) return;
+        if (target == null || !protection.canDisplace(caster, target)) return;
         if (damage > 0) deal(target,damage * castPower,caster);
         Vector direction = target.getLocation().toVector().subtract(caster.getLocation().toVector()).normalize().multiply(strength).setY(0.35);
         target.setVelocity(direction);
@@ -210,10 +217,10 @@ public final class MagicService implements Listener {
             point.add(direction.clone().multiply(0.5)); if (point.getBlock().getType().isSolid()) break;
             particle(point,particle,2);
             for (LivingEntity entity : point.getWorld().getNearbyEntitiesByType(LivingEntity.class,point,0.6))
-                if (hostile(caster,entity) && hit.add(entity.getUniqueId())) deal(entity,damage*castPower,caster);
+                if (hostile(entity) && hit.add(entity.getUniqueId())) deal(entity,damage*castPower,caster);
         }
     }
-    private boolean hostile(Player player,LivingEntity entity) {
+    private boolean hostile(LivingEntity entity) {
         return entity instanceof Monster && !entity.getPersistentDataContainer().has(keys.summonOwner,PersistentDataType.STRING)
                 && !entity.getPersistentDataContainer().has(keys.npcType,PersistentDataType.STRING);
     }
@@ -227,7 +234,7 @@ public final class MagicService implements Listener {
                 for (LivingEntity entity : center.getWorld().getNearbyEntitiesByType(LivingEntity.class,center,r)) {
                     if (healing && entity instanceof Player ally && !ally.isDead() && ally.getGameMode()!=org.bukkit.GameMode.SPECTATOR)
                         ally.setHealth(Math.min(ally.getMaxHealth(),ally.getHealth()+amount*power));
-                    else if (!healing && hostile(caster,entity) && caster.hasLineOfSight(entity)) {
+                    else if (!healing && hostile(entity) && caster.hasLineOfSight(entity)) {
                         deal(entity,amount*power,caster); if (ignite) entity.setFireTicks(40);
                         if (effect!=null) entity.addPotionEffect(new PotionEffect(effect,40,1));
                     }
@@ -247,8 +254,14 @@ public final class MagicService implements Listener {
                 for (Entity entity : center.getWorld().getNearbyEntities(center,halfWidth+1,3,halfWidth+1)) {
                     Vector delta=entity.getLocation().toVector().subtract(center.toVector());
                     if (Math.abs(delta.dot(forward))>0.8 || Math.abs(delta.dot(side))>halfWidth) continue;
-                    if (entity instanceof org.bukkit.entity.Projectile projectile && projectile.getShooter()!=caster) entity.remove();
-                    else if (entity instanceof LivingEntity living && hostile(caster,living)) {
+                    if (entity instanceof org.bukkit.entity.Projectile projectile) {
+                        if (projectile.getShooter()==caster) continue;
+                        if (projectile instanceof org.bukkit.entity.Fireball || projectile instanceof org.bukkit.entity.ShulkerBullet || projectile instanceof org.bukkit.entity.LlamaSpit) { projectile.remove(); continue; } // single-use, steer themselves, no item
+                        if (projectile instanceof org.bukkit.entity.AbstractArrow arrow && arrow.isInBlock()) continue; // already landed; leave collectable
+                        projectile.setVelocity(new Vector(0,-0.2,0)); // stopped: arrows/tridents drop and stay collectable per their pickup status; loyalty tridents still return
+                        continue;
+                    }
+                    if (entity instanceof LivingEntity living && hostile(living) && protection.canDisplace(caster,living)) {
                         living.setVelocity(forward.clone().multiply(wind ? 0.65 : 0.2));
                         living.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS,20,wind ? 0 : 2));
                         if (age%20==0) deal(living,2*power,caster);
@@ -259,7 +272,7 @@ public final class MagicService implements Listener {
     }
 
     private Collection<LivingEntity> hostiles(Player player, double radius) {
-        return player.getWorld().getNearbyEntitiesByType(LivingEntity.class, player.getLocation(), radius, entity -> hostile(player,entity) && player.hasLineOfSight(entity));
+        return player.getWorld().getNearbyEntitiesByType(LivingEntity.class, player.getLocation(), radius, entity -> hostile(entity) && player.hasLineOfSight(entity));
     }
 
     private Collection<Player> allies(Player player, double radius) {
@@ -268,11 +281,11 @@ public final class MagicService implements Listener {
 
     private void summonUndead(Player caster) {
         for (int i = 0; i < 3; i++) {
-            LivingEntity summon = i % 2 == 0 ? caster.getWorld().spawn(caster.getLocation().add(i - 1, 0, 1), Zombie.class) : caster.getWorld().spawn(caster.getLocation().add(i - 1, 0, 1), Skeleton.class);
-            summon.customName(Component.text("Bound Dead", NamedTextColor.DARK_PURPLE));
-            summon.setCustomNameVisible(true);
-            summon.setPersistent(false);
-            summon.getPersistentDataContainer().set(keys.summonOwner, PersistentDataType.STRING, caster.getUniqueId().toString());
+            Location where = caster.getLocation().add(i - 1, 0, 1);
+            LivingEntity summon = i % 2 == 0
+                    ? caster.getWorld().spawn(where, Zombie.class, mob -> bindSummon(mob, caster))
+                    : caster.getWorld().spawn(where, Skeleton.class, mob -> bindSummon(mob, caster));
+            if (!summon.isValid()) continue; // another plugin cancelled the spawn
             if (summon instanceof Mob mob) {
                 Monster enemy = caster.getWorld().getNearbyEntitiesByType(Monster.class, caster.getLocation(), 16, candidate -> candidate != summon && !candidate.getPersistentDataContainer().has(keys.summonOwner, PersistentDataType.STRING)).stream().findFirst().orElse(null);
                 if (enemy != null) mob.setTarget(enemy);
@@ -281,9 +294,18 @@ public final class MagicService implements Listener {
         }
     }
 
+    private void bindSummon(Mob mob, Player caster) {
+        mob.customName(Component.text("Bound Dead", NamedTextColor.DARK_PURPLE));
+        mob.setCustomNameVisible(true);
+        mob.setPersistent(false);
+        mob.setCanPickupItems(false);
+        mob.getPersistentDataContainer().set(keys.summonOwner, PersistentDataType.STRING, caster.getUniqueId().toString());
+    }
+
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onLethalDamage(EntityDamageEvent event) {
         if (!(event.getEntity() instanceof Player fallen) || fallen.getHealth() - event.getFinalDamage() > 0) return;
+        if (event.getCause() == EntityDamageEvent.DamageCause.KILL) return; // /kill must not be rescued
         long now = System.currentTimeMillis();
         Player rescuer = fallen.getWorld().getNearbyEntitiesByType(Player.class, fallen.getLocation(), 12).stream()
                 .filter(player -> resurrectionReady.getOrDefault(player.getUniqueId(), 0L) >= now)
@@ -304,7 +326,15 @@ public final class MagicService implements Listener {
     @EventHandler
     public void onSummonTarget(EntityTargetLivingEntityEvent event) {
         String owner = event.getEntity().getPersistentDataContainer().get(keys.summonOwner, PersistentDataType.STRING);
-        if (owner != null && event.getTarget() instanceof Player) event.setCancelled(true);
+        // Bound Dead fight only hostile monsters: never players, villagers, golems, animals, NPCs or other summons.
+        if (owner != null && event.getTarget() != null && !(event.getTarget() instanceof LivingEntity living && hostile(living))) event.setCancelled(true);
+    }
+
+    @EventHandler
+    public void onSummonDeath(EntityDeathEvent event) {
+        if (!event.getEntity().getPersistentDataContainer().has(keys.summonOwner, PersistentDataType.STRING)) return;
+        event.getDrops().clear();
+        event.setDroppedExp(0);
     }
 
     public void close() {
@@ -314,10 +344,7 @@ public final class MagicService implements Listener {
     private void particle(Location location, Particle particle, int count) { location.getWorld().spawnParticle(particle, location, count, 0.6, 0.6, 0.6, 0.05); }
     private int enchantment(ItemStack stack, String id) {
         if (stack == null || !stack.hasItemMeta()) return 0;
-        String encoded = stack.getItemMeta().getPersistentDataContainer().get(keys.enchantments, PersistentDataType.STRING);
-        if (encoded == null) return 0;
-        for (String entry : encoded.split(",")) { String[] pair = entry.split("=", 2); if (pair.length == 2 && pair[0].equals(id)) try { return Integer.parseInt(pair[1]); } catch (NumberFormatException ignored) { } }
-        return 0;
+        return StoredStats.enchantmentLevel(stack.getItemMeta().getPersistentDataContainer().get(keys.enchantments, PersistentDataType.STRING), id);
     }
 
     private int equipmentRanks(Player caster, ItemStack focusStack, String stat) {
@@ -328,9 +355,6 @@ public final class MagicService implements Listener {
 
     private int equipmentRank(ItemStack stack, String stat) {
         if (stack == null || !stack.hasItemMeta()) return 0;
-        String encoded = stack.getItemMeta().getPersistentDataContainer().get(keys.equipmentStats, PersistentDataType.STRING);
-        if (encoded == null) return 0;
-        for (String entry : encoded.split(",")) { String[] pair = entry.split("=", 2); if (pair.length == 2 && pair[0].equals(stat)) try { return Integer.parseInt(pair[1]); } catch (NumberFormatException ignored) { } }
-        return 0;
+        return StoredStats.equipmentRank(stack.getItemMeta().getPersistentDataContainer().get(keys.equipmentStats, PersistentDataType.STRING), stat);
     }
 }

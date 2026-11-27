@@ -31,13 +31,6 @@ public final class ForagerCommand implements CommandExecutor, TabCompleter {
         String root = args[0].toLowerCase(Locale.ROOT);
         if (root.equals("help")) { help(sender); return true; }
         if (root.equals("status")) { status(sender, args.length > 1 ? target(sender, args[1]) : player(sender)); return true; }
-        if (root.equals("doctor")) {
-            if (args.length > 1 && args[1].equalsIgnoreCase("worldgen")) {
-                if (!sender.hasPermission("forager.admin")) { sender.sendMessage("Admin permission required."); return true; }
-                DeploymentDiagnostics.worldgen(plugin, sender);
-            } else DeploymentDiagnostics.report(plugin, sender);
-            return true;
-        }
         if (root.equals("contribute")) { Player player = player(sender); if (player != null && args.length >= 3) plugin.community().contribute(player, args[1], integer(args[2], 1)); else sender.sendMessage("Usage: /forager contribute <item> <amount>"); return true; }
         if (root.equals("wagon")) return wagon(sender, Arrays.copyOfRange(args, 1, args.length));
         if (!sender.hasPermission("forager.admin")) { sender.sendMessage(Component.text("You do not have permission.", NamedTextColor.RED)); return true; }
@@ -53,7 +46,8 @@ public final class ForagerCommand implements CommandExecutor, TabCompleter {
                 case "enchant" -> enchant(sender, args);
                 case "selftest" -> selfTest(sender);
                 case "event" -> { if (args.length<2) throw new IllegalArgumentException("/forager event start <type> | finish"); if (args[1].equals("finish")) plugin.weeklyEvents().finish(); else if (args.length>2 && args[1].equals("start")) plugin.weeklyEvents().start(args[2]); }
-                case "reload" -> { plugin.reloadConfig(); sender.sendMessage("FORAGER configuration reloaded."); }
+                case "reload" -> { plugin.reloadConfig(); plugin.protection().reload(); sender.sendMessage("FORAGER configuration reloaded."); }
+                case "doctor" -> { if (args.length > 1 && args[1].equalsIgnoreCase("worldgen")) DeploymentDiagnostics.worldgen(plugin, sender); else DeploymentDiagnostics.report(plugin, sender); }
                 default -> help(sender);
             }
         } catch (IllegalArgumentException exception) { sender.sendMessage(Component.text(exception.getMessage(), NamedTextColor.RED)); }
@@ -74,13 +68,19 @@ public final class ForagerCommand implements CommandExecutor, TabCompleter {
 
     private boolean wagon(CommandSender sender, String[] args) {
         Player player = player(sender); if (player == null) return true;
-        if (args.length == 0) { sender.sendMessage("/forager wagon <spawn|load|board|storage>"); return true; }
+        if (args.length == 0) { sender.sendMessage("/forager wagon <spawn|load|board|storage|remove>"); return true; }
         switch (args[0].toLowerCase(Locale.ROOT)) {
-            case "spawn" -> { if (!sender.hasPermission("forager.admin") && !plugin.items().consume(player.getInventory(), "freight_wagon", 1)) { sender.sendMessage("You need a Freight Wagon item."); return true; } plugin.wagons().spawn(player.getLocation(), player); sender.sendMessage("Freight wagon placed."); }
+            case "spawn" -> {
+                boolean admin = sender.hasPermission("forager.admin");
+                if (!admin && plugin.items().count(player.getInventory(), "freight_wagon") < 1) { sender.sendMessage("You need a Freight Wagon item."); return true; }
+                var id = plugin.wagons().place(player, player.getLocation(), player.getLocation().getBlock().getRelative(org.bukkit.block.BlockFace.DOWN));
+                if (id != null) { if (!admin) plugin.items().consume(player.getInventory(), "freight_wagon", 1); sender.sendMessage("Freight wagon placed."); }
+            }
             case "load" -> sender.sendMessage("Loaded " + plugin.wagons().loadNearby(player) + " villagers into rear seats.");
             case "board" -> sender.sendMessage(plugin.wagons().board(player) ? "You board the rear bench." : "No open wagon seat nearby.");
             case "storage" -> plugin.wagons().openPage(player, args.length > 1 ? integer(args[1], 1) : 1);
-            default -> sender.sendMessage("/forager wagon <spawn|load|board|storage 1|2>");
+            case "remove" -> plugin.wagons().remove(player);
+            default -> sender.sendMessage("/forager wagon <spawn|load|board|storage 1|2|remove>");
         }
         return true;
     }
@@ -213,10 +213,14 @@ public final class ForagerCommand implements CommandExecutor, TabCompleter {
 
     @Override
     public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
-        if (args.length == 1) return filter(args[0], List.of("menu", "status", "doctor", "contribute", "wagon", "give", "grant", "skill", "awaken_magic", "npc", "campaign", "finale", "enchant", "selftest", "reload"));
+        if (args.length == 1) {
+            var commands = new ArrayList<>(List.of("menu", "status", "contribute", "wagon", "help"));
+            if (sender.hasPermission("forager.admin")) commands.addAll(List.of("doctor", "give", "grant", "skill", "awaken_magic", "npc", "campaign", "finale", "enchant", "selftest", "event", "reload"));
+            return filter(args[0], commands);
+        }
         if (args.length == 2 && args[0].equalsIgnoreCase("npc")) return List.of("spawn");
         if (args.length == 3 && args[0].equalsIgnoreCase("npc")) return filter(args[2], new ArrayList<>(NpcService.TYPES));
-        if (args.length == 2 && args[0].equalsIgnoreCase("wagon")) return filter(args[1], List.of("spawn", "load", "board", "storage"));
+        if (args.length == 2 && args[0].equalsIgnoreCase("wagon")) return filter(args[1], List.of("spawn", "load", "board", "storage", "remove"));
         if (args.length == 2 && args[0].equalsIgnoreCase("finale")) return filter(args[1], List.of("setarena", "status", "start", "reset"));
         if (args.length == 2 && args[0].equalsIgnoreCase("campaign")) return filter(args[1], List.of("setmine", "objective"));
         if (args.length == 2 && args[0].equalsIgnoreCase("enchant")) return filter(args[1], List.of("combo", "charging_leap", "soul_bound", "potency", "conservation", "quickcasting", "expansion", "reservoir", "channeling", "warding", "lingering"));

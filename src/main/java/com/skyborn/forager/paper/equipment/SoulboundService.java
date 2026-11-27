@@ -4,6 +4,7 @@ import com.skyborn.forager.paper.Keys;
 import org.bukkit.entity.Player;
 import org.bukkit.Bukkit;
 import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.player.PlayerRespawnEvent;
@@ -22,7 +23,8 @@ public final class SoulboundService implements Listener {
     private final com.skyborn.forager.paper.data.DeliveryService deliveries;
     public SoulboundService(org.bukkit.plugin.Plugin plugin,Keys keys,com.skyborn.forager.paper.data.DeliveryService deliveries) { this.plugin=plugin;this.keys=keys;this.deliveries=deliveries; }
 
-    @EventHandler
+    // MONITOR: keepInventory is final only after every other plugin has run; enqueueing earlier duplicates items when a later plugin keeps the inventory.
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onDeath(PlayerDeathEvent event) {
         if (event.getKeepInventory()) return;
         event.getDrops().removeIf(item -> {

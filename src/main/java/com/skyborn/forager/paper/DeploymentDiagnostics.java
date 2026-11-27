@@ -37,9 +37,7 @@ public final class DeploymentDiagnostics {
             boolean present = Registry.TRIM_PATTERN.get(new NamespacedKey("forager", id)) != null;
             sender.sendMessage((present ? "OK" : "MISSING") + " trim pattern forager:" + id);
         }
-        if (sender.hasPermission("forager.admin")) {
-            DeploymentDiagnostics.reportChapterSetup(plugin, sender);
-        }
+        reportChapterSetup(plugin, sender);
         sender.sendMessage("Loaded worlds: " + Bukkit.getWorlds().stream().map(world -> world.getName() + " [" + world.getEnvironment() + "]").toList());
         sender.sendMessage("Structure registry presence does not prove terrain generation. Use /locate in new terrain.");
         sender.sendMessage("Admins can run /forager doctor worldgen to search and inspect generated pieces.");

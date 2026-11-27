@@ -47,17 +47,21 @@ public final class ForagerPaperPlugin extends JavaPlugin {
     private DynamicLightService dynamicLights;
     private OreTracker oreTracker;
     private PlacedVisualService placedVisuals;
+    private com.skyborn.forager.paper.compat.ProtectionService protection;
+    private com.skyborn.forager.paper.world.ChunkBlockMarker evertorchTorches;
 
     @Override
     public void onEnable() {
         saveDefaultConfig();
         com.skyborn.forager.paper.ui.ForagerMenu.configure(getConfig().getBoolean("ui.themed-menus",true));
+        protection = new com.skyborn.forager.paper.compat.ProtectionService(this);
+        evertorchTorches = new com.skyborn.forager.paper.world.ChunkBlockMarker(this, "evertorch_torches");
         keys = new Keys(this);
         profiles = new ProfileRepository(this);
         deliveries = new com.skyborn.forager.paper.data.DeliveryService(this);
         items = new ForagerItems(this, keys);
         mana = new ManaService(this, profiles);
-        magic = new MagicService(this, keys, items, profiles, mana);
+        magic = new MagicService(this, keys, items, profiles, mana, protection);
         progression = new ProgressionService(profiles);
         equipment = new EquipmentService(keys, items, profiles);
         campaign = new CampaignService(this);
@@ -67,7 +71,7 @@ public final class ForagerPaperPlugin extends JavaPlugin {
         placedVisuals = new PlacedVisualService(this);
         weeklyEvents = new com.skyborn.forager.paper.community.WeeklyEventService(this);
         menus = new MenuService(this,profiles, items, magic, progression, campaign, community);
-        wagons = new WagonService(this, keys, items);
+        wagons = new WagonService(this, keys, items, protection);
         finale = new FinaleService(this, keys, items, profiles, objects, campaign);
         npcs = new NpcService(this, keys, items, profiles, menus, campaign);
         messenger = new MessengerService(this, keys, items,deliveries);
@@ -88,6 +92,7 @@ public final class ForagerPaperPlugin extends JavaPlugin {
         manager.registerEvents(new ShardOreService(oreTracker), this);
         manager.registerEvents(placedVisuals, this);
         manager.registerEvents(new com.skyborn.forager.paper.world.WorldProtectionListener(this),this);
+        manager.registerEvents(dynamicLights, this);
 
         var command = new ForagerCommand(this);
         getLifecycleManager().registerEventHandler(io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents.COMMANDS, event ->
@@ -162,4 +167,6 @@ public final class ForagerPaperPlugin extends JavaPlugin {
     public DynamicLightService dynamicLights() { return dynamicLights; }
     public OreTracker oreTracker() { return oreTracker; }
     public PlacedVisualService placedVisuals() { return placedVisuals; }
+    public com.skyborn.forager.paper.compat.ProtectionService protection() { return protection; }
+    public com.skyborn.forager.paper.world.ChunkBlockMarker evertorchTorches() { return evertorchTorches; }
 }

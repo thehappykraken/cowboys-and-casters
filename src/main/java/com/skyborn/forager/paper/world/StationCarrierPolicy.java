@@ -36,7 +36,7 @@ public final class StationCarrierPolicy implements Listener {
     }
     public static Material carrier(Material original,String id) { return id!=null && LEGACY.containsKey(id)?Material.BARRIER:original; }
     public static void migrateChunk(Chunk chunk,ForagerPaperPlugin plugin) {
-        for(var entry:plugin.objects().all().entrySet()) {
+        for(var entry:plugin.objects().inChunk(chunk).entrySet()) {
             if(!LEGACY.containsKey(entry.getValue()))continue;
             String[] p=entry.getKey().split(":",4);
             if(p.length!=4 || !p[0].equals(chunk.getWorld().getName()))continue;

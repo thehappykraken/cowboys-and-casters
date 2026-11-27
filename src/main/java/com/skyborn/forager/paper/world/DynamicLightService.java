@@ -2,39 +2,44 @@ package com.skyborn.forager.paper.world;
 
 import com.skyborn.forager.paper.item.ForagerItems;
 import org.bukkit.Bukkit;
+import org.bukkit.Chunk;
 import org.bukkit.Location;
 import org.bukkit.Material;
+import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.block.data.type.Light;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.Listener;
+import org.bukkit.event.world.ChunkLoadEvent;
 import org.bukkit.plugin.Plugin;
 
 import java.io.File;
-import java.io.IOException;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
 
 /** Places a tracked, temporary vanilla light block for held Evertorches. */
-public final class DynamicLightService {
+public final class DynamicLightService implements Listener {
     private final Plugin plugin;
     private final ForagerItems items;
     private final File recoveryFile;
     private final Map<UUID, Location> active = new LinkedHashMap<>();
-    private boolean recoveryDirty;
-    private long lastRecoverySave;
+    // Marks live in the same chunk data as the light block, so a crash can never leave a light without its mark.
+    private final ChunkBlockMarker marks;
 
     public DynamicLightService(Plugin plugin, ForagerItems items) {
         this.plugin = plugin;
         this.items = items;
+        marks = new ChunkBlockMarker(plugin, "dynamic_lights");
         recoveryFile = new File(plugin.getDataFolder(), "dynamic-lights.yml");
         recoverAfterUncleanShutdown();
+        for (World world : Bukkit.getWorlds()) for (Chunk chunk : world.getLoadedChunks()) clearStale(chunk);
     }
 
     public void tick() {
         if (plugin.getConfig().getBoolean("compatibility.disable-automatic-world-edits",false)) { if (!active.isEmpty()) close(); return; }
-        boolean changed = false;
         for (Player player : Bukkit.getOnlinePlayers()) {
             boolean holding = items.is(player.getInventory().getItemInMainHand(), "evertorch")
                     || items.is(player.getInventory().getItemInOffHand(), "evertorch");
@@ -44,25 +49,32 @@ public final class DynamicLightService {
             active.remove(player.getUniqueId());
             remove(previous);
             if (desired != null && desired.getBlock().isEmpty()) {
-                active.put(player.getUniqueId(),desired.getBlock().getLocation()); saveRecoveryList();
+                active.put(player.getUniqueId(),desired.getBlock().getLocation());
                 if (!place(desired)) active.remove(player.getUniqueId());
             }
-            changed = true;
         }
-        if (active.keySet().removeIf(id -> Bukkit.getPlayer(id) == null)) changed = true;
-        if (changed) recoveryDirty = true;
-        if (recoveryDirty && System.currentTimeMillis() - lastRecoverySave >= 5000L) saveRecoveryList();
+        active.keySet().removeIf(id -> Bukkit.getPlayer(id) == null);
     }
 
     public void remove(Player player) {
         remove(active.remove(player.getUniqueId()));
-        saveRecoveryList();
     }
 
     public void close() {
         var previous=new java.util.ArrayList<>(active.values()); active.clear();
         previous.forEach(this::remove);
-        saveRecoveryList();
+    }
+
+    /** Removes lights left behind by a crash: marked blocks that no online player is currently holding up. */
+    @EventHandler
+    public void onChunkLoad(ChunkLoadEvent event) { clearStale(event.getChunk()); }
+
+    private void clearStale(Chunk chunk) {
+        for (Block block : marks.blocks(chunk)) {
+            if (active.values().stream().anyMatch(other -> sameBlock(other, block.getLocation()))) continue;
+            if (block.getType() == Material.LIGHT) block.setType(Material.AIR, false);
+            marks.take(block);
+        }
     }
 
     private Location choose(Player player) {
@@ -80,14 +92,16 @@ public final class DynamicLightService {
         Light data = (Light) block.getBlockData();
         data.setLevel(13);
         block.setBlockData(data, false);
+        marks.mark(block);
         return true;
     }
 
     private void remove(Location location) {
+        if (location == null || location.getWorld() == null) return;
         if (active.values().stream().anyMatch(other -> sameBlock(other,location))) return;
-        if (location != null && location.getWorld() != null && location.getBlock().getType() == Material.LIGHT) {
-            location.getBlock().setType(Material.AIR, false);
-        }
+        Block block = location.getBlock();
+        if (block.getType() == Material.LIGHT) block.setType(Material.AIR, false);
+        marks.take(block);
     }
 
     private boolean sameBlock(Location a, Location b) {
@@ -95,21 +109,16 @@ public final class DynamicLightService {
                 && a.getBlockX() == b.getBlockX() && a.getBlockY() == b.getBlockY() && a.getBlockZ() == b.getBlockZ();
     }
 
+    /** Older versions listed live lights in dynamic-lights.yml; clear those once, then drop the file. */
     private void recoverAfterUncleanShutdown() {
         if (!recoveryFile.isFile()) return;
         var yaml = YamlConfiguration.loadConfiguration(recoveryFile);
         for (String serialized : yaml.getStringList("blocks")) {
             String[] values = serialized.split(":", 4);
             if (values.length != 4 || Bukkit.getWorld(values[0]) == null) continue;
-            remove(new Location(Bukkit.getWorld(values[0]), Integer.parseInt(values[1]), Integer.parseInt(values[2]), Integer.parseInt(values[3])));
+            try { remove(new Location(Bukkit.getWorld(values[0]), Integer.parseInt(values[1]), Integer.parseInt(values[2]), Integer.parseInt(values[3]))); }
+            catch (NumberFormatException ignored) { }
         }
-        saveRecoveryList();
-    }
-
-    private void saveRecoveryList() {
-        var yaml = new YamlConfiguration();
-        yaml.set("blocks", active.values().stream().map(location -> location.getWorld().getName() + ":" + location.getBlockX() + ":" + location.getBlockY() + ":" + location.getBlockZ()).toList());
-        try { yaml.save(recoveryFile); recoveryDirty = false; lastRecoverySave = System.currentTimeMillis(); }
-        catch (IOException exception) { plugin.getLogger().warning("Could not save dynamic light recovery list: " + exception.getMessage()); }
+        if (!recoveryFile.delete()) plugin.getLogger().warning("Could not delete legacy dynamic-lights.yml");
     }
 }

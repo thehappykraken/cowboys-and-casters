@@ -9,3 +9,9 @@ load: POSTWORLD
 permissions:
   forager.admin:
     default: op
+dependencies:
+  server:
+    GriefPrevention:
+      load: BEFORE
+      required: false
+      join-classpath: true

@@ -3,6 +3,7 @@ package com.skyborn.forager.paper.equipment;
 import com.skyborn.forager.paper.Keys;
 import com.skyborn.forager.paper.data.ProfileRepository;
 import com.skyborn.forager.paper.item.ForagerItems;
+import com.skyborn.forager.paper.item.StoredStats;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Particle;
@@ -49,8 +50,8 @@ public final class EquipmentService implements Listener {
             player.sendMessage(Component.text("Hold upgradeable FORAGER equipment.", NamedTextColor.RED)); return false;
         }
         var meta = stack.getItemMeta();
-        Map<String, Integer> values = decode(meta.getPersistentDataContainer().get(keys.equipmentStats, PersistentDataType.STRING));
-        if (values.getOrDefault(stat, 0) >= (stat.equals("damage") ? 3 : 5)) { player.sendMessage(Component.text("That equipment stat is already at its maximum rank.", NamedTextColor.GRAY)); return false; }
+        Map<String, Integer> values = StoredStats.decode(meta.getPersistentDataContainer().get(keys.equipmentStats, PersistentDataType.STRING));
+        if (values.getOrDefault(stat, 0) >= StoredStats.equipmentCap(stat)) { player.sendMessage(Component.text("That equipment stat is already at its maximum rank.", NamedTextColor.GRAY)); return false; }
         var profile = profiles.get(player.getUniqueId());
         int nextRank=values.getOrDefault(stat,0)+1;
         int requiredMastery=stat.equals("damage") ? new int[]{0,0,10,25}[nextRank] : 0;
@@ -75,7 +76,7 @@ public final class EquipmentService implements Listener {
 
     public void setEnchantment(ItemStack stack, String enchantment, int level) {
         var meta = stack.getItemMeta();
-        Map<String, Integer> values = decode(meta.getPersistentDataContainer().get(keys.enchantments, PersistentDataType.STRING));
+        Map<String, Integer> values = StoredStats.decode(meta.getPersistentDataContainer().get(keys.enchantments, PersistentDataType.STRING));
         values.put(enchantment, level);
         meta.getPersistentDataContainer().set(keys.enchantments, PersistentDataType.STRING, encode(values));
         meta.setEnchantmentGlintOverride(true);
@@ -84,8 +85,8 @@ public final class EquipmentService implements Listener {
 
     public int enchantment(ItemStack stack, String enchantment) {
         if (stack == null || !stack.hasItemMeta()) return 0;
-        int stored = decode(stack.getItemMeta().getPersistentDataContainer().get(keys.enchantments, PersistentDataType.STRING)).getOrDefault(enchantment, 0);
-        int registered = stack.getEnchantments().entrySet().stream().filter(entry -> entry.getKey().getKey().getNamespace().equals("forager") && entry.getKey().getKey().getKey().equals(enchantment)).mapToInt(Map.Entry::getValue).max().orElse(0);
+        int stored = StoredStats.enchantmentLevel(stack.getItemMeta().getPersistentDataContainer().get(keys.enchantments, PersistentDataType.STRING), enchantment);
+        int registered = Math.min(StoredStats.MAX_ENCHANTMENT_LEVEL, stack.getEnchantments().entrySet().stream().filter(entry -> entry.getKey().getKey().getNamespace().equals("forager") && entry.getKey().getKey().getKey().equals(enchantment)).mapToInt(Map.Entry::getValue).max().orElse(0));
         return Math.max(stored, registered);
     }
 
@@ -108,10 +109,10 @@ public final class EquipmentService implements Listener {
 
     public boolean applyBook(Player player, ItemStack book, ItemStack target) {
         if (!isEnchantmentBook(book) || target == null || target.getType().isAir()) return false;
-        Map<String, Integer> additions = decode(book.getItemMeta().getPersistentDataContainer().get(keys.enchantments, PersistentDataType.STRING));
+        Map<String, Integer> additions = StoredStats.decode(book.getItemMeta().getPersistentDataContainer().get(keys.enchantments, PersistentDataType.STRING));
         if (additions.isEmpty()) return false;
         String enchantment = additions.keySet().iterator().next();
-        int level = additions.get(enchantment);
+        int level = Math.max(1, Math.min(StoredStats.MAX_ENCHANTMENT_LEVEL, additions.get(enchantment)));
         boolean valid = switch (enchantment) {
             case "combo" -> target.getType().name().endsWith("SWORD") || items.id(target).map(id -> id.contains("blade") || id.equals("aurelian_sunrise") || id.equals("obsidian_messenger")).orElse(false);
             case "charging_leap" -> target.getType().name().endsWith("BOOTS");
@@ -223,7 +224,7 @@ public final class EquipmentService implements Listener {
 
     public int statRank(ItemStack stack, String stat) {
         if (stack == null || !stack.hasItemMeta()) return 0;
-        return decode(stack.getItemMeta().getPersistentDataContainer().get(keys.equipmentStats, PersistentDataType.STRING)).getOrDefault(stat, 0);
+        return StoredStats.equipmentRank(stack.getItemMeta().getPersistentDataContainer().get(keys.equipmentStats, PersistentDataType.STRING), stat);
     }
 
     private int heavyArmorPieces(Player player) {
@@ -236,12 +237,6 @@ public final class EquipmentService implements Listener {
         return count;
     }
 
-    private Map<String, Integer> decode(String data) {
-        Map<String, Integer> result = new LinkedHashMap<>();
-        if (data == null || data.isBlank()) return result;
-        for (String entry : data.split(",")) { String[] pair = entry.split("=", 2); if (pair.length == 2) try { result.put(pair[0], Integer.parseInt(pair[1])); } catch (NumberFormatException ignored) { } }
-        return result;
-    }
     private String encode(Map<String, Integer> values) { return values.entrySet().stream().map(entry -> entry.getKey() + "=" + entry.getValue()).collect(java.util.stream.Collectors.joining(",")); }
     private String title(String value) { return java.util.Arrays.stream(value.split("_")).map(part -> Character.toUpperCase(part.charAt(0)) + part.substring(1)).collect(java.util.stream.Collectors.joining(" ")); }
     private String roman(int value) { return switch (value) { case 2 -> "II"; case 3 -> "III"; default -> "I"; }; }

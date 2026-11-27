@@ -16,12 +16,18 @@ wagons:
   max-speed: 0.28
   require-horse: true
   inventory-size: 108
-  # Cooperative cargo remains shared; set false to restrict it to the owner.
+  # Highest number of freight wagons one player may own. Admins (forager.admin) are exempt.
+  max-per-player: 10
+  # Used only when GriefPrevention compatibility is inactive: true lets anyone near a wagon open its cargo, false limits cargo to the owner.
+  # With GriefPrevention active, cargo follows chest rules: open outside claims, container trust inside claims.
   public-storage: true
 deepvault:
-  survey-radius-chunks: 192
-  # Unexplored searches are useful but may briefly pause the server, just like vanilla /locate.
-  survey-find-unexplored: true
+  # Capped at 100 chunks (vanilla /locate range).
+  survey-radius-chunks: 100
+  # true makes every search walk unexplored chunks and can pause the server; keep false on public servers.
+  survey-find-unexplored: false
+  # Minimum seconds between any two Deepvault Survey searches on the whole server.
+  survey-global-cooldown-seconds: 10
 finale:
   sentinel-health: 1024.0
   conduit-health: 100.0
@@ -30,6 +36,9 @@ finale:
   enraged-ability-interval-seconds: 4
 compatibility:
   disable-automatic-world-edits: false
+  # When GriefPrevention is installed: wagon cargo follows chest rules, wagon villager loading and spell knockback need container trust,
+  # and Summon Undead only works outside claims or inside claims where PvP is enabled. No effect without GriefPrevention.
+  griefprevention: true
 ui:
   # Set false for vanilla inventory titles if a client rejects the themed font.
   themed-menus: true

@@ -41,6 +41,7 @@ public final class MessengerService implements Listener {
     @EventHandler
     public void onThrow(PlayerInteractEvent event) {
         if (event.getHand() != EquipmentSlot.HAND || !event.getAction().name().startsWith("RIGHT") || !items.is(event.getItem(), "obsidian_messenger")) return;
+        if (event.useItemInHand() == org.bukkit.event.Event.Result.DENY) return;
         event.setCancelled(true); Player player = event.getPlayer(); ItemStack hammer = event.getItem().clone(); hammer.setAmount(1);
 
         Snowball projectile = player.launchProjectile(Snowball.class); projectile.setItem(items.create("obsidian_messenger")); projectile.setVelocity(player.getEyeLocation().getDirection().multiply(1.8));
@@ -63,7 +64,7 @@ public final class MessengerService implements Listener {
         String ownerId = projectile.getPersistentDataContainer().get(keys.wagonOwner, PersistentDataType.STRING); if (ownerId == null) return;
         Player owner = Bukkit.getPlayer(UUID.fromString(ownerId)); Escrow held = escrow.get(projectile.getUniqueId());
         if (event.getHitEntity() instanceof LivingEntity target && target instanceof org.bukkit.entity.Monster && !target.getPersistentDataContainer().has(keys.summonOwner,PersistentDataType.STRING) && owner != null) {
-            target.damage(11, owner); if (ThreadLocalRandom.current().nextDouble() < 0.30) target.getWorld().strikeLightning(target.getLocation());
+            target.damage(11, owner); if (ThreadLocalRandom.current().nextDouble() < 0.30) { target.getWorld().strikeLightningEffect(target.getLocation()); target.damage(5, owner); }
         }
         if (held == null) { projectile.remove(); return; }
         if (owner == null) { deliver(projectile.getUniqueId(), projectile.getLocation()); projectile.remove(); return; }

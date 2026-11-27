@@ -3,10 +3,12 @@ package com.skyborn.forager.paper.listener;
 import com.skyborn.forager.paper.ForagerPaperPlugin;
 import com.skyborn.forager.paper.magic.MagicAffinity;
 import com.skyborn.forager.paper.magic.SpellCatalog;
+import com.skyborn.forager.paper.item.StoredStats;
 import com.skyborn.forager.paper.ui.MenuService;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.GameMode;
+import org.bukkit.World;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
@@ -59,6 +61,7 @@ public final class GameplayListener implements Listener {
     private final NamespacedKey generatedLights;
     private final Map<UUID, Long> leapCharge = new java.util.HashMap<>();
     private final Map<UUID, Long> surveyCooldown = new java.util.HashMap<>();
+    private long globalSurveyReady;
 
     public GameplayListener(ForagerPaperPlugin plugin) { this.plugin = plugin; this.generatedLights=new NamespacedKey(plugin,"generated_vault_lights"); }
 
@@ -130,7 +133,10 @@ public final class GameplayListener implements Listener {
             if (nearby) plugin.npcs().openOrin(player); else player.sendMessage(Component.text("Ring this bell near Orin.",NamedTextColor.GRAY)); return;
         }
         if (id.equals("freight_wagon") && clicked != null) {
-            event.setCancelled(true); plugin.wagons().spawn(clicked.getRelative(event.getBlockFace()).getLocation().add(0.5, 0.2, 0.5), player); consume(player, held); return;
+            event.setCancelled(true);
+            Block face = clicked.getRelative(event.getBlockFace());
+            if (plugin.wagons().place(player, face.getLocation().add(0.5, 0.2, 0.5), clicked) != null) consume(player, held);
+            return;
         }
         if (PLACEABLE.contains(id) && clicked != null) {
             event.setCancelled(true);
@@ -153,7 +159,7 @@ public final class GameplayListener implements Listener {
             BlockPlaceEvent placement=new BlockPlaceEvent(target,old,clicked,held.clone(),player,true,EquipmentSlot.HAND);
             plugin.getServer().getPluginManager().callEvent(placement);
             old.update(true,false);
-            if (placement.isCancelled() || !placement.canBuild()) { old.update(true,false); return; } target.setType(Material.TORCH); plugin.objects().put(target.getLocation(), "evertorch_flame"); damageEvertorch(held, player); return;
+            if (placement.isCancelled() || !placement.canBuild()) { old.update(true,false); return; } target.setType(Material.TORCH); plugin.evertorchTorches().mark(target); damageEvertorch(held, player); return;
         }
         if (id.equals("deepvault_survey") && event.getAction().name().startsWith("RIGHT")) {
             event.setCancelled(true); locateDeepvault(player); return;
@@ -205,12 +211,13 @@ public final class GameplayListener implements Listener {
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onBreak(BlockBreakEvent event) {
         if (plugin.finale().isFilledBeacon(event.getBlock().getLocation())) { event.setCancelled(true); return; }
+        Block broken = event.getBlock();
+        if ((broken.getType() == Material.TORCH || broken.getType() == Material.WALL_TORCH) && plugin.evertorchTorches().take(broken)) { event.setDropItems(false); return; }
         Location objectBase=plugin.objects().anchor(event.getBlock().getLocation());
         String object = plugin.objects().remove(objectBase);
         if (object != null) {
             plugin.placedVisuals().remove(objectBase, object);
             event.setDropItems(false);
-            if (object.equals("evertorch_flame")) return;
             if (object.equals("forge_doors")) {
                 Location base = objectBase;
                 for (int x = -2; x <= 1; x++) for (int y = 0; y < 6; y++) if (base.clone().add(x, y, 0).getBlock().getType() == Material.BARRIER) base.clone().add(x, y, 0).getBlock().setType(Material.AIR);
@@ -247,6 +254,7 @@ public final class GameplayListener implements Listener {
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onVanillaPlace(BlockPlaceEvent event) {
         plugin.oreTracker().forget(event.getBlockPlaced());
+        plugin.evertorchTorches().take(event.getBlockPlaced());
         forgetLight(event.getBlockPlaced());
     }
 
@@ -332,9 +340,8 @@ public final class GameplayListener implements Listener {
             plugin.progression().discover(player, "chapter1:found_" + id, "aurelian", knowledge, id.equals("relic_shard") ? 5 : 3, 0);
         }
         var profile=plugin.profiles().get(player.getUniqueId());
-        if (java.util.List.of("aurelian_tablet","legion_insignia","cracked_solar_medallion","centurion_seal").stream().allMatch(relic -> profile.discoveries().contains("chapter1:found_"+relic))) {
-            profile.discoveries().add("forager:collection/aurelian_antiquities"); plugin.profiles().save(profile);
-        }
+        if (java.util.List.of("aurelian_tablet","legion_insignia","cracked_solar_medallion","centurion_seal").stream().allMatch(relic -> profile.discoveries().contains("chapter1:found_"+relic))
+                && profile.discoveries().add("forager:collection/aurelian_antiquities")) plugin.profiles().save(profile);
         if (id.equals("sentinel_shard")) for (String recipe : List.of("sentinel_blade", "aurelian_sunrise", "staff_of_the_pact_keeper", "obsidian_messenger")) player.discoverRecipe(new NamespacedKey(plugin, recipe));
     }
 
@@ -371,9 +378,10 @@ public final class GameplayListener implements Listener {
                 plugin.progression().discover(player, discovery + "_secrets", "veiled", 2, 10, 1);
             } else plugin.progression().discover(player, discovery, "aurelian", 3, 6, 1);
             var profile=plugin.profiles().get(player.getUniqueId());
-            if (id.startsWith("aurelian_")) profile.discoveries().add("forager:milestone/first_aurelian_ruin");
-            if (id.equals("aurelian_burial_vault")) profile.discoveries().add("forager:ruin/legion_burial_vault");
-            plugin.profiles().save(profile);
+            boolean changed = false;
+            if (id.startsWith("aurelian_")) changed |= profile.discoveries().add("forager:milestone/first_aurelian_ruin");
+            if (id.equals("aurelian_burial_vault")) changed |= profile.discoveries().add("forager:ruin/legion_burial_vault");
+            if (changed) plugin.profiles().save(profile);
             plugin.campaign().record("ruin", player.getUniqueId());
         }
     }
@@ -508,14 +516,17 @@ public final class GameplayListener implements Listener {
 
     @SuppressWarnings("deprecation")
     private void locateDeepvault(Player player) {
+        if (player.getWorld().getEnvironment() != World.Environment.NORMAL) { player.sendMessage(Component.text("The survey only resonates in the Overworld.", NamedTextColor.GRAY)); return; }
         long now = System.currentTimeMillis();
+        if (now < globalSurveyReady) { player.sendActionBar(Component.text("Another survey is resolving. Try again in a few seconds.")); return; }
         if (surveyCooldown.getOrDefault(player.getUniqueId(), 0L) > now) { player.sendActionBar(Component.text("The survey is still recalibrating.")); return; }
         surveyCooldown.put(player.getUniqueId(), now + 60_000L);
+        globalSurveyReady = now + Math.max(0, plugin.getConfig().getInt("deepvault.survey-global-cooldown-seconds", 10)) * 1000L;
         var structure = Registry.STRUCTURE.get(new NamespacedKey("forager", "grand_arcanum_deepvault"));
         if (structure == null) { player.sendMessage(Component.text("The Deepvault registry is unavailable. Confirm that the FORAGER datapack is enabled.", NamedTextColor.RED)); return; }
         player.sendMessage(Component.text("The survey traces the nearest generated Deepvault...", NamedTextColor.LIGHT_PURPLE));
-        int radius = plugin.getConfig().getInt("deepvault.survey-radius-chunks", 192);
-        boolean unexplored = plugin.getConfig().getBoolean("deepvault.survey-find-unexplored", true);
+        int radius = Math.max(1, Math.min(100, plugin.getConfig().getInt("deepvault.survey-radius-chunks", 100)));
+        boolean unexplored = plugin.getConfig().getBoolean("deepvault.survey-find-unexplored", false);
         StructureSearchResult result = player.getWorld().locateNearestStructure(player.getLocation(), structure, radius, unexplored);
         if (result == null) { player.sendMessage(Component.text("No Deepvault answered within the survey range. Travel farther and try again.", NamedTextColor.GRAY)); return; }
         Location found = result.getLocation();
@@ -531,5 +542,5 @@ public final class GameplayListener implements Listener {
     }
     private boolean nearObject(Location location, String type, int radius) { for (var entry : plugin.objects().all().entrySet()) if (entry.getValue().equals(type)) { String[] p = entry.getKey().split(":"); if (p.length == 4 && p[0].equals(location.getWorld().getName())) { double dx = Double.parseDouble(p[1]) - location.getX(), dy = Double.parseDouble(p[2]) - location.getY(), dz = Double.parseDouble(p[3]) - location.getZ(); if (dx * dx + dy * dy + dz * dz <= radius * radius) return true; } } return false; }
     private void consume(Player player, ItemStack stack) { if (player.getGameMode() != GameMode.CREATIVE) stack.setAmount(stack.getAmount() - 1); }
-    private void damageEvertorch(ItemStack stack, Player player) { var meta = stack.getItemMeta(); int charges = meta.getPersistentDataContainer().getOrDefault(plugin.keys().itemRevision, PersistentDataType.INTEGER, 64) - 1; if (charges <= 0) stack.setAmount(0); else { meta.getPersistentDataContainer().set(plugin.keys().itemRevision, PersistentDataType.INTEGER, charges); meta.lore(List.of(Component.text("Charges: " + charges + "/64", NamedTextColor.LIGHT_PURPLE))); stack.setItemMeta(meta); } player.sendActionBar(Component.text("Evertorch charges: " + Math.max(0, charges) + "/64")); }
+    private void damageEvertorch(ItemStack stack, Player player) { var meta = stack.getItemMeta(); int charges = Math.min(StoredStats.MAX_EVERTORCH_CHARGES, meta.getPersistentDataContainer().getOrDefault(plugin.keys().itemRevision, PersistentDataType.INTEGER, 64)) - 1; if (charges <= 0) stack.setAmount(0); else { meta.getPersistentDataContainer().set(plugin.keys().itemRevision, PersistentDataType.INTEGER, charges); meta.lore(List.of(Component.text("Charges: " + charges + "/64", NamedTextColor.LIGHT_PURPLE))); stack.setItemMeta(meta); } player.sendActionBar(Component.text("Evertorch charges: " + Math.max(0, charges) + "/64")); }
 }

@@ -32,8 +32,17 @@ Avoid using those carriers decoratively in FORAGER structure areas. The plugin t
 
 Protection, inventory, custom-item, anti-cheat, vehicle, death-inventory, and resource-pack plugins may observe the same events. Validate them in staging. Soul Bound specifically needs testing against any plugin that changes death drops or keep-inventory behavior.
 
+### GriefPrevention
+
+GriefPrevention is an optional soft dependency (`compatibility.griefprevention`, default `true`; inert when GriefPrevention is not installed). When active:
+
+- Freight wagon cargo follows chest rules: openable outside claims, container trust inside claims. Without GriefPrevention, `wagons.public-storage` decides.
+- Loading villagers into a wagon and spell knockback (Repulse, Gust, Updraft, Ice/Wind Wall, Frost Nova, Shockwave) need container trust over named, persistent or otherwise kept mobs. Wild, despawnable mobs are always affected.
+- Summon Undead only works outside claims, or inside claims where PvP is enabled (world PvP on and the claim not a PvP safe zone, or an addon such as GPFlags cancels `PreventPvPEvent`).
+- Wagon placement asks every protection plugin through a synthetic `BlockPlaceEvent`, so GriefPrevention, WorldGuard and similar plugins can deny it.
+
 ## Performance
 
 Wagons use one minecart carrier, one ItemDisplay model, and lightweight seat entities. The detailed appearance is a client-side model, not hundreds of server entities. The Sentinel, NPCs, and doors use the same display-model approach. Dynamic Evertorch lighting updates every five ticks and tracks only online holders.
 
-Deepvault Surveys use the same synchronous structure search as vanilla `/locate`. A survey has a 60-second per-player cooldown. If the first survey causes a noticeable pause on your hardware, lower `deepvault.survey-radius-chunks` or set `deepvault.survey-find-unexplored` to `false`.
+Deepvault Surveys use the same synchronous structure search as vanilla `/locate`, so they are restricted: Overworld only, a 60-second per-player cooldown, a server-wide cooldown (`deepvault.survey-global-cooldown-seconds`, default 10), a search radius capped at 100 chunks, and `deepvault.survey-find-unexplored` off by default. Enabling unexplored searches can pause the server on public servers.

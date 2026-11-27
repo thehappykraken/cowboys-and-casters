@@ -116,7 +116,7 @@ implements Listener {
             if (objectId.equals(this.plugin.objects().get(location)) && location.getBlock().getType() == this.plugin.objects().blockMaterial(objectId)) continue;
             display.remove();
         }
-        for (Map.Entry<String, String> entry : this.plugin.objects().all().entrySet()) {
+        for (Map.Entry<String, String> entry : this.plugin.objects().inChunk(chunk).entrySet()) {
             String[] parts = entry.getKey().split(":", 4);
             if (parts.length != 4 || !parts[0].equals(chunk.getWorld().getName())) continue;
             try {
@@ -132,10 +132,6 @@ implements Listener {
 
     public void ensure(Location location, String id) {
         StationCarrierPolicy.migrateAt(location, id, this.plugin);
-        if (id.equals("evertorch_flame")) {
-            StationCarrierPolicy.refreshAt(location, id, this.plugin);
-            return;
-        }
         if (id.equals("forge_doors")) {
             this.ensureDoor(location);
             StationCarrierPolicy.refreshAt(location, id, this.plugin);

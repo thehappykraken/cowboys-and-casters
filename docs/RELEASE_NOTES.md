@@ -1,5 +1,19 @@
 # 0.16.0-alpha.6 — Minecraft/Paper 26.3
 
+## Security hardening
+
+- `/forager doctor` is admin-only (`forager.admin`).
+- Wagons: placement respects protection plugins and `wagons.max-per-player` (default 10; admins exempt). Only the owner (or an admin) can drive, harness a tamed horse of theirs, load villagers, or release the horse; rear seats stay open. Cargo access follows GriefPrevention chest rules when active, else `wagons.public-storage`. New `/forager wagon remove` dismantles an owned wagon and drops its cargo and item. The harnessed horse is no longer teleported into blocks.
+- Deepvault Survey: Overworld only, server-wide cooldown (`deepvault.survey-global-cooldown-seconds`), radius capped at 100 chunks. Defaults changed to `survey-radius-chunks: 100` and `survey-find-unexplored: false`; existing configs keep their values (the radius is capped regardless).
+- Evertorch torches are tracked in chunk data instead of `placed-objects.yml`. Legacy `evertorch_flame` entries are dropped on startup and those torches become ordinary torches. Per-chunk lookup now uses an index instead of scanning every placed object.
+- Evertorch dynamic lights are recovered from chunk data after a crash; the `dynamic-lights.yml` recovery file is no longer written (a legacy file is consumed once and deleted).
+- Item-stored enchantment levels (max 3), equipment ranks (damage 3, others 5), focus affinities (max 8), loaded spells and Evertorch charges (max 64) are clamped on read; forged items cannot exceed them.
+- Resurrection no longer intercepts `/kill`. Soulbound handles deaths at `MONITOR`, after other plugins decide keepInventory.
+- Obsidian Messenger respects denied item use and uses visual lightning plus 5 direct damage instead of real lightning.
+- Summon Undead: blocked where PvP is disabled (GriefPrevention), spawned through the spawn event, only targets hostile monsters, and drops no items or XP. Wall spells no longer delete arrows or tridents; they stop them. Spell knockback respects claims.
+- Aurelian discovery and collection saves only write the profile when something new was discovered.
+- New optional soft dependency on GriefPrevention (`compatibility.griefprevention`, default `true`).
+
 ## Packaging
 
 - The datapack is now bundled in the plugin JAR and registered through Paper's datapack discovery (`PluginBootstrap`, `paper-plugin.yml`). The standalone `forager-datapack-*.zip` is no longer built or installed; delete any copy left in `WORLD/datapacks/`.
