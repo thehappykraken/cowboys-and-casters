@@ -33,6 +33,7 @@ public final class DynamicLightService {
     }
 
     public void tick() {
+        if (plugin.getConfig().getBoolean("compatibility.disable-automatic-world-edits",false)) { if (!active.isEmpty()) close(); return; }
         boolean changed = false;
         for (Player player : Bukkit.getOnlinePlayers()) {
             boolean holding = items.is(player.getInventory().getItemInMainHand(), "evertorch")
@@ -40,9 +41,12 @@ public final class DynamicLightService {
             Location desired = holding ? choose(player) : null;
             Location previous = active.get(player.getUniqueId());
             if (sameBlock(previous, desired)) continue;
+            active.remove(player.getUniqueId());
             remove(previous);
-            if (desired != null && place(desired)) active.put(player.getUniqueId(), desired.getBlock().getLocation());
-            else active.remove(player.getUniqueId());
+            if (desired != null && desired.getBlock().isEmpty()) {
+                active.put(player.getUniqueId(),desired.getBlock().getLocation()); saveRecoveryList();
+                if (!place(desired)) active.remove(player.getUniqueId());
+            }
             changed = true;
         }
         if (active.keySet().removeIf(id -> Bukkit.getPlayer(id) == null)) changed = true;
@@ -56,8 +60,8 @@ public final class DynamicLightService {
     }
 
     public void close() {
-        active.values().forEach(this::remove);
-        active.clear();
+        var previous=new java.util.ArrayList<>(active.values()); active.clear();
+        previous.forEach(this::remove);
         saveRecoveryList();
     }
 
@@ -80,6 +84,7 @@ public final class DynamicLightService {
     }
 
     private void remove(Location location) {
+        if (active.values().stream().anyMatch(other -> sameBlock(other,location))) return;
         if (location != null && location.getWorld() != null && location.getBlock().getType() == Material.LIGHT) {
             location.getBlock().setType(Material.AIR, false);
         }

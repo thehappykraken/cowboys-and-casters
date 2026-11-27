@@ -1,6 +1,6 @@
 # Start here
 
-1. Install Java 25 and use Paper 26.2.
+1. Install Java 25 and use Paper 26.3.
 2. Back up the entire server, especially the world and plugin data folders.
 3. Run `./gradlew validateForagerContent` and `./gradlew build`.
 4. Copy the plugin JAR into the server's `plugins` directory. The datapack is bundled inside it; delete any old standalone `forager-datapack-*.zip` from the world's `datapacks` directory.

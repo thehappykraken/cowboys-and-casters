@@ -24,12 +24,23 @@ public final class PlacedObjectService {
     }
 
     public void put(Location location, String type) { objects.put(key(location), type); save(); }
-    public String get(Location location) { return objects.get(key(location)); }
+    public Location anchor(Location location) {
+        if (objects.containsKey(key(location))) return location.getBlock().getLocation();
+        for (var entry : objects.entrySet()) if (entry.getValue().equals("forge_doors")) {
+            String[] parts=entry.getKey().split(":");
+            if (parts.length!=4 || !parts[0].equals(location.getWorld().getName())) continue;
+            int x=Integer.parseInt(parts[1]),y=Integer.parseInt(parts[2]),z=Integer.parseInt(parts[3]);
+            if (location.getBlockX()>=x-2 && location.getBlockX()<=x+1 && location.getBlockY()>=y && location.getBlockY()<y+6 && location.getBlockZ()==z)
+                return new Location(location.getWorld(),x,y,z);
+        }
+        return location.getBlock().getLocation();
+    }
+    public String get(Location location) { return objects.get(key(anchor(location))); }
     public String remove(Location location) { var value = objects.remove(key(location)); if (value != null) save(); return value; }
     public Map<String, String> all() { return Map.copyOf(objects); }
 
     public Material blockMaterial(String id) {
-        return switch (id) {
+        return StationCarrierPolicy.carrier(switch (id) {
             case "arcane_workbench" -> Material.ENCHANTING_TABLE;
             case "equipment_forge" -> Material.SMITHING_TABLE;
             case "excavation_ledger" -> Material.LECTERN;
@@ -37,7 +48,7 @@ public final class PlacedObjectService {
             case "sigil_beacon" -> Material.BEACON;
             case "breach_plinth" -> Material.CRYING_OBSIDIAN;
             default -> Material.BARRIER;
-        };
+        }, id);
     }
 
     private String key(Location location) { return location.getWorld().getName() + ":" + location.getBlockX() + ":" + location.getBlockY() + ":" + location.getBlockZ(); }

@@ -12,47 +12,43 @@
           "type": "minecraft:item",
           "name": "minecraft:netherite_upgrade_smithing_template",
           "weight": 3,
-          "functions": [
-            {
-              "function": "minecraft:set_components",
-              "components": {
-                "minecraft:item_model": "forager:runebound_trim_template",
-                "minecraft:custom_data": {
-                  "PublicBukkitValues": {
-                    "forager:item_id": "runebound_trim_template",
-                    "forager:item_revision": 0
-                  }
+          "modifier": {
+            "type": "minecraft:set_components",
+            "components": {
+              "minecraft:item_model": "forager:runebound_trim_template",
+              "minecraft:custom_data": {
+                "PublicBukkitValues": {
+                  "forager:item_id": "runebound_trim_template",
+                  "forager:item_revision": 0
                 }
               }
             }
-          ]
+          }
         },
         {
           "type": "minecraft:item",
           "name": "minecraft:netherite_upgrade_smithing_template",
           "weight": 3,
-          "functions": [
-            {
-              "function": "minecraft:set_components",
-              "components": {
-                "minecraft:item_model": "forager:stargazer_trim_template",
-                "minecraft:custom_data": {
-                  "PublicBukkitValues": {
-                    "forager:item_id": "stargazer_trim_template",
-                    "forager:item_revision": 0
-                  }
+          "modifier": {
+            "type": "minecraft:set_components",
+            "components": {
+              "minecraft:item_model": "forager:stargazer_trim_template",
+              "minecraft:custom_data": {
+                "PublicBukkitValues": {
+                  "forager:item_id": "stargazer_trim_template",
+                  "forager:item_revision": 0
                 }
               }
             }
-          ]
+          }
         },
         {
           "type": "minecraft:item",
           "name": "minecraft:echo_shard",
           "weight": 18,
-          "functions": [
+          "modifier": [
             {
-              "function": "minecraft:set_count",
+              "type": "minecraft:set_count",
               "count": {
                 "type": "minecraft:uniform",
                 "min": 2,
@@ -60,7 +56,7 @@
               }
             },
             {
-              "function": "minecraft:set_components",
+              "type": "minecraft:set_components",
               "components": {
                 "minecraft:item_model": "forager:darkness_shard",
                 "minecraft:custom_data": {
@@ -77,9 +73,9 @@
           "type": "minecraft:item",
           "name": "minecraft:glowstone_dust",
           "weight": 18,
-          "functions": [
+          "modifier": [
             {
-              "function": "minecraft:set_count",
+              "type": "minecraft:set_count",
               "count": {
                 "type": "minecraft:uniform",
                 "min": 2,
@@ -87,7 +83,7 @@
               }
             },
             {
-              "function": "minecraft:set_components",
+              "type": "minecraft:set_components",
               "components": {
                 "minecraft:item_model": "forager:light_shard",
                 "minecraft:custom_data": {
@@ -104,20 +100,18 @@
           "type": "minecraft:item",
           "name": "minecraft:paper",
           "weight": 6,
-          "functions": [
-            {
-              "function": "minecraft:set_components",
-              "components": {
-                "minecraft:item_model": "forager:scroll_shadow_veil",
-                "minecraft:custom_data": {
-                  "PublicBukkitValues": {
-                    "forager:item_id": "scroll_shadow_veil",
-                    "forager:item_revision": 0
-                  }
+          "modifier": {
+            "type": "minecraft:set_components",
+            "components": {
+              "minecraft:item_model": "forager:scroll_shadow_veil",
+              "minecraft:custom_data": {
+                "PublicBukkitValues": {
+                  "forager:item_id": "scroll_shadow_veil",
+                  "forager:item_revision": 0
                 }
               }
             }
-          ]
+          }
         },
         {
           "type": "minecraft:item",

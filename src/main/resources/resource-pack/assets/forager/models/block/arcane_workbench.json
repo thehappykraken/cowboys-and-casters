@@ -2,7 +2,10 @@
   "parent": "minecraft:block/block",
   "textures": {
     "atlas": "forager:block/visual/materials",
-    "particle": "forager:block/visual/materials"
+    "particle": "forager:block/visual/materials",
+    "gold": "forager:block/equipment_forge_gold",
+    "teal": "forager:block/equipment_forge_teal",
+    "dark": "forager:block/equipment_forge_dark"
   },
   "elements": [
     {
@@ -1838,6 +1841,247 @@
             3.85
           ],
           "texture": "#atlas"
+        }
+      }
+    },
+    {
+      "name": "Focus crystal socket",
+      "from": [
+        6.5,
+        15,
+        6.5
+      ],
+      "to": [
+        9.5,
+        15.4,
+        9.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#dark"
+        },
+        "south": {
+          "texture": "#dark"
+        },
+        "east": {
+          "texture": "#dark"
+        },
+        "west": {
+          "texture": "#dark"
+        },
+        "up": {
+          "texture": "#dark"
+        },
+        "down": {
+          "texture": "#dark"
+        }
+      }
+    },
+    {
+      "name": "Raised focus crystal",
+      "from": [
+        7.1,
+        15.4,
+        7.1
+      ],
+      "to": [
+        8.9,
+        18.7,
+        8.9
+      ],
+      "faces": {
+        "north": {
+          "texture": "#teal"
+        },
+        "south": {
+          "texture": "#teal"
+        },
+        "east": {
+          "texture": "#teal"
+        },
+        "west": {
+          "texture": "#teal"
+        },
+        "up": {
+          "texture": "#teal"
+        },
+        "down": {
+          "texture": "#teal"
+        }
+      },
+      "rotation": {
+        "origin": [
+          8,
+          16,
+          8
+        ],
+        "axis": "y",
+        "angle": 45,
+        "rescale": false
+      }
+    },
+    {
+      "name": "Crystal cap",
+      "from": [
+        7.45,
+        18.7,
+        7.45
+      ],
+      "to": [
+        8.55,
+        19.4,
+        8.55
+      ],
+      "faces": {
+        "north": {
+          "texture": "#teal"
+        },
+        "south": {
+          "texture": "#teal"
+        },
+        "east": {
+          "texture": "#teal"
+        },
+        "west": {
+          "texture": "#teal"
+        },
+        "up": {
+          "texture": "#teal"
+        },
+        "down": {
+          "texture": "#teal"
+        }
+      }
+    },
+    {
+      "name": "Inlaid brass rune",
+      "from": [
+        3,
+        14.02,
+        7
+      ],
+      "to": [
+        5,
+        14.12,
+        7.25
+      ],
+      "faces": {
+        "north": {
+          "texture": "#gold"
+        },
+        "south": {
+          "texture": "#gold"
+        },
+        "east": {
+          "texture": "#gold"
+        },
+        "west": {
+          "texture": "#gold"
+        },
+        "up": {
+          "texture": "#gold"
+        },
+        "down": {
+          "texture": "#gold"
+        }
+      }
+    },
+    {
+      "name": "Inlaid brass rune",
+      "from": [
+        11,
+        14.02,
+        7
+      ],
+      "to": [
+        13,
+        14.12,
+        7.25
+      ],
+      "faces": {
+        "north": {
+          "texture": "#gold"
+        },
+        "south": {
+          "texture": "#gold"
+        },
+        "east": {
+          "texture": "#gold"
+        },
+        "west": {
+          "texture": "#gold"
+        },
+        "up": {
+          "texture": "#gold"
+        },
+        "down": {
+          "texture": "#gold"
+        }
+      }
+    },
+    {
+      "name": "Inlaid brass rune",
+      "from": [
+        7,
+        14.02,
+        3
+      ],
+      "to": [
+        9,
+        14.12,
+        3.25
+      ],
+      "faces": {
+        "north": {
+          "texture": "#gold"
+        },
+        "south": {
+          "texture": "#gold"
+        },
+        "east": {
+          "texture": "#gold"
+        },
+        "west": {
+          "texture": "#gold"
+        },
+        "up": {
+          "texture": "#gold"
+        },
+        "down": {
+          "texture": "#gold"
+        }
+      }
+    },
+    {
+      "name": "Inlaid brass rune",
+      "from": [
+        7,
+        14.02,
+        11
+      ],
+      "to": [
+        9,
+        14.12,
+        11.25
+      ],
+      "faces": {
+        "north": {
+          "texture": "#gold"
+        },
+        "south": {
+          "texture": "#gold"
+        },
+        "east": {
+          "texture": "#gold"
+        },
+        "west": {
+          "texture": "#gold"
+        },
+        "up": {
+          "texture": "#gold"
+        },
+        "down": {
+          "texture": "#gold"
         }
       }
     }

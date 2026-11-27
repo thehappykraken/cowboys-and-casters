@@ -1,0 +1,15 @@
+{
+  "name": "forager:arcanum/deepvault/final_bridges",
+  "fallback": "minecraft:empty",
+  "elements": [
+    {
+      "weight": 1,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "forager:arcanum/deepvault/final_bridge",
+        "processors": "minecraft:empty",
+        "projection": "rigid"
+      }
+    }
+  ]
+}

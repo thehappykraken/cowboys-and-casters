@@ -5,6 +5,7 @@ from __future__ import annotations
 import gzip
 import json
 import re
+import struct
 import sys
 from pathlib import Path
 
@@ -33,10 +34,48 @@ for file in json_files:
 
 resource_meta = read_json(RES / "pack.mcmeta")
 data_meta = read_json(DATA / "pack.mcmeta")
-if resource_meta.get("pack", {}).get("pack_format") != 88.0:
-    fail("Resource pack format must be 88.0 for Minecraft 26.2")
-if data_meta.get("pack", {}).get("pack_format") != 107.1:
-    fail("Data pack format must be 107.1 for Minecraft 26.2")
+# Modern pack metadata uses [major, minor] bounds. Do not restore the legacy
+# decimal pack_format check: 107.1 is not the format of the deployed 26.3 server.
+def validate_pack(meta, expected, label):
+    pack = meta.get("pack", {})
+    if pack.get("min_format") != expected or pack.get("max_format") != expected:
+        fail(f"{label} must target Minecraft 26.3 using min_format=max_format={expected}")
+    if "pack_format" in pack:
+        fail(f"{label} must use modern min_format/max_format metadata")
+validate_pack(resource_meta, [97, 1], "Resource pack")
+validate_pack(data_meta, [121, 0], "Data pack")
+
+
+def palette_file(identifier: str) -> Path:
+    namespace, _, path = identifier.rpartition(":")
+    return RES / "assets" / (namespace or "minecraft") / "textures/palettes" / f"{path}.png"
+
+
+def check_palette(identifier, owner: str, expected_pixels: int = 8) -> None:
+    # Vanilla palettes ship with the client; only forager: palettes live in this pack.
+    if not isinstance(identifier, str) or not identifier.startswith("forager:"):
+        return
+    file = palette_file(identifier)
+    if not file.is_file():
+        fail(f"{owner} references missing palette {identifier} ({file.relative_to(ROOT)})")
+        return
+    header = file.read_bytes()[:24]
+    width, height = struct.unpack(">II", header[16:24])
+    # The client maps palettes pixel for pixel and rejects a base/target size mismatch.
+    if width * height != expected_pixels:
+        fail(f"Palette {identifier} has {width * height} colors; trim palettes need {expected_pixels}")
+
+
+for material in (DATA / "data/forager/trim_material").glob("*.json"):
+    check_palette(read_json(material).get("palette_id"), str(material.relative_to(ROOT)))
+for meta in (RES / "assets/forager/textures/trims").rglob("*.png.mcmeta"):
+    check_palette(read_json(meta).get("palette", {}).get("base_palette"), str(meta.relative_to(ROOT)))
+for atlas in (RES / "assets/minecraft/atlases").glob("*.json"):
+    for source in read_json(atlas).get("sources", []):
+        if source.get("type") == "minecraft:paletted_permutations":
+            check_palette(source.get("palette_key"), str(atlas.relative_to(ROOT)))
+            for palette in source.get("permutations", {}).values():
+                check_palette(palette, str(atlas.relative_to(ROOT)))
 
 index = [line.strip() for line in (ROOT / "src/main/resources/paper-item-index.txt").read_text().splitlines() if line.strip() and not line.startswith("#")]
 index_set = set(index)
@@ -107,6 +146,28 @@ for file in list((DATA / "data/forager/tags/item").rglob("*.json")) + list((DATA
     if re.search(r'"forager:[^"]+"', file.read_text(encoding="utf-8")):
         fail(f"Paper data pack item tag still references a non-registry custom item: {file.relative_to(ROOT)}")
 
+# Paper cannot register custom block IDs through an ordinary data pack.
+for tag in (DATA / "data").glob("*/tags/block/**/*.json"):
+    for value in read_json(tag).get("values", []):
+        identifier = value.get("id", "") if isinstance(value, dict) else value
+        if isinstance(identifier, str) and identifier.startswith("forager:"):
+            fail(f"Non-registry block in tag {tag.relative_to(ROOT)}: {identifier}")
+
+# 26.3 registry schema migrations must be present, not just the pack version.
+for material in (DATA / "data/forager/trim_material").glob("*.json"):
+    value = read_json(material)
+    if value.get("palette_id") != "forager:trim/" + material.stem or "asset_name" in value:
+        fail(f"Trim material lacks its 26.3 palette: {material.name}")
+for structure in (DATA / "data/forager/worldgen/structure").glob("*.json"):
+    for group in read_json(structure).get("spawn_overrides", {}).values():
+        for spawn in group.get("spawns", []):
+            if "count" not in spawn or "minCount" in spawn or "maxCount" in spawn:
+                fail(f"Legacy spawn schema in {structure.name}")
+for processor in (DATA / "data/forager/worldgen/processor_list").glob("*.json"):
+    for key, value in walk(read_json(processor)):
+        if key == "output_state" and isinstance(value, dict) and ("id" not in value or "Name" in value):
+            fail(f"Legacy block-state schema in {processor.name}")
+
 catalog = (JAVA / "com/skyborn/forager/paper/magic/SpellCatalog.java").read_text(encoding="utf-8")
 spells = set(re.findall(r'(?:wand|staff|capstone)\("([^"]+)"', catalog))
 spells.update(re.findall(r'new SpellDefinition\("([^"]+)"', catalog))
@@ -123,9 +184,9 @@ for spell in sorted(spells - implemented):
 for placed in (DATA / "data/forager/worldgen/placed_feature").glob("*.json"):
     feature = read_json(placed).get("feature", "")
     if isinstance(feature, str) and feature.startswith("forager:"):
-        target = DATA / "data/forager/worldgen/configured_feature" / f"{feature.split(':', 1)[1]}.json"
+        target = DATA / "data/forager/worldgen/feature" / f"{feature.split(':', 1)[1]}.json"
         if not target.is_file():
-            fail(f"{placed.relative_to(ROOT)} references missing configured feature {feature}")
+            fail(f"{placed.relative_to(ROOT)} references missing feature {feature}")
 
 for pool_file in (DATA / "data/forager/worldgen/template_pool").rglob("*.json"):
     pool = read_json(pool_file)
@@ -146,7 +207,7 @@ if 'List.of(wagon.contents())' in wagon_source:
     fail("Wagon storage serialization must preserve null inventory slots")
 if 'focus.level(affinity) >= 8' not in listener_source:
     fail("Arcane Workbench must reject shard contributions at maximum affinity")
-if "new ShardOreService()" not in plugin_source:
+if "new ShardOreService(oreTracker)" not in plugin_source:
     fail("Paper shard ore generation is not registered")
 
 required = [

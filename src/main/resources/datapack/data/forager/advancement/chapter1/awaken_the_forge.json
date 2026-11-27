@@ -3,12 +3,14 @@
     "icon": {
       "id": "minecraft:nether_star"
     },
+    "background": "minecraft:gui/advancements/backgrounds/stone",
     "title": "Awaken the Forge",
     "description": "Defeat the Breach Sentinel and open the ancient forge.",
     "frame": "challenge",
     "show_toast": true,
     "announce_to_chat": true,
-    "hidden": false
+    "hidden": false,
+    "background": "minecraft:gui/advancements/backgrounds/stone"
   },
   "criteria": {
     "sentinel_defeated": {

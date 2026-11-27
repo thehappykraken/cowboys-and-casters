@@ -1,3 +1,15 @@
+# Minecraft 26.3 migration
+
+- Targets Paper 26.3 (data pack format 121.0, resource pack format 97.1). `paperVersion` is `26.3.build.253-stable` and `api-version` is `26.3`.
+- `trim_material`: `asset_name` replaced by `palette_id` (`forager:trim/<material>`).
+- `worldgen/configured_feature` renamed to `worldgen/feature`; the ore `config` wrapper is flattened.
+- Block states use `"minecraft:id"` strings or `{id, properties}` instead of `{Name, Properties}`.
+- Structure `spawn_overrides` use `count` instead of `minCount`/`maxCount`.
+- Loot table `functions` became `modifier`, and each `function` key became `type`.
+- The root advancement `chapter1/awaken_the_forge` now declares a `background`, which 26.3 requires for visible roots.
+- Resource pack: `assets/minecraft/atlases/armor_trims.json` is gone. Material palettes moved from `textures/trims/color_palettes/` to `textures/palettes/trim/`, and the trim item atlas uses `palette_key: minecraft:trim_base`.
+- Runebound and Stargazer trims declare `forager:trim_base` as their base palette in `*.png.mcmeta`. It is an 8-color palette with white at index 2, so they take color 3 of every material palette, which is the old flat color for the Forager materials. The old `*_flat` palettes and `white_key.png` are removed. Vanilla materials now show their own palette color 3 on these two patterns instead of the former custom flat colors.
+
 # 0.14.0-alpha.2 Paper audit release
 
 - Rebuilt Chapter I as a Paper 26.2 plugin using Java 25.
