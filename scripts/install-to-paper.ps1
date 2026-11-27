@@ -5,7 +5,7 @@ param(
 
 $ErrorActionPreference = "Stop"
 $ProjectRoot = Split-Path -Parent $PSScriptRoot
-$Jar = Get-ChildItem "$ProjectRoot\build\libs\forager-paper-*.jar" | Where-Object { $_.Name -notlike "*-sources.jar" } | Sort-Object LastWriteTime -Descending | Select-Object -First 1
+$Jar = Get-ChildItem "$ProjectRoot\build\libs\forager-paper-*.jar" | Sort-Object LastWriteTime -Descending | Select-Object -First 1
 if (-not $Jar) { throw "Build artifacts are missing. Run .\gradlew.bat build first." }
 if (-not (Test-Path $ServerRoot -PathType Container)) { throw "Server root does not exist: $ServerRoot" }
 

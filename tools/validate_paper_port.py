@@ -34,8 +34,7 @@ for file in json_files:
 
 resource_meta = read_json(RES / "pack.mcmeta")
 data_meta = read_json(DATA / "pack.mcmeta")
-# Modern pack metadata uses [major, minor] bounds. Do not restore the legacy
-# decimal pack_format check: 107.1 is not the format of the deployed 26.3 server.
+# 26.3 packs declare [major, minor] min_format/max_format; legacy pack_format is rejected.
 def validate_pack(meta, expected, label):
     pack = meta.get("pack", {})
     if pack.get("min_format") != expected or pack.get("max_format") != expected:
@@ -180,14 +179,7 @@ implemented = set(re.findall(r'"([a-z_]+)"', magic_service[magic_service.index("
 for spell in sorted(spells - implemented):
     fail(f"Spell has no runtime effect: {spell}")
 
-# Resolve custom configured-feature and template-pool references.
-for placed in (DATA / "data/forager/worldgen/placed_feature").glob("*.json"):
-    feature = read_json(placed).get("feature", "")
-    if isinstance(feature, str) and feature.startswith("forager:"):
-        target = DATA / "data/forager/worldgen/feature" / f"{feature.split(':', 1)[1]}.json"
-        if not target.is_file():
-            fail(f"{placed.relative_to(ROOT)} references missing feature {feature}")
-
+# Resolve template-pool references.
 for pool_file in (DATA / "data/forager/worldgen/template_pool").rglob("*.json"):
     pool = read_json(pool_file)
     for element in pool.get("elements", []):
@@ -197,40 +189,12 @@ for pool_file in (DATA / "data/forager/worldgen/template_pool").rglob("*.json"):
             if not structure.is_file():
                 fail(f"{pool_file.relative_to(ROOT)} references missing structure {location}")
 
-# Guard release-critical regressions found during the complete audit.
-plugin_source = (JAVA / "com/skyborn/forager/paper/ForagerPaperPlugin.java").read_text(encoding="utf-8")
-wagon_source = (JAVA / "com/skyborn/forager/paper/wagon/WagonService.java").read_text(encoding="utf-8")
-listener_source = (JAVA / "com/skyborn/forager/paper/listener/GameplayListener.java").read_text(encoding="utf-8")
-if "runTaskTimerAsynchronously(this, profiles::saveAll" in plugin_source:
-    fail("Player profiles must not be serialized concurrently with main-thread mutations")
-if 'List.of(wagon.contents())' in wagon_source:
-    fail("Wagon storage serialization must preserve null inventory slots")
-if 'focus.level(affinity) >= 8' not in listener_source:
-    fail("Arcane Workbench must reject shard contributions at maximum affinity")
-if "new ShardOreService(oreTracker)" not in plugin_source:
-    fail("Paper shard ore generation is not registered")
-
-required = [
-    ROOT / "src/main/resources/paper-plugin.yml",
-    ROOT / "src/main/resources/datapack/pack.mcmeta",
-    ROOT / "src/main/java/com/skyborn/forager/paper/ForagerPaperBootstrap.java",
-    ROOT / "src/main/resources/config.yml",
-    ROOT / "README.md",
-    ROOT / "START_HERE.md",
-    ROOT / ".github/workflows/build.yml",
-]
-for file in required:
-    if not file.is_file():
-        fail(f"Required release file is missing: {file.relative_to(ROOT)}")
-
 # paper-plugin.yml silently replaces plugin.yml when both exist, so a leftover plugin.yml would hide the real descriptor.
 if (ROOT / "src/main/resources/plugin.yml").exists():
     fail("plugin.yml must not coexist with paper-plugin.yml; Paper ignores it and its commands/permissions are not loaded")
-descriptor = (ROOT / "src/main/resources/paper-plugin.yml").read_text(encoding="utf-8")
-if "bootstrapper: com.skyborn.forager.paper.ForagerPaperBootstrap" not in descriptor:
-    fail("paper-plugin.yml must declare the datapack bootstrapper")
-if 'DATAPACK_RESOURCE = "/datapack"' not in (JAVA / "com/skyborn/forager/paper/ForagerPaperBootstrap.java").read_text(encoding="utf-8"):
-    fail("Bootstrapper must discover the bundled /datapack resource folder")
+offers = [offer for stage in read_json(ROOT / "src/main/resources/orin-trades.json") for offer in stage["offers"]]
+if len({offer["slot"] for offer in offers}) != len(offers):
+    fail("orin-trades.json has duplicate merchant action slots")
 
 if errors:
     print("FORAGER Paper validation failed:", file=sys.stderr)

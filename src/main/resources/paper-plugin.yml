@@ -7,9 +7,5 @@ author: Jordan Fontenot
 api-version: '26.3'
 load: POSTWORLD
 permissions:
-  forager.use:
-    default: true
   forager.admin:
-    default: op
-  forager.build:
     default: op

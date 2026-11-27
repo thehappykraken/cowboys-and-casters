@@ -12,7 +12,7 @@ This plugin does not patch or replace redstone behavior. Existing Paper configur
 
 Paper plugins cannot create new registry items or blocks. FORAGER uses vanilla carriers plus persistent data and direct item-model components. The plugin distinguishes tagged FORAGER items from ordinary carrier items.
 
-The world-generation datapack reserves these block appearances while the resource pack is active:
+The plugin generates the shard ores in new chunks and the bundled Deepvault structures place Ancient Evertorches; the resource pack retextures these vanilla carriers:
 
 | FORAGER block | Vanilla carrier |
 |---|---|

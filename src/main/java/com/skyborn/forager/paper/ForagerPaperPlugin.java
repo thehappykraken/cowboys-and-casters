@@ -117,7 +117,7 @@ public final class ForagerPaperPlugin extends JavaPlugin {
         // Saving synchronously once per minute avoids racing player mutations against YAML serialization.
         getServer().getScheduler().runTaskTimer(this, profiles::saveAll, 1200L, 1200L);
         getServer().getScheduler().runTaskTimer(this, () -> { for (var player : getServer().getOnlinePlayers()) deliveries.claim(player); },100L,100L);
-        getLogger().info("FORAGER Paper " + getPluginMeta().getVersion() + " enabled. No Fabric server runtime is required.");
+        getLogger().info("FORAGER Paper " + getPluginMeta().getVersion() + " enabled.");
         if (!DeploymentDiagnostics.packConfigured(this)) getLogger().severe("FORAGER resource pack URL or SHA-1 is missing or invalid. Players will not see the intended models. Run /forager doctor.");
         getServer().getScheduler().runTaskLater(this, () -> {
             for (String id : new String[]{"aurelian_sunroad_shrine", "aurelian_fallen_watchpost", "aurelian_burial_vault", "grand_arcanum_deepvault"}) {

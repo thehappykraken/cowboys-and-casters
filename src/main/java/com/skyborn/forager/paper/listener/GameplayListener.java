@@ -6,7 +6,6 @@ import com.skyborn.forager.paper.magic.SpellCatalog;
 import com.skyborn.forager.paper.ui.MenuService;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
-import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -58,7 +57,6 @@ public final class GameplayListener implements Listener {
     private static final int[] AFFINITY_SLOTS = {10, 11, 12, 13, 14, 15, 16, 19};
     private final ForagerPaperPlugin plugin;
     private final NamespacedKey generatedLights;
-    private final PlainTextComponentSerializer plain = PlainTextComponentSerializer.plainText();
     private final Map<UUID, Long> leapCharge = new java.util.HashMap<>();
     private final Map<UUID, Long> surveyCooldown = new java.util.HashMap<>();
 
@@ -526,7 +524,6 @@ public final class GameplayListener implements Listener {
         plugin.progression().discover(player, "chapter1:deepvault_survey", "veiled", 1, 3, 0);
     }
 
-    private String loreValue(ItemStack item, String prefix) { if (item == null || !item.hasItemMeta() || item.getItemMeta().lore() == null) return null; for (Component line : item.getItemMeta().lore()) { String text = plain.serialize(line); if (text.startsWith(prefix)) return text.substring(prefix.length()); } return null; }
     private ItemStack normalizeLoot(ItemStack stack) { return plugin.items().normalizeLoot(stack); }
     private void discoverCoreRecipes(Player player) {
         for (String recipe : List.of("arcane_hood", "arcane_robe", "freight_wagon", "horse_harness", "arcane_workbench", "equipment_forge", "evertorch", "solar_fragment", "antiquarians_bell", "runebound_trim", "stargazer_trim")) player.discoverRecipe(new NamespacedKey(plugin, recipe));

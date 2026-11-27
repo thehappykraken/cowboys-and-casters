@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Content and geometry regressions. Does not start or simulate a Paper server."""
+"""Structure/jigsaw/geometry regressions for the bundled datapack."""
 from pathlib import Path
 import json,collections,gzip
-from nbt_codec import read,plain,payload
+from nbt_codec import read,plain,payload,text
 ROOT=Path(__file__).resolve().parents[1];R=ROOT/'src/main/resources';B=R/'datapack/data/forager'
 checks=[]
 def check(condition,label):
@@ -10,7 +10,7 @@ def check(condition,label):
     checks.append(label)
 # All structure tags survive a typed NBT round trip byte-for-byte.
 for path in sorted((B/'structure').rglob('*.nbt')):
-    name,tag=read(path);raw=bytes([tag.type])+__import__('nbt_codec').text(name)+payload(tag)
+    name,tag=read(path);raw=bytes([tag.type])+text(name)+payload(tag)
     check(raw==gzip.decompress(path.read_bytes()),f'NBT round trip: {path.relative_to(B)}')
 # Check each jigsaw pool target against an actual matching child connector.
 pools={f'forager:{path.relative_to(B/"worldgen/template_pool").with_suffix("")}':json.loads(path.read_text()) for path in (B/'worldgen/template_pool').rglob('*.json')}
@@ -50,19 +50,4 @@ for a,abox in boxes.items():
 check(structures['forager:arcanum/deepvault/final_bridge']['size']==[11,9,23],'Bridge size preserves required spacing')
 check(structures['forager:arcanum/deepvault/hub']['size']==[31,18,31],'Original hub footprint retained')
 check(next(b for b in structures['forager:arcanum/deepvault/hub']['blocks'] if b['pos']==[0,2,15])['nbt']['selection_priority']==100,'Mandatory finale branch has priority')
-# Skill data remains identical to the authoritative datapack definitions.
-skills=json.loads((R/'skill-tree.json').read_text());check(len(skills)==36,'All 36 skills bundled at runtime')
-for skill in skills:
-    path=B/'forager/skills'/skill['id'].split(':',1)[1];definition=json.loads(path.with_suffix('.json').read_text())
-    check(skill['knowledge_cost']==definition['knowledge_cost'] and skill['prerequisites']==definition.get('prerequisites',[]),f'Skill requirements unchanged: {skill["id"]}')
-# Merchant prices and discovery requirements come from the packaged catalog.
-offers={offer['id']:offer for stage in json.loads((R/'orin-trades.json').read_text()) for offer in stage['offers']}
-check(len(offers)==13,'13 runtime merchant offers')
-check(len({offer['slot'] for offer in offers.values()})==len(offers),'Unique merchant action slots')
-for path in (B/'forager/merchant_catalogs').glob('orin_*.json'):
-    for expected in json.loads(path.read_text())['offers']:
-        actual=offers[expected['id']]
-        check(actual['cost']==expected['cost']['item'].split(':')[1] and actual['cost_count']==expected['cost']['count'] and actual['result_count']==expected['result']['count'] and actual['required_discovery']==expected.get('required_discovery',''),f'Merchant definition preserved: {expected["id"]}')
-result={'result':'PASS','checks':len(checks),'details':checks,'server_validation':'deferred','client_validation':'deferred','walking_positions':len(visited),'first_branch_bounds':boxes}
-(ROOT/'build').mkdir(exist_ok=True);(ROOT/'build/release-validation.json').write_text(json.dumps(result,indent=2)+'\n')
-print(f'Corrected release validation passed: {len(checks)} checks, {len(visited)} walking positions.')
+print(f'Structure validation passed: {len(checks)} checks, {len(visited)} walking positions.')

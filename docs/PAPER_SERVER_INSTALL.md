@@ -15,20 +15,25 @@ No Fabric loader or client mod is needed.
 From this repository:
 
 ```powershell
-.\gradlew.bat validateForagerContent
 .\gradlew.bat clean build
 ```
 
-Do not continue if either command reports `BUILD FAILED`.
+```bash
+./gradlew clean build
+```
+
+Do not continue if the command reports `BUILD FAILED`.
 
 ## 2. Install the plugin
 
 Stop the server cleanly. Copy:
 
 ```text
-build/libs/forager-paper-0.16.0-alpha.6.jar
+build/libs/forager-paper-<version>.jar
     -> SERVER/plugins/
 ```
+
+`<version>` is `version` in `gradle.properties` for local builds, or the CI build id (see [BUILD_AND_RELEASE.md](BUILD_AND_RELEASE.md)).
 
 The datapack is bundled inside the JAR. Paper registers it at startup as `ForagerLostAges/provided` and force-enables it on every start, so nothing goes in `SERVER/WORLD/datapacks/`.
 
@@ -46,19 +51,19 @@ The supplied scripts copy the JAR and back up an older FORAGER JAR and standalon
 
 ## 3. Configure the resource pack
 
-Upload `forager-resource-pack-0.16.0-alpha.6.zip` to a direct HTTPS URL. A GitHub Release asset works. Do not use a GitHub HTML page URL.
+Upload `forager-resource-pack-<version>.zip` to a direct HTTPS URL. A GitHub Release asset works. Do not use a GitHub HTML page URL.
 
 Calculate its SHA-1:
 
 ```powershell
-Get-FileHash .\build\distributions\forager-resource-pack-0.16.0-alpha.6.zip -Algorithm SHA1
+Get-FileHash .\build\distributions\forager-resource-pack-<version>.zip -Algorithm SHA1
 ```
 
 Start the server once, then edit `plugins/ForagerLostAges/config.yml`:
 
 ```yaml
 resource-pack:
-  url: 'https://your-direct-download/forager-resource-pack-0.16.0-alpha.6.zip'
+  url: 'https://your-direct-download/forager-resource-pack-<version>.zip'
   sha1: '40-lowercase-hex-characters'
   required: true
 ```
