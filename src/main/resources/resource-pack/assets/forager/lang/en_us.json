@@ -10,7 +10,7 @@
   "item.forager.aurelian_coin_cache": "Aurelian Coin Cache",
   "item.forager.antiquarians_bell": "Antiquarian's Bell",
   "item.forager.expedition_supply_crate": "Expedition Supply Crate",
-  "item.forager.seal_of_the_first_expedition": "Seal of the First Expedition",
+  "item.forager.seal_of_the_first_expedition": "Seal Of The First Expedition",
   "entity.forager.orin": "Orin the Antiquarian",
   "block.forager.equipment_forge": "Equipment Forge",
   "block.forager.excavation_ledger": "Excavation Ledger",
@@ -327,5 +327,11 @@
   "entity.forager.breach_sentinel": "Breach Sentinel",
   "entity.forager.sigil_conduit": "Sigil Conduit",
   "entity.forager.forge_doors": "Forge Doors",
-  "entity.forager.returning_messenger": "Obsidian Messenger"
+  "entity.forager.returning_messenger": "Obsidian Messenger",
+  "item.forager.arcane_leggings": "Arcane Leggings",
+  "item.forager.surveyor_pick": "Surveyor Pick",
+  "item.forager.excavator_pick": "Excavator Pick",
+  "item.forager.delver_pick": "Delver Pick",
+  "item.forager.delver_silk_pick": "Delver Silk Pick",
+  "item.forager.ancient_forge_pick": "Ancient Forge Pick"
 }

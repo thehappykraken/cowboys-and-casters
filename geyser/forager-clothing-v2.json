@@ -1,0 +1,65 @@
+{
+  "format_version": 2,
+  "items": {
+    "minecraft:leather_helmet": [
+      {
+        "type": "definition",
+        "model": "forager:arcane_hood",
+        "bedrock_identifier": "forager:arcane_hood",
+        "display_name": "Arcane Hood",
+        "bedrock_options": {
+          "icon": "forager.arcane_hood",
+          "protection_value": 1,
+          "creative_category": "equipment"
+        },
+        "components": {
+          "minecraft:equippable": {
+            "slot": "head",
+            "asset_id": "forager:arcane_robes"
+          },
+          "minecraft:max_stack_size": 1
+        }
+      }
+    ],
+    "minecraft:leather_chestplate": [
+      {
+        "type": "definition",
+        "model": "forager:arcane_robe",
+        "bedrock_identifier": "forager:arcane_robe",
+        "display_name": "Arcane Robe",
+        "bedrock_options": {
+          "icon": "forager.arcane_robe",
+          "protection_value": 3,
+          "creative_category": "equipment"
+        },
+        "components": {
+          "minecraft:equippable": {
+            "slot": "chest",
+            "asset_id": "forager:arcane_robes"
+          },
+          "minecraft:max_stack_size": 1
+        }
+      }
+    ],
+    "minecraft:leather_leggings": [
+      {
+        "type": "definition",
+        "model": "forager:arcane_leggings",
+        "bedrock_identifier": "forager:arcane_leggings",
+        "display_name": "Arcane Leggings",
+        "bedrock_options": {
+          "icon": "forager.arcane_leggings",
+          "protection_value": 2,
+          "creative_category": "equipment"
+        },
+        "components": {
+          "minecraft:equippable": {
+            "slot": "legs",
+            "asset_id": "forager:arcane_robes"
+          },
+          "minecraft:max_stack_size": 1
+        }
+      }
+    ]
+  }
+}

@@ -12,9 +12,9 @@
           "type": "minecraft:item",
           "name": "minecraft:amethyst_shard",
           "weight": 30,
-          "modifier": [
+          "functions": [
             {
-              "type": "minecraft:set_count",
+              "function": "minecraft:set_count",
               "count": {
                 "type": "minecraft:uniform",
                 "min": 2,
@@ -22,7 +22,7 @@
               }
             },
             {
-              "type": "minecraft:set_components",
+              "function": "minecraft:set_components",
               "components": {
                 "minecraft:item_model": "forager:relic_shard",
                 "minecraft:custom_data": {
@@ -39,26 +39,28 @@
           "type": "minecraft:item",
           "name": "minecraft:paper",
           "weight": 8,
-          "modifier": {
-            "type": "minecraft:set_components",
-            "components": {
-              "minecraft:item_model": "forager:cracked_solar_medallion",
-              "minecraft:custom_data": {
-                "PublicBukkitValues": {
-                  "forager:item_id": "cracked_solar_medallion",
-                  "forager:item_revision": 0
+          "functions": [
+            {
+              "function": "minecraft:set_components",
+              "components": {
+                "minecraft:item_model": "forager:cracked_solar_medallion",
+                "minecraft:custom_data": {
+                  "PublicBukkitValues": {
+                    "forager:item_id": "cracked_solar_medallion",
+                    "forager:item_revision": 0
+                  }
                 }
               }
             }
-          }
+          ]
         },
         {
           "type": "minecraft:item",
           "name": "minecraft:paper",
           "weight": 22,
-          "modifier": [
+          "functions": [
             {
-              "type": "minecraft:set_count",
+              "function": "minecraft:set_count",
               "count": {
                 "type": "minecraft:uniform",
                 "min": 3,
@@ -66,7 +68,7 @@
               }
             },
             {
-              "type": "minecraft:set_components",
+              "function": "minecraft:set_components",
               "components": {
                 "minecraft:item_model": "forager:aurelian_coin_cache",
                 "minecraft:custom_data": {

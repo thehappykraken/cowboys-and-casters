@@ -37,6 +37,8 @@ public final class SpellCatalog {
         staff("flame_wave", "Flame Wave", 2, 24, req(MagicAffinity.FLAME, 2, MagicAffinity.BLAST, 2));
         staff("ice_wall", "Ice Wall", 2, 23, req(MagicAffinity.FROST, 2, MagicAffinity.DEFENSE, 2));
         staff("wind_wall", "Wind Wall", 2, 22, req(MagicAffinity.WIND, 2, MagicAffinity.DEFENSE, 2));
+        staff("force_lance", "Force Lance", 2, 24, req(MagicAffinity.STRIKE, 2, MagicAffinity.BLAST, 1));
+        staff("umbral_snare", "Umbral Snare", 2, 24, req(MagicAffinity.DARKNESS, 2, MagicAffinity.DEFENSE, 1));
         staff("healing_circle", "Healing Circle", 2, 26, req(MagicAffinity.LIGHT, 2, MagicAffinity.DEFENSE, 2));
         staff("detonation", "Detonation", 3, 31, req(MagicAffinity.FLAME, 2, MagicAffinity.BLAST, 3));
         staff("frost_nova", "Frost Nova", 3, 30, req(MagicAffinity.FROST, 3, MagicAffinity.BLAST, 3));
@@ -100,6 +102,8 @@ public final class SpellCatalog {
             case "wind_wall" -> "Gain Resistance and push away enemies ahead.";
             case "healing_circle" -> "Strongly heal nearby players.";
             case "detonation" -> "Create a large damaging blast around you.";
+            case "force_lance" -> "Strike hostiles along a focused arcane beam.";
+            case "umbral_snare" -> "Damage and slow nearby hostiles with shadow bindings.";
             case "frost_nova" -> "Damage, repel, and freeze nearby hostiles.";
             case "call_lightning" -> "Strike an exposed targeted creature with lightning.";
             case "nightfall" -> "Hide yourself and weaken nearby hostiles in darkness.";

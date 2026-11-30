@@ -58,23 +58,7 @@ public final class MenuService {
         this.community = communityService;
     }
 
-    public void openChapter(Player player) {
-        Inventory inventory = ForagerMenu.create(CHAPTER, 54);
-        this.frame(inventory);
-        PlayerProfile playerProfile = this.profiles.get(player.getUniqueId());
-        inventory.setItem(4, this.icon(Material.BOOK, "Chapter I: Echoes of the Old World", List.of("Click for the Opening Path and first wand recipe.", "Ancient Knowledge: " + playerProfile.knowledge(), "Artisan Points: " + playerProfile.artisanPoints())));
-        inventory.setItem(10, this.icon(Material.COMPASS, "Opening Path", List.of(this.campaign.mineDirections().trim(), "Mine: " + (String)(this.campaign.has("mine_opened") ? "open" : this.campaign.count("mine_visit") + "/3 explorers"), "Relics: " + (String)(this.campaign.has("ancient_breach") ? "recovered" : this.campaign.count("mine_relic") + "/3 explorers"), "Orin: " + (this.campaign.has("orin_arrives") ? "trading" : "waiting"))));
-        inventory.setItem(12, this.icon(Material.NETHER_STAR, SKILLS, List.of("Click to view and unlock skills.", "Mastery is earned from discoveries.")));
-        inventory.setItem(14, this.icon(Material.AMETHYST_SHARD, "Magic and Arcane Workbench", List.of(playerProfile.magicAwakened() ? "Mana awakened" : "Speak to the Arcanist after restoring the forge.", "Hold a wand or staff, then click here", "or use the placed Workbench.")));
-        inventory.setItem(16, this.icon(Material.ENDER_EYE, "Discoveries", List.of(playerProfile.discoveries().size() + " unique finds", "Explore new ruins and Deepvaults.")));
-        inventory.setItem(28, this.icon(Material.ANVIL, FORGE, List.of(this.campaign.has("orin_arrives") ? "Hold FORAGER equipment and click to open." : "Locked: two explorers must each buy an item from Orin.", "First upgrade: hold a Flame Wand and choose Spell Power.")));
-        inventory.setItem(30, this.icon(this.campaign.has("frontier_expeditions") ? Material.WRITABLE_BOOK : Material.BARRIER, "Excavation Ledger", List.of(this.campaign.has("frontier_expeditions") ? this.community.status() : "Locked: cast spells, then have three explorers discover ruins.", this.campaign.has("frontier_expeditions") ? "Click to contribute materials." : "")));
-        inventory.setItem(32, this.icon(Material.SPYGLASS, "Deepvault Expedition", List.of("Find a Deepvault Survey from Orin.", "Two reliquaries contain six guaranteed Sigils.", "Six different players fill the Beacons.")));
-        inventory.setItem(34, this.icon(Material.DIAMOND, "The Breach Sentinel", List.of("Destroy six conduits, then the Sentinel.", "Reward: 50 Knowledge, 25 diamonds,", "one Sentinel Shard and the opened Forge.")));
-        inventory.setItem(36, this.icon(Material.GOLD_NUGGET, "Weekly Frontier Event", List.of("Contribute, compare scores, and earn rewards.")));
-        inventory.setItem(49, this.icon(Material.CLOCK, "Current objective", this.objectiveLines()));
-        player.openInventory(inventory);
-    }
+    public void openChapter(Player player) { plugin.openProgression().openStory(player); }
 
     private List<String> objectiveLines() {
         ArrayList<String> arrayList = new ArrayList<String>();
@@ -167,8 +151,8 @@ public final class MenuService {
     }
 
     public void openArcane(Player player) {
-        if (!this.campaign.has("forge_restored") || !this.profiles.get(player.getUniqueId()).magicAwakened()) {
-            player.sendMessage((Component)Component.text((String)"Restore the forge, then speak with the Arcanist.", (TextColor)NamedTextColor.GRAY));
+        if (!this.campaign.has("magic_awakened")) {
+            player.sendMessage((Component)Component.text((String)"Discover a generated FORAGER structure to awaken magic for everyone.", (TextColor)NamedTextColor.GRAY));
             return;
         }
         ItemStack itemStack = player.getInventory().getItemInMainHand();
@@ -225,10 +209,6 @@ public final class MenuService {
     }
 
     public void openForge(Player player) {
-        if (!this.campaign.has("orin_arrives")) {
-            player.sendMessage((Component)Component.text((String)"Establish Orin's relic trade to open the Equipment Forge.", (TextColor)NamedTextColor.GRAY));
-            return;
-        }
         Inventory inventory = ForagerMenu.create(FORGE, 27);
         this.frame(inventory);
         inventory.setItem(4, this.icon(Material.BOOK, "Your Forge upgrade", List.of("Hold FORAGER gear in your main hand.", "Early option: Flame Wand, then click Spell Power.", "Artisan Points: " + this.profiles.get(player.getUniqueId()).artisanPoints())));

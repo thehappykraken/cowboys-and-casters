@@ -76,52 +76,10 @@ public final class NpcService implements Listener {
         String type = event.getRightClicked().getPersistentDataContainer().get(keys.npcType, PersistentDataType.STRING);
         if (type == null || type.startsWith("visual:")) return;
         event.setCancelled(true); Player player = event.getPlayer(); var profile = profiles.get(player.getUniqueId());
-        switch (type) {
-            case "orin" -> openOrin(player);
-            case "blacksmith" -> { if (require(player, "orin_arrives", "The forge remains cold until Orin's work establishes the relic trade.")) menus.openForge(player); }
-            case "arcanist" -> { if (require(player, "forge_restored", "The Arcanist is still waiting for the town forge to stabilize the relic tools.")) { if (profile.discoveries().add("chapter1:magic_awakened")) { profile.grantKnowledge(4); profile.grantMastery("arcanum",10); }
-                profile.magicAwakened(true); profiles.save(profile); player.sendMessage(Component.text("The Arcanist awakens your mana.", NamedTextColor.LIGHT_PURPLE)); menus.openSkills(player); } }
-            case "spellweaver" -> {
-                if (!profile.magicAwakened()) {
-                    player.sendMessage(Component.text("Have the Arcanist awaken your mana first.", NamedTextColor.GRAY));
-                } else if (profile.discoveries().add("chapter1:spellweaver_first_scroll")) {
-                    var deliveries=((com.skyborn.forager.paper.ForagerPaperPlugin)plugin).deliveries();
-                    deliveries.enqueue("spellweaver-"+player.getUniqueId(),player.getUniqueId(),items.create("scroll_ember_spark"));
-                    profiles.save(profile);deliveries.claim(player);
-                    player.sendMessage(Component.text("Here is Ember Spark. Mine a Flame Shard, craft a wand with a stick, then study this scroll at the Arcane Workbench.", NamedTextColor.LIGHT_PURPLE));
-                } else player.sendMessage(Component.text("Study new scrolls at the Arcane Workbench, then load them into a matching focus.", NamedTextColor.LIGHT_PURPLE));
-            }
-            case "stable_keeper" -> player.sendMessage(Component.text("Place a wagon, then use a Horse Harness on a nearby horse. Right-click the wagon to choose Drive, Rear Seat, or Cargo.", NamedTextColor.GOLD));
-            case "mine_foreman" -> {
-                if (!campaign.has("mine_opened")) {
-                    player.sendMessage(Component.text("We need three explorers to inspect the marked breach before I can release a relic sample.", NamedTextColor.GOLD));
-                } else if (profile.discoveries().add("chapter1:foreman_relic_sample")) {
-                    var deliveries=((com.skyborn.forager.paper.ForagerPaperPlugin)plugin).deliveries();
-                    deliveries.enqueue("foreman-"+player.getUniqueId(),player.getUniqueId(),items.create("relic_shard",12));
-                    profiles.save(profile);deliveries.claim(player);
-                    player.sendMessage(Component.text("Take this relic sample back to the marked mine. The other explorers must do the same.", NamedTextColor.GOLD));
-                } else player.sendMessage(Component.text("Bring your relic sample to the marked breach in the mine.", NamedTextColor.GOLD));
-            }
-            default -> { }
-        }
+        ((com.skyborn.forager.paper.ForagerPaperPlugin)plugin).openProgression().openRole(player,type);
     }
 
-    public void openOrin(Player player) {
-        if (!require(player,"ancient_breach","Bring the Foreman’s relic shards back to the marked mine with three explorers first.")) return;
-        var inventory=com.skyborn.forager.paper.ui.ForagerMenu.create("Orin the Antiquarian",27);
-        var profile=profiles.get(player.getUniqueId());
-        for (Offer offer : offers.values()) {
-            if (!campaign.has(offer.stage()) || !offer.discovery().isEmpty() && !profile.discoveries().contains(offer.discovery())) continue;
-            ItemStack item=items.create(offer.result(),offer.resultCount()); var meta=item.getItemMeta();
-            meta.lore(java.util.List.of(Component.text("Cost: " + offer.costCount()+" "+offer.cost().replace('_',' '),NamedTextColor.GOLD),
-                    Component.text(offer.unique() ? "Once per explorer" : "Click to trade",NamedTextColor.GRAY)));
-            item.setItemMeta(meta); inventory.setItem(offer.slot(),item);
-            com.skyborn.forager.paper.ui.ForagerMenu.bind(inventory,offer.slot(),offer.id());
-        }
-        inventory.setItem(26, menus.icon(Material.ARROW, "Back to Chapter", List.of()));
-        ForagerMenu.bind(inventory, 26, "back");
-        player.openInventory(inventory);
-    }
+    public void openOrin(Player player) { ((com.skyborn.forager.paper.ForagerPaperPlugin)plugin).openProgression().openRole(player,"orin"); }
     public void trade(Player player,int slot) {
         Offer offer=offers.get(slot); if (offer==null || !campaign.has(offer.stage())) return;
         var profile=profiles.get(player.getUniqueId());
@@ -147,8 +105,8 @@ public final class NpcService implements Listener {
         return switch (type) {
             case "orin" -> "Orin the Antiquarian";
             case "mine_foreman" -> "Mine Foreman";
-            case "blacksmith" -> "Town Blacksmith";
-            case "arcanist" -> "Frontier Arcanist";
+            case "blacksmith" -> "Combat Quartermaster";
+            case "arcanist" -> "Arcane Scholar";
             case "spellweaver" -> "Spellweaver";
             case "stable_keeper" -> "Stable Keeper";
             default -> type;

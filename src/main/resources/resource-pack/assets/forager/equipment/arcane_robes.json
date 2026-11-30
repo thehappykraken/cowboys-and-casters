@@ -2,10 +2,7 @@
   "layers": {
     "humanoid": [
       {
-        "texture": "forager:arcane_robes",
-        "dyeable": {
-          "color_when_undyed": 7037877
-        }
+        "texture": "forager:arcane_robes"
       },
       {
         "texture": "forager:arcane_robes_overlay"
@@ -13,13 +10,18 @@
     ],
     "humanoid_baby": [
       {
-        "texture": "forager:arcane_robes",
-        "dyeable": {
-          "color_when_undyed": 7037877
-        }
+        "texture": "forager:arcane_robes"
       },
       {
         "texture": "forager:arcane_robes_overlay"
+      }
+    ],
+    "humanoid_leggings": [
+      {
+        "texture": "forager:arcane_robes_leggings"
+      },
+      {
+        "texture": "forager:arcane_robes_leggings_overlay"
       }
     ]
   }

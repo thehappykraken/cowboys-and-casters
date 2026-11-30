@@ -57,8 +57,7 @@ public final class ProfileRepository {
         yaml.set("discoveries", new ArrayList<>(profile.discoveries()));
         yaml.set("claimed-rewards", new ArrayList<>(profile.rewards()));
         yaml.set("sigils-placed", new ArrayList<>(profile.sigilsPlaced()));
-        try { yaml.save(new File(folder, profile.playerId() + ".yml")); }
-        catch (IOException exception) { plugin.getLogger().severe("Could not save " + profile.playerId() + ": " + exception.getMessage()); }
+        YamlFiles.save(yaml,new File(folder,profile.playerId()+".yml"));
     }
 
     public void unload(UUID id) { var value = cache.remove(id); if (value != null) save(value); }

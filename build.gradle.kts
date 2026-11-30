@@ -3,7 +3,7 @@ plugins {
 }
 
 group = "com.skyborn"
-// CI passes -PbuildId (commit hash or release tag) so every artifact name is unique; local builds use `version`.
+// Preserve the owner's commit/tag artifact IDs; a local build uses the release version.
 val buildId = providers.gradleProperty("buildId")
 version = buildId.orElse(providers.gradleProperty("version")).get()
 
@@ -40,9 +40,8 @@ tasks.withType<JavaCompile>().configureEach {
     options.release.set(25)
 }
 
-// Keeps the `version=` line of gradle.properties equal to the version of the artifacts being built. It only
-// runs when -PbuildId is given and only rewrites the file when the line differs, so it is a no-op otherwise.
-// A local -PbuildId build therefore leaves gradle.properties modified; set the line back before committing.
+// The distribution validator reads the effective artifact version from this file.
+// CI uses an ephemeral checkout; local -PbuildId builds leave this file modified.
 val syncVersionProperty = tasks.register("syncVersionProperty") {
     val propertiesFile = layout.projectDirectory.file("gradle.properties").asFile
     onlyIf { buildId.isPresent }
@@ -106,3 +105,18 @@ tasks.register<Exec>("validateDeepvault") {
     commandLine(if (windows) listOf("py", "-3", "tools/validate_release.py") else listOf("python3", "tools/validate_release.py"))
 }
 tasks.named("check") { dependsOn("validateDeepvault") }
+
+tasks.register<Zip>("bedrockClothingPack") {
+    group = "distribution"
+    archiveFileName.set("forager-bedrock-clothing-${project.version}.mcpack")
+    destinationDirectory.set(layout.buildDirectory.dir("distributions"))
+    from("bedrock-clothing")
+}
+tasks.named("assemble") { dependsOn("bedrockClothingPack") }
+
+tasks.register<Exec>("validateOpenProgression") {
+    group = "verification"
+    val windows = System.getProperty("os.name").lowercase().contains("windows")
+    commandLine(if (windows) listOf("py", "-3", "tools/validate_open_progression.py") else listOf("python3", "tools/validate_open_progression.py"))
+}
+tasks.named("check") { dependsOn("validateOpenProgression") }

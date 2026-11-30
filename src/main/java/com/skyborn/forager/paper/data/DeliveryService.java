@@ -20,12 +20,14 @@ public final class DeliveryService {
     private final java.util.Set<String> held = new java.util.HashSet<>();
     public void hold(String id) { held.add(id); }
     public void release(String id) { held.remove(id); }
+    private final java.util.Set<String> completed = new java.util.LinkedHashSet<>();
     private final File file;
     private final NamespacedKey receipt;
     public DeliveryService(Plugin plugin) {
         file = new File(plugin.getDataFolder(), "deliveries.yml");
         receipt = new NamespacedKey(plugin, "delivery_receipt");
         var yaml = YamlConfiguration.loadConfiguration(file);
+        completed.addAll(yaml.getStringList("completed"));
         var section = yaml.getConfigurationSection("pending");
         if (section != null) for (String id : section.getKeys(false)) {
             ItemStack item = section.getItemStack(id + ".item");
@@ -33,7 +35,7 @@ public final class DeliveryService {
         }
     }
     public void enqueue(String id, UUID owner, ItemStack item) {
-        if (pending.containsKey(id)) return;
+        if (pending.containsKey(id) || completed.contains(id)) return;
         pending.put(id, new Delivery(owner, item.clone())); save();
     }
     public boolean has(String id) { return pending.containsKey(id); }
@@ -54,7 +56,7 @@ public final class DeliveryService {
                 if (!leftovers.isEmpty()) throw new IllegalStateException("Delivery exceeded item stack capacity: " + id);
                 player.saveData();
             }
-            pending.remove(id); save();
+            pending.remove(id); completed.add(id); save();
             for (ItemStack item : player.getInventory().getStorageContents()) if (item != null && item.hasItemMeta()) {
                 var meta = item.getItemMeta();
                 if (id.equals(meta.getPersistentDataContainer().get(receipt, PersistentDataType.STRING))) {
@@ -66,6 +68,7 @@ public final class DeliveryService {
     }
     private void save() {
         var yaml = new YamlConfiguration();
+        yaml.set("completed", new java.util.ArrayList<>(completed));
         pending.forEach((id, delivery) -> { yaml.set("pending." + id + ".owner", delivery.owner().toString()); yaml.set("pending." + id + ".item", delivery.item()); });
         try {
             File temp = new File(file.getParentFile(), file.getName() + ".tmp"); yaml.save(temp);

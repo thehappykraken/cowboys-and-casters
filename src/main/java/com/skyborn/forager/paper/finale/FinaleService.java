@@ -2,6 +2,7 @@ package com.skyborn.forager.paper.finale;
 
 import com.skyborn.forager.paper.ForagerPaperPlugin;
 import com.skyborn.forager.paper.Keys;
+import com.skyborn.forager.paper.testing.SoloTestMode;
 import com.skyborn.forager.paper.campaign.CampaignService;
 import com.skyborn.forager.paper.data.DeliveryService;
 import com.skyborn.forager.paper.data.PlayerProfile;
@@ -70,15 +71,41 @@ implements Listener {
     private final File file;
     private final Set<String> beaconLocations = new LinkedHashSet<String>();
     private final Map<String, UUID> deposits = new LinkedHashMap<String, UUID>();
+    private final Map<UUID,Double> combatCredit=new LinkedHashMap<>();
+    private final Map<UUID,Double> supportCredit=new LinkedHashMap<>();
+    private final Map<UUID,Long> combatTouched=new LinkedHashMap<>();
     private final Set<UUID> participants = new LinkedHashSet<UUID>();
     private final Set<UUID> rewardEligible = new LinkedHashSet<UUID>();
     private final Set<UUID> conduitIds = new LinkedHashSet<UUID>();
     private Location arena;
     private UUID sentinelId;
     private boolean victory;
+    private final Set<String> depositTransactions=new LinkedHashSet<>();
+    private String roundId=UUID.randomUUID().toString();
     private BossBar bar;
     private int abilityClock;
     private boolean startFailed;
+    private boolean testing;
+    private Location productionArena;
+    private int countdown=-1;
+    public boolean testing(){return testing;}
+    public String readiness(){
+        var missing=new java.util.ArrayList<>(((ForagerPaperPlugin)plugin).openProgression().blockers());
+        if(arena==null)missing.add("Arena not set");
+        if(deposits.size()!=6)missing.add("Beacons "+deposits.size()+"/6");
+        if(arena!=null && arena.getWorld()!=null){double r=plugin.getConfig().getDouble("finale.arena-radius",42);long nearby=arena.getWorld().getNearbyEntitiesByType(Player.class,arena,r,p->eligible(p)&&p.getLocation().distanceSquared(arena)<=r*r).size();int needed=plugin.getConfig().getInt("campaign.minimum-finale-players",6);if(needed<2)missing.add("Production requires at least two players; use the isolated admin test for solo testing");if(nearby<needed)missing.add("Living explorers "+nearby+"/"+needed);}
+        if(active())missing.add("Encounter already active");
+        if(startFailed)missing.add("Previous spawn failed; admin reset required");
+        return missing.isEmpty()?"READY":String.join("; ",missing);
+    }
+    public boolean requestStart(){if(testing || countdown>=0 || !readiness().equals("READY"))return false;countdown=10;announce("The Breach opens in ten seconds. Keep your party in the arena.");return true;}
+    public boolean startTest(Player player){
+        if(active() || countdown>=0 || testing)return false;
+        productionArena=arena;testing=true;arena=player.getLocation().clone().add(player.getLocation().getDirection().setY(0).normalize().multiply(8));
+        boolean started=start();if(!started){arena=productionArena;testing=false;}return started;
+    }
+    public void stopTest(){if(!testing)return;reset();arena=productionArena;productionArena=null;testing=false;save();}
+
     private final List<Chunk> arenaTickets = new ArrayList<Chunk>();
     public static final double DEFAULT_SENTINEL_HEALTH = 1024.0;
     public static final double DEFAULT_CONDUIT_HEALTH = 100.0;
@@ -92,6 +119,10 @@ implements Listener {
         this.campaign = campaignService;
         this.file = new File(plugin.getDataFolder(), "finale.yml");
         this.load();
+        ((ForagerPaperPlugin)plugin).transactions().register("beacon",(tx,payload)->{
+            String[] parts=payload.split(";",2);String location=parts[1];UUID owner=UUID.fromString(parts[0]);
+            if(!depositTransactions.contains(tx)){beaconLocations.add(location);deposits.put(location,owner);depositTransactions.add(tx);save();}
+        });
         if (this.arena != null && this.arena.getWorld() != null) {
             this.arena.getChunk().load();
         }
@@ -165,11 +196,8 @@ implements Listener {
             player.sendMessage((Component)Component.text((String)"Place this Beacon inside the configured finale arena.", (TextColor)NamedTextColor.RED));
             return true;
         }
-        if (this.deposits.size() >= 6) {
-            this.start();
-            return true;
-        }
-        if (this.victory || this.active()) {
+        if (this.deposits.size() >= 6) { player.sendMessage("Six Beacons are prepared. Activate the Breach Plinth when ready.");return true; }
+        if (this.testing || this.active()) {
             player.sendMessage((Component)Component.text((String)"The Beacons are already spent.", (TextColor)NamedTextColor.GRAY));
             return true;
         }
@@ -185,21 +213,13 @@ implements Listener {
             player.sendMessage((Component)Component.text((String)"This Beacon is already filled.", (TextColor)NamedTextColor.RED));
             return true;
         }
-        if (this.deposits.containsValue(player.getUniqueId())) {
-            player.sendMessage((Component)Component.text((String)"You have already filled a Beacon. Another explorer must answer.", (TextColor)NamedTextColor.RED));
-            return true;
-        }
-        this.beaconLocations.add(string);
-        this.deposits.put(string, player.getUniqueId());
-        itemStack.setAmount(itemStack.getAmount() - 1);
+        if(!((ForagerPaperPlugin)plugin).transactions().execute(player,Map.of("deepvault_sigil",1),List.of(),"beacon",player.getUniqueId()+";"+string))return true;
         player.getWorld().playSound(location, Sound.BLOCK_BEACON_ACTIVATE, 1.0f, 1.25f);
         player.getWorld().spawnParticle(Particle.REVERSE_PORTAL, location.clone().add(0.5, 1.2, 0.5), 90, 0.4, 0.8, 0.4, 0.02);
-        this.announce("A Sigil Beacon awakens: " + this.deposits.size() + "/6. Each remaining Sigil must be offered by a different explorer.");
+        this.announce("A Sigil Beacon awakens: " + this.deposits.size() + "/6. " + "Any explorer may prepare remaining Beacons. Activate the Plinth when ready.");
         this.save();
         ((ForagerPaperPlugin)this.plugin).placedVisuals().ensure(location, "sigil_beacon");
-        if (this.deposits.size() == 6) {
-            this.start();
-        }
+
         return true;
     }
 
@@ -222,28 +242,16 @@ implements Listener {
     }
 
     public boolean start() {
-        if (this.startFailed || this.active() || this.victory || !this.campaign.has("sealed_depths") || this.deposits.size() != 6 || this.arena == null || this.arena.getWorld() == null) {
-            return false;
-        }
-        List<Location> list = this.deposits.keySet().stream().map(this::parse).toList();
-        if (this.deposits.values().stream().distinct().count() != 6L || list.stream().anyMatch(location -> !this.validBeacon((Location)location))) {
-            return false;
-        }
-        double d = this.plugin.getConfig().getDouble("finale.arena-radius", 42.0);
-        if (!Double.isFinite(d) || d <= 0.0) {
-            return false;
-        }
-        int n = this.plugin.getConfig().getInt("campaign.minimum-finale-players", 6);
-        int n2 = this.arena.getWorld().getNearbyEntitiesByType(Player.class, this.arena, d, player -> this.eligible((Player)player) && player.getLocation().distanceSquared(this.arena) <= d * d).size();
-        if (n2 < n) {
-            this.announce("The six Sigils answer, but the Breach waits for " + n + " living explorers in the chamber.");
-            return false;
-        }
+        if (this.startFailed || this.active() || this.arena==null || this.arena.getWorld()==null) return false;
+        if (!testing && !readiness().equals("READY")) return false;
+        List<Location> list;
+        if(testing){list=new ArrayList<>();for(int i=0;i<6;i++){double angle=i*Math.PI/3;list.add(arena.clone().add(Math.cos(angle)*8,0,Math.sin(angle)*8));}}
+        else{list=this.deposits.keySet().stream().map(this::parse).toList();if(list.stream().anyMatch(location->!validBeacon(location)))return false;}
         double d2 = FinaleService.serverHealthCap();
         double d3 = this.healthSetting("finale.sentinel-health", 1024.0, d2);
         double d4 = this.healthSetting("finale.conduit-health", 100.0, d2);
         ArrayList<Entity> arrayList = new ArrayList<Entity>();
-        this.participants.clear();
+        this.participants.clear();combatCredit.clear();supportCredit.clear();combatTouched.clear();
         this.conduitIds.clear();
         this.abilityClock = 0;
         try {
@@ -273,7 +281,7 @@ implements Listener {
             this.sentinelId = ravager2.getUniqueId();
             this.spawnVisual((LivingEntity)ravager2, "sentinel_entity", new Vector3f(1.0f, 1.0f, 1.0f), arrayList);
             this.bar = Bukkit.createBossBar((String)"Breach Sentinel | Conduits 6/6", (BarColor)BarColor.PURPLE, (BarStyle)BarStyle.SEGMENTED_6, (BarFlag[])new BarFlag[0]);
-            this.campaign.advance("finale");
+            if(!testing)this.campaign.advance("finale");
             this.save();
         }
         catch (RuntimeException runtimeException) {
@@ -345,9 +353,7 @@ implements Listener {
     public void tick() {
         int n;
         if (!this.active()) {
-            if (!this.victory && !this.startFailed && this.deposits.size() == 6 && ++this.abilityClock % 5 == 0) {
-                this.start();
-            }
+            if(countdown>=0){if(!readiness().equals("READY")){countdown=-1;announce("Breach countdown cancelled: "+readiness());}else if(--countdown==0){countdown=-1;start();if(active())return;}else{for(Player p:arena.getWorld().getNearbyEntitiesByType(Player.class,arena,plugin.getConfig().getDouble("finale.arena-radius",42)))p.sendActionBar(Component.text("Breach activation: "+countdown+" seconds"));}}
             if (this.bar != null) {
                 this.bar.removeAll();
                 this.bar = null;
@@ -359,7 +365,7 @@ implements Listener {
         if (this.bar == null) {
             this.bar = Bukkit.createBossBar((String)"Breach Sentinel", (BarColor)BarColor.PURPLE, (BarStyle)BarStyle.SEGMENTED_6, (BarFlag[])new BarFlag[0]);
         }
-        this.bar.setTitle((String)(n2 > 0 ? "Breach Sentinel | Conduits " + n2 + "/6" : "Breach Sentinel | Core exposed"));
+        this.bar.setTitle((String)((testing?"TEST | ":"") + (n2 > 0 ? "Breach Sentinel | Conduits " + n2 + "/6" : "Breach Sentinel | Core exposed")));
         this.bar.setProgress(Math.max(0.0, Math.min(1.0, livingEntity.getHealth() / livingEntity.getMaxHealth())));
         double d = this.plugin.getConfig().getDouble("finale.arena-radius", 42.0);
         for (Player player : Bukkit.getOnlinePlayers()) {
@@ -367,7 +373,7 @@ implements Listener {
             boolean bl2 = bl = this.eligible(player) && player.getWorld().equals(this.arena.getWorld()) && player.getLocation().distanceSquared(this.arena) <= d * d;
             if (bl) {
                 this.bar.addPlayer(player);
-                this.participants.add(player.getUniqueId());
+                // Presence shows the bar; damage/support events establish reward participation.
                 continue;
             }
             this.bar.removePlayer(player);
@@ -421,16 +427,34 @@ implements Listener {
             return;
         }
         Entity entity = entityDamageByEntityEvent.getDamager();
+        if(entity instanceof org.bukkit.entity.Projectile projectile && projectile.getShooter() instanceof Player shooter)entity=shooter;
         Player player3 = player2 = entity instanceof Player ? (player = (Player)entity) : null;
-        if (player2 != null && this.eligible(player2)) {
-            this.participants.add(player2.getUniqueId());
-        }
+
         if (string.equals("sentinel") && this.conduitsRemaining() > 0) {
             entityDamageByEntityEvent.setCancelled(true);
             if (player2 != null) {
                 player2.sendActionBar((Component)Component.text((String)"The conduits shield the Sentinel.", (TextColor)NamedTextColor.LIGHT_PURPLE));
             }
         }
+    }
+
+    @EventHandler(priority=org.bukkit.event.EventPriority.MONITOR,ignoreCancelled=true)
+    public void recordCombat(EntityDamageByEntityEvent event){
+        if(!active()||event.getFinalDamage()<=0)return;
+        String actor=event.getEntity().getPersistentDataContainer().get(keys.finaleActor,PersistentDataType.STRING);
+        Entity source=event.getDamager();if(source instanceof org.bukkit.entity.Projectile projectile && projectile.getShooter() instanceof Entity shooter)source=shooter;
+        if(("sentinel".equals(actor)||"conduit".equals(actor))&&source instanceof Player p && eligible(p)){
+            double health=event.getEntity() instanceof LivingEntity living?living.getHealth():event.getFinalDamage();
+            combatCredit.merge(p.getUniqueId(),Math.min(health,event.getFinalDamage()),Double::sum);combatTouched.put(p.getUniqueId(),System.currentTimeMillis());
+            if(combatCredit.get(p.getUniqueId())>=plugin.getConfig().getDouble("finale.minimum-participation-damage",10))participants.add(p.getUniqueId());
+        }
+        if(event.getEntity() instanceof Player p && source.getPersistentDataContainer().has(keys.finaleActor,PersistentDataType.STRING))combatTouched.put(p.getUniqueId(),System.currentTimeMillis());
+    }
+    public void support(Player caster,Player healed,double restored){
+        if(!active()||restored<=0||!eligible(caster)||!eligible(healed)||!caster.getWorld().equals(arena.getWorld())||caster.getLocation().distanceSquared(arena)>Math.pow(plugin.getConfig().getDouble("finale.arena-radius",42),2))return;
+        if(System.currentTimeMillis()-combatTouched.getOrDefault(healed.getUniqueId(),0L)>30000)return;
+        supportCredit.merge(caster.getUniqueId(),restored,Double::sum);
+        if(supportCredit.get(caster.getUniqueId())>=plugin.getConfig().getDouble("finale.minimum-participation-healing",5))participants.add(caster.getUniqueId());
     }
 
     @EventHandler
@@ -461,14 +485,19 @@ implements Listener {
     }
 
     private void complete() {
+        if(testing){announce("TEST encounter completed. No production progress or rewards changed.");stopTest();return;}
         this.releaseTickets();
+        boolean repeat=this.victory;
         this.victory = true;
         if (this.bar != null) {
             this.bar.removeAll();
             this.bar = null;
         }
         LinkedHashSet<UUID> linkedHashSet = new LinkedHashSet<UUID>(this.participants);
-        linkedHashSet.addAll(this.deposits.values());
+        // Depositing alone is not combat participation.
+        this.deposits.clear();this.beaconLocations.clear();roundId=UUID.randomUUID().toString();
+        for(UUID id:linkedHashSet){var player=Bukkit.getPlayer(id);if(player!=null)((ForagerPaperPlugin)plugin).openProgression().earn(player,"finale/breach_broken");}
+        if(repeat){String day=java.time.LocalDate.now(java.time.ZoneOffset.UTC).toString();for(UUID id:linkedHashSet){var profile=profiles.get(id);String receipt="finale-repeat:"+day;if(profile.rewards().contains("chapter1:awaken_the_forge") && profile.rewards().add(receipt)){((ForagerPaperPlugin)plugin).deliveries().enqueue("finale-repeat-"+id+"-"+day,id,items.create("sentinel_shard"));profiles.save(profile);}}}
         this.rewardEligible.addAll(linkedHashSet);
         this.save();
         this.queueRewards();
@@ -559,21 +588,21 @@ implements Listener {
     }
 
     public void clearDeposits() {
-        if (this.victory) {
-            throw new IllegalArgumentException("Completed Chapter I deposits cannot be cleared.");
-        }
+        if(testing)throw new IllegalArgumentException("Stop the test encounter first");
         this.reset();
         DeliveryService deliveryService = ((ForagerPaperPlugin)this.plugin).deliveries();
         for (Map.Entry<String, UUID> entry : this.deposits.entrySet()) {
-            deliveryService.enqueue("sigil-refund-" + String.valueOf(UUID.randomUUID()), entry.getValue(), this.items.create("deepvault_sigil"));
+            deliveryService.enqueue("sigil-refund-" + roundId + "-" + entry.getKey().replace(':','_'), entry.getValue(), this.items.create("deepvault_sigil"));
         }
         this.deposits.clear();
         this.beaconLocations.clear();
+        roundId=UUID.randomUUID().toString();
         this.save();
         ((ForagerPaperPlugin)this.plugin).placedVisuals().restoreLoaded();
     }
 
     public void reset() {
+        countdown=-1;
         this.releaseTickets();
         this.recoverStaleActors();
         this.participants.clear();
@@ -587,7 +616,7 @@ implements Listener {
     }
 
     public String status() {
-        return "Arena " + (this.arena == null ? "not set" : this.key(this.arena)) + " | Sigils " + this.deposits.size() + "/6 | Conduits " + this.conduitsRemaining() + "/6 | " + (this.victory ? "victory" : (this.active() ? "active" : (this.startFailed ? "start failed; inspect the log and reset" : "dormant")));
+        return (testing?"TEST | ":"") + "Arena " + (this.arena == null ? "not set" : this.key(this.arena)) + " | Sigils " + this.deposits.size() + "/6 | Conduits " + this.conduitsRemaining() + "/6 | " + (this.victory ? "victory" : (this.active() ? "active" : (this.startFailed ? "start failed; inspect the log and reset" : "dormant")));
     }
 
     private void announce(String string) {
@@ -613,6 +642,8 @@ implements Listener {
         YamlConfiguration yamlConfiguration = YamlConfiguration.loadConfiguration((File)this.file);
         this.arena = yamlConfiguration.getLocation("arena");
         this.victory = yamlConfiguration.getBoolean("victory");
+        this.roundId=yamlConfiguration.getString("round-id",roundId);
+        this.depositTransactions.addAll(yamlConfiguration.getStringList("deposit-transactions"));
         this.beaconLocations.addAll(yamlConfiguration.getStringList("beacons"));
         for (Object object : yamlConfiguration.getStringList("reward-eligible")) {
             try {
@@ -632,18 +663,16 @@ implements Listener {
     }
 
     public void save() {
+        if(testing)return;
         YamlConfiguration yamlConfiguration = new YamlConfiguration();
-        yamlConfiguration.set("schema", 2);
-        yamlConfiguration.set("arena", this.arena);
+        yamlConfiguration.set("schema", 3);
+        yamlConfiguration.set("round-id",roundId);
+        yamlConfiguration.set("deposit-transactions",new ArrayList<>(depositTransactions));
+        yamlConfiguration.set("arena", testing?productionArena:this.arena);
         yamlConfiguration.set("victory", this.victory);
         yamlConfiguration.set("beacons", new ArrayList<String>(this.beaconLocations));
         yamlConfiguration.set("reward-eligible", this.rewardEligible.stream().map(UUID::toString).toList());
         this.deposits.forEach((string, uUID) -> yamlConfiguration.set("deposits." + string.replace(':', '|'), uUID.toString()));
-        try {
-            yamlConfiguration.save(this.file);
-        }
-        catch (IOException iOException) {
-            this.plugin.getLogger().severe("Could not save finale: " + iOException.getMessage());
-        }
+        com.skyborn.forager.paper.data.YamlFiles.save(yamlConfiguration,file);
     }
 }
