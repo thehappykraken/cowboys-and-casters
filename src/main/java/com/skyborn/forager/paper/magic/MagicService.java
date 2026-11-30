@@ -67,7 +67,7 @@ public final class MagicService implements Listener {
     public boolean cast(Player caster, ItemStack focusStack) {
         if (!isFocus(focusStack)) return false;
         var profile = profiles.get(caster.getUniqueId());
-        if (!profile.magicAwakened()) { caster.sendMessage(Component.text("The focus is silent. Your magic has not awakened.", NamedTextColor.GRAY)); return false; }
+        if (!((com.skyborn.forager.paper.ForagerPaperPlugin)plugin).campaign().has("magic_awakened")) { caster.sendMessage(Component.text("The focus is silent. Your magic has not awakened.", NamedTextColor.GRAY)); return false; }
         if (!canUse(caster,focusStack)) { caster.sendMessage(Component.text("Unlock the matching Wand Initiate or Staff Initiate skill first.",NamedTextColor.RED)); return false; }
         var data = focus(focusStack);
         var spell = SpellCatalog.get(data.selectedSpell());
@@ -108,7 +108,7 @@ public final class MagicService implements Listener {
         else { for (String node : java.util.List.of("third_inscription","fourth_inscription")) if (has(player,node)) slots++; }
         return slots + equipmentRank(stack,"capacity");
     }
-    public boolean canUse(Player player,ItemStack stack) { return has(player,items.id(stack).orElse("").contains("staff") ? "staff_initiate" : "wand_initiate"); }
+    public boolean canUse(Player player,ItemStack stack) { return items.id(stack).map(id -> id.endsWith("_wand") || id.endsWith("_staff") || id.equals("staff_of_the_pact_keeper")).orElse(false); }
     private void perform(Player caster, String id, int tier) {
         LivingEntity target = target(caster, has(caster,"fine_focus") ? 44 : 36);
         switch (id) {
@@ -133,6 +133,8 @@ public final class MagicService implements Listener {
             case "lightwell", "healing_circle", "sanctuary" -> field(caster,7+tier,3+tier,Particle.HEART,false,null,true);
             case "shockwave" -> hostiles(caster, 7).forEach(entity -> push(caster, entity, 1.4, 6));
             case "force_spear", "judgment" -> beam(caster, id.equals("judgment") ? 16 : 10, 8 + tier * 2, id.equals("judgment") ? Particle.END_ROD : Particle.ENCHANT);
+            case "force_lance" -> beam(caster,12,10,Particle.ENCHANT);
+            case "umbral_snare" -> area(caster,6,6,Particle.SQUID_INK,false,PotionEffectType.SLOWNESS);
             case "ice_wall" -> wall(caster,false);
             case "wind_wall" -> wall(caster,true);
             case "tempest" -> field(caster,8,4,Particle.GUST,false,PotionEffectType.SLOWNESS,false);
@@ -225,8 +227,11 @@ public final class MagicService implements Listener {
                 if (!caster.isOnline() || age>=duration || !center.getChunk().isLoaded()) { cancel(); return; }
                 age+=20; particle(center.clone().add(0,1,0),visual,40);
                 for (LivingEntity entity : center.getWorld().getNearbyEntitiesByType(LivingEntity.class,center,r)) {
-                    if (healing && entity instanceof Player ally && !ally.isDead() && ally.getGameMode()!=org.bukkit.GameMode.SPECTATOR)
+                    if (healing && entity instanceof Player ally && !ally.isDead() && ally.getGameMode()!=org.bukkit.GameMode.SPECTATOR) {
+                        double before=ally.getHealth();
                         ally.setHealth(Math.min(ally.getMaxHealth(),ally.getHealth()+amount*power));
+                        ((com.skyborn.forager.paper.ForagerPaperPlugin)plugin).finale().support(caster,ally,ally.getHealth()-before);
+                    }
                     else if (!healing && hostile(caster,entity) && caster.hasLineOfSight(entity)) {
                         deal(entity,amount*power,caster); if (ignite) entity.setFireTicks(40);
                         if (effect!=null) entity.addPotionEffect(new PotionEffect(effect,40,1));

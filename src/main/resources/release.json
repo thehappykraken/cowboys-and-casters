@@ -1,0 +1,7 @@
+{
+  "release": "0.16.0-alpha.7",
+  "state_schema": 2,
+  "clothing_revision": 7,
+  "java_target": "26.3",
+  "bedrock_clothing": "experimental"
+}

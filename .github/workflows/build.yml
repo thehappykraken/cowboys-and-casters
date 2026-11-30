@@ -79,15 +79,17 @@ jobs:
           if-no-files-found: error
           compression-level: 0
           path: |
-            build/libs/forager-paper-*.jar
+            build/libs/forager-paper-${{ steps.build-id.outputs.id }}.jar
             build/distributions/forager-resource-pack-*.zip
+            build/distributions/forager-bedrock-clothing-*.mcpack
+            geyser/forager-clothing-v2.json
       # Standalone plugin jar: archive=false uploads the file as-is (no zip wrapper), and the
       # artifact is named after the file, e.g. forager-paper-<build id>.jar.
       - uses: actions/upload-artifact@v7
         with:
           archive: false
           if-no-files-found: error
-          path: build/libs/forager-paper-*.jar
+          path: build/libs/forager-paper-${{ steps.build-id.outputs.id }}.jar
       # Standalone resource pack ZIP, uploaded as-is so it can be re-hosted without unpacking a bundle.
       - uses: actions/upload-artifact@v7
         with:

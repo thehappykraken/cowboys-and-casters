@@ -17,6 +17,11 @@ public final class RecipeService {
 
     public void register() {
         shaped("arcane_hood", new String[]{"FFF", "F F"}, 'F', "arcane_fabric");
+        shaped("arcane_leggings", new String[]{"FFF", "F F", "F F"}, 'F', "arcane_fabric");
+        var fabric=new ShapelessRecipe(new NamespacedKey(plugin,"arcane_fabric"),items.create("arcane_fabric",2)); fabric.addIngredient(4,Material.STRING);fabric.addIngredient(Material.AMETHYST_SHARD);Bukkit.addRecipe(fabric);
+        shaped("excavation_ledger",new String[]{" B ","CTC"},'B',Material.BOOK,'C',Material.COPPER_INGOT,'T',Material.CRAFTING_TABLE);
+        shaped("sigil_beacon",new String[]{" A ","CGC","OOO"},'A',Material.AMETHYST_SHARD,'C',Material.COPPER_INGOT,'G',Material.GLASS,'O',Material.OBSIDIAN);
+        shaped("breach_plinth",new String[]{"ACA","OOO","SSS"},'A',Material.AMETHYST_SHARD,'C',Material.COPPER_INGOT,'O',Material.OBSIDIAN,'S',Material.SMOOTH_STONE);
         shaped("arcane_robe", new String[]{"F F", "FFF", "FFF"}, 'F', "arcane_fabric");
         shaped("freight_wagon", new String[]{"I I", "PCP", "WWW"}, 'I', Material.IRON_INGOT, 'P', Material.SPRUCE_PLANKS, 'C', Material.CHEST, 'W', Material.OAK_LOG);
         shaped("horse_harness", new String[]{"LIL", "LSL", " L "}, 'L', Material.LEATHER, 'I', Material.IRON_INGOT, 'S', Material.STRING);
@@ -28,10 +33,6 @@ public final class RecipeService {
             shaped(affinity + "_wand", new String[]{" S", "T "}, 'S', affinity + "_shard", 'T', Material.STICK);
             shaped(affinity + "_staff", new String[]{"  O", " T ", "T  "}, 'O', affinity + "_orb", 'T', Material.STICK);
         }
-        shaped("sentinel_blade", new String[]{" S ", " D ", " T "}, 'S', "sentinel_shard", 'D', Material.DIAMOND, 'T', Material.STICK);
-        shaped("aurelian_sunrise", new String[]{"DGD", "GSG", " T "}, 'S', "sentinel_shard", 'D', Material.DIAMOND, 'G', Material.GOLD_INGOT, 'T', Material.STICK);
-        shaped("staff_of_the_pact_keeper", new String[]{" AS", " TA", "T  "}, 'S', "sentinel_shard", 'A', Material.AMETHYST_SHARD, 'T', Material.STICK);
-        shaped("obsidian_messenger", new String[]{"OSO", "OOO", " T "}, 'S', "sentinel_shard", 'O', Material.OBSIDIAN, 'T', Material.STICK);
         shaped("solar_fragment",new String[]{" R ","GFG"," G "},'R',"centurion_seal",'F',"flame_shard",'G',Material.GOLD_INGOT);
         shaped("antiquarians_bell",new String[]{"RBR"},'R',"relic_shard",'B',Material.BELL);
         registerTrim("runebound");

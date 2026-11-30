@@ -27,7 +27,7 @@ public final class DeploymentDiagnostics {
         String string = foragerPaperPlugin.getConfig().getString("resource-pack.url", "").trim();
         String string2 = foragerPaperPlugin.getConfig().getString("resource-pack.sha1", "").trim();
         boolean bl2 = string.startsWith("https://") && string2.matches("[0-9a-f]{40}");
-        commandSender.sendMessage((bl2 ? "OK" : "MISSING") + " resource pack URL and SHA-1" + (bl2 ? " | client response still needs verification" : " | visuals cannot be delivered"));
+        commandSender.sendMessage((bl2 ? "OK" : "MISSING") + " resource pack URL and SHA-1" + (bl2 ? " | client response still needs verification" : " | automatic delivery unavailable; a local pack may still be active"));
         if (commandSender instanceof Player) {
             Player stringArray = (Player)commandSender;
             commandSender.sendMessage("Your last resource pack status: " + String.valueOf(stringArray.getResourcePackStatus()));

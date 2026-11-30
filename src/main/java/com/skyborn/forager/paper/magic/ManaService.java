@@ -24,7 +24,7 @@ public final class ManaService {
         double regeneration = plugin.getConfig().getDouble("magic.regeneration-per-second", 2) / 20.0;
         for (Player player : Bukkit.getOnlinePlayers()) {
             var profile = profiles.get(player.getUniqueId());
-            if (!profile.magicAwakened()) continue;
+            if (!((com.skyborn.forager.paper.ForagerPaperPlugin)plugin).campaign().has("magic_awakened")) continue;
             profile.mana(profile.mana() + regeneration);
             var bar = bars.computeIfAbsent(player.getUniqueId(), ignored -> {
                 BossBar created = Bukkit.createBossBar("Mana", BarColor.PURPLE, BarStyle.SOLID);

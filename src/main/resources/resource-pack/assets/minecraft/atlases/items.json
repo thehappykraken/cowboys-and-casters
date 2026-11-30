@@ -8,16 +8,16 @@
         "minecraft:trims/items/leggings_trim",
         "minecraft:trims/items/boots_trim"
       ],
-      "palette_key": "minecraft:trim_base",
+      "palette_key": "minecraft:trims/color_palettes/trim_palette",
       "permutations": {
-        "flame": "forager:trim/flame",
-        "frost": "forager:trim/frost",
-        "wind": "forager:trim/wind",
-        "light": "forager:trim/light",
-        "defense": "forager:trim/defense",
-        "blast": "forager:trim/blast",
-        "strike": "forager:trim/strike",
-        "darkness": "forager:trim/darkness"
+        "flame": "forager:trims/color_palettes/flame",
+        "frost": "forager:trims/color_palettes/frost",
+        "wind": "forager:trims/color_palettes/wind",
+        "light": "forager:trims/color_palettes/light",
+        "defense": "forager:trims/color_palettes/defense",
+        "blast": "forager:trims/color_palettes/blast",
+        "strike": "forager:trims/color_palettes/strike",
+        "darkness": "forager:trims/color_palettes/darkness"
       }
     },
     {

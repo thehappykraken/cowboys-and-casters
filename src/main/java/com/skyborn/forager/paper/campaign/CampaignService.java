@@ -16,6 +16,8 @@ import java.util.Set;
 import java.util.UUID;
 
 public final class CampaignService {
+    private int requiredPlayers(int normal) { return com.skyborn.forager.paper.testing.SoloTestMode.requiredPlayers(plugin, normal); }
+    public void reevaluate() { evaluate(); save(); }
     private final Plugin plugin;
     private final File file;
     private final Map<String, Set<UUID>> accomplishments = new LinkedHashMap<>();
@@ -38,6 +40,7 @@ public final class CampaignService {
     public void tick() {
         if (mine == null || mine.getWorld() == null) return;
         for (var player : mine.getWorld().getNearbyEntitiesByType(org.bukkit.entity.Player.class, mine, 18)) {
+            if(player.isDead() || player.getGameMode()==org.bukkit.GameMode.SPECTATOR)continue;
             record("mine_visit", player.getUniqueId());
             boolean carryingRelic = java.util.Arrays.stream(player.getInventory().getStorageContents()).anyMatch(stack -> {
                 if (stack == null || !stack.hasItemMeta()) return false;
@@ -50,12 +53,11 @@ public final class CampaignService {
 
     private void evaluate() {
         if (!plugin.getConfig().getBoolean("campaign.automatic-progression",true)) return;
-        advance("mine_opened", count("mine_visit") >= 3);
-        advance("ancient_breach", has("mine_opened") && count("mine_relic") >= 3);
-        advance("orin_arrives", has("ancient_breach") && count("meet_orin") >= 2);
-        advance("forge_restored", has("orin_arrives") && count("upgrade") >= 2);
-        advance("magic_awakened", has("forge_restored") && count("cast") >= 2);
-        advance("frontier_expeditions", has("magic_awakened") && count("ruin") >= 3);
+        advance("mine_opened", count("mine_visit") >= 1);
+        advance("magic_awakened", count("ruin") >= 1);
+        // Legacy flags remain readable for migrated saves; no social-action chain.
+        advance("ancient_breach", has("mine_opened"));
+        advance("frontier_expeditions", has("mine_opened"));
     }
 
     public void advance(String milestone) { advance(milestone, true); save(); }
@@ -65,34 +67,10 @@ public final class CampaignService {
     }
 
     public String objective() {
-        if (this.has("complete")) {
-            return "Chapter I complete: the ancient forge is open.";
-        }
-        if (this.has("finale")) {
-            return "Destroy the conduits and defeat the Breach Sentinel.";
-        }
-        if (!this.has("mine_opened")) {
-            return "Visit the marked mine: " + this.count("mine_visit") + "/3 explorers." + this.mineDirections();
-        }
-        if (!this.has("ancient_breach")) {
-            return "Get relic shards from the Mine Foreman and bring them to the mine: " + this.count("mine_relic") + "/3 explorers." + this.mineDirections();
-        }
-        if (!this.has("orin_arrives")) {
-            return "Two explorers must each buy an item from Orin: " + this.count("meet_orin") + "/2.";
-        }
-        if (!this.has("forge_restored")) {
-            return "Two explorers must each upgrade FORAGER gear at the Forge: " + this.count("upgrade") + "/2.";
-        }
-        if (!this.has("magic_awakened")) {
-            return "Learn and cast a spell after visiting the Arcanist: " + this.count("cast") + "/2 explorers.";
-        }
-        if (!this.has("frontier_expeditions")) {
-            return "Find Aurelian ruins: " + this.count("ruin") + "/3 players.";
-        }
-        if (!this.has("sealed_depths")) {
-            return "Complete the four shared excavation projects at the Ledger.";
-        }
-        return "Recover six Deepvault Sigils and fill the six Sigil Beacons.";
+        if (has("complete")) return "Ancient Forge unlocked. Explore, claim rewards and prepare repeat encounters.";
+        if (!has("mine_opened")) return "One explorer must discover the marked mine." + mineDirections();
+        if (!has("sealed_depths")) return "Complete the four excavation projects. /forager story lists materials and discoveries.";
+        return "Complete the discovery checklist, fill six Beacons, then activate the Breach Plinth with your party.";
     }
 
     public String mineDirections() {
@@ -111,8 +89,8 @@ public final class CampaignService {
     }
 
     public void save() {
-        var yaml = new YamlConfiguration(); yaml.set("schema", 1); yaml.set("milestones", milestones.stream().toList()); yaml.set("mine", mine);
+        var yaml = new YamlConfiguration(); yaml.set("schema", 2); yaml.set("milestones", milestones.stream().toList()); yaml.set("mine", mine);
         accomplishments.forEach((key, value) -> yaml.set("accomplishments." + key, value.stream().map(UUID::toString).toList()));
-        try { yaml.save(file); } catch (IOException exception) { plugin.getLogger().severe("Could not save campaign: " + exception.getMessage()); }
+        com.skyborn.forager.paper.data.YamlFiles.save(yaml,file);
     }
 }

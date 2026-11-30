@@ -12,7 +12,9 @@
           "location_predicate": {
             "predicate_type": "minecraft:always_true"
           },
-          "output_state": "minecraft:cut_sandstone"
+          "output_state": {
+            "id": "minecraft:cut_sandstone"
+          }
         },
         {
           "input_predicate": {
@@ -23,7 +25,9 @@
           "location_predicate": {
             "predicate_type": "minecraft:always_true"
           },
-          "output_state": "minecraft:chiseled_sandstone"
+          "output_state": {
+            "id": "minecraft:chiseled_sandstone"
+          }
         },
         {
           "input_predicate": {

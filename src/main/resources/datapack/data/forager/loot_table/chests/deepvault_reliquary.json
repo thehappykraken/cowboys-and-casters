@@ -7,18 +7,20 @@
         {
           "type": "minecraft:item",
           "name": "minecraft:paper",
-          "modifier": {
-            "type": "minecraft:set_components",
-            "components": {
-              "minecraft:item_model": "forager:deepvault_sigil",
-              "minecraft:custom_data": {
-                "PublicBukkitValues": {
-                  "forager:item_id": "deepvault_sigil",
-                  "forager:item_revision": 0
+          "functions": [
+            {
+              "function": "minecraft:set_components",
+              "components": {
+                "minecraft:item_model": "forager:deepvault_sigil",
+                "minecraft:custom_data": {
+                  "PublicBukkitValues": {
+                    "forager:item_id": "deepvault_sigil",
+                    "forager:item_revision": 0
+                  }
                 }
               }
             }
-          }
+          ]
         }
       ]
     },
@@ -33,86 +35,96 @@
           "type": "minecraft:item",
           "name": "minecraft:paper",
           "weight": 2,
-          "modifier": {
-            "type": "minecraft:set_components",
-            "components": {
-              "minecraft:item_model": "forager:scroll_resurrection",
-              "minecraft:custom_data": {
-                "PublicBukkitValues": {
-                  "forager:item_id": "scroll_resurrection",
-                  "forager:item_revision": 0
+          "functions": [
+            {
+              "function": "minecraft:set_components",
+              "components": {
+                "minecraft:item_model": "forager:scroll_resurrection",
+                "minecraft:custom_data": {
+                  "PublicBukkitValues": {
+                    "forager:item_id": "scroll_resurrection",
+                    "forager:item_revision": 0
+                  }
                 }
               }
             }
-          }
+          ]
         },
         {
           "type": "minecraft:item",
           "name": "minecraft:paper",
           "weight": 6,
-          "modifier": {
-            "type": "minecraft:set_components",
-            "components": {
-              "minecraft:item_model": "forager:scroll_call_lightning",
-              "minecraft:custom_data": {
-                "PublicBukkitValues": {
-                  "forager:item_id": "scroll_call_lightning",
-                  "forager:item_revision": 0
+          "functions": [
+            {
+              "function": "minecraft:set_components",
+              "components": {
+                "minecraft:item_model": "forager:scroll_call_lightning",
+                "minecraft:custom_data": {
+                  "PublicBukkitValues": {
+                    "forager:item_id": "scroll_call_lightning",
+                    "forager:item_revision": 0
+                  }
                 }
               }
             }
-          }
+          ]
         },
         {
           "type": "minecraft:item",
           "name": "minecraft:paper",
           "weight": 6,
-          "modifier": {
-            "type": "minecraft:set_components",
-            "components": {
-              "minecraft:item_model": "forager:scroll_summon_undead",
-              "minecraft:custom_data": {
-                "PublicBukkitValues": {
-                  "forager:item_id": "scroll_summon_undead",
-                  "forager:item_revision": 0
+          "functions": [
+            {
+              "function": "minecraft:set_components",
+              "components": {
+                "minecraft:item_model": "forager:scroll_summon_undead",
+                "minecraft:custom_data": {
+                  "PublicBukkitValues": {
+                    "forager:item_id": "scroll_summon_undead",
+                    "forager:item_revision": 0
+                  }
                 }
               }
             }
-          }
+          ]
         },
         {
           "type": "minecraft:item",
           "name": "minecraft:netherite_upgrade_smithing_template",
           "weight": 5,
-          "modifier": {
-            "type": "minecraft:set_components",
-            "components": {
-              "minecraft:item_model": "forager:runebound_trim_template",
-              "minecraft:custom_data": {
-                "PublicBukkitValues": {
-                  "forager:item_id": "runebound_trim_template",
-                  "forager:item_revision": 0
+          "functions": [
+            {
+              "function": "minecraft:set_components",
+              "components": {
+                "minecraft:item_model": "forager:runebound_trim_template",
+                "minecraft:custom_data": {
+                  "PublicBukkitValues": {
+                    "forager:item_id": "runebound_trim_template",
+                    "forager:item_revision": 0
+                  }
                 }
               }
             }
-          }
+          ]
         },
         {
           "type": "minecraft:item",
           "name": "minecraft:netherite_upgrade_smithing_template",
           "weight": 5,
-          "modifier": {
-            "type": "minecraft:set_components",
-            "components": {
-              "minecraft:item_model": "forager:stargazer_trim_template",
-              "minecraft:custom_data": {
-                "PublicBukkitValues": {
-                  "forager:item_id": "stargazer_trim_template",
-                  "forager:item_revision": 0
+          "functions": [
+            {
+              "function": "minecraft:set_components",
+              "components": {
+                "minecraft:item_model": "forager:stargazer_trim_template",
+                "minecraft:custom_data": {
+                  "PublicBukkitValues": {
+                    "forager:item_id": "stargazer_trim_template",
+                    "forager:item_revision": 0
+                  }
                 }
               }
             }
-          }
+          ]
         },
         {
           "type": "minecraft:item",
@@ -123,9 +135,9 @@
           "type": "minecraft:item",
           "name": "minecraft:paper",
           "weight": 18,
-          "modifier": [
+          "functions": [
             {
-              "type": "minecraft:set_count",
+              "function": "minecraft:set_count",
               "count": {
                 "type": "minecraft:uniform",
                 "min": 2,
@@ -133,7 +145,7 @@
               }
             },
             {
-              "type": "minecraft:set_components",
+              "function": "minecraft:set_components",
               "components": {
                 "minecraft:item_model": "forager:evertorch_ember",
                 "minecraft:custom_data": {
@@ -155,14 +167,16 @@
           "type": "minecraft:item",
           "name": "minecraft:diamond",
           "weight": 12,
-          "modifier": {
-            "type": "minecraft:set_count",
-            "count": {
-              "type": "minecraft:uniform",
-              "min": 1,
-              "max": 4
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "type": "minecraft:uniform",
+                "min": 1,
+                "max": 4
+              }
             }
-          }
+          ]
         }
       ]
     }

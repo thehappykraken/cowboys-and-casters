@@ -54,7 +54,7 @@ public final class ForagerItems {
         meta.customName(Component.text(displayName(id), rarityColor(id)).decoration(TextDecoration.ITALIC, false));
         meta.setItemModel(new NamespacedKey("forager", id));
         meta.getPersistentDataContainer().set(keys.itemId, PersistentDataType.STRING, id);
-        meta.getPersistentDataContainer().set(keys.itemRevision, PersistentDataType.INTEGER, id.equals("evertorch") ? 64 : 0);
+        meta.getPersistentDataContainer().set(keys.itemRevision, PersistentDataType.INTEGER, id.equals("evertorch") ? 64 : id.startsWith("arcane_") ? 7 : 0);
         meta.lore(lore(id));
         meta.addItemFlags(ItemFlag.HIDE_ATTRIBUTES);
         meta.setMaxStackSize(maxStack(id));
@@ -68,9 +68,9 @@ public final class ForagerItems {
                 // Unique focuses without an affinity prefix start unaligned.
             }
         }
-        if (id.equals("arcane_hood") || id.equals("arcane_robe") || id.equals("aurelian_fieldplate")) {
+        if (id.equals("arcane_hood") || id.equals("arcane_robe") || id.equals("arcane_leggings") || id.equals("aurelian_fieldplate")) {
             var equippable = meta.getEquippable();
-            equippable.setSlot(id.equals("arcane_hood") ? EquipmentSlot.HEAD : EquipmentSlot.CHEST);
+            equippable.setSlot(id.equals("arcane_hood") ? EquipmentSlot.HEAD : id.equals("arcane_leggings") ? EquipmentSlot.LEGS : EquipmentSlot.CHEST);
             equippable.setModel(new NamespacedKey("forager", id.equals("aurelian_fieldplate") ? "aurelian" : "arcane_robes"));
             meta.setEquippable(equippable);
             if (meta instanceof LeatherArmorMeta leather) leather.setColor(id.equals("aurelian_fieldplate") ? Color.fromRGB(176, 116, 34) : Color.fromRGB(92, 45, 145));
@@ -80,6 +80,14 @@ public final class ForagerItems {
             String affinity = id.substring(0, id.length() - "_shard".length());
             var trimMaterial = Registry.TRIM_MATERIAL.get(new NamespacedKey("forager", affinity));
             if (trimMaterial != null) stack.setData(DataComponentTypes.PROVIDES_TRIM_MATERIAL, trimMaterial);
+        }
+        if(id.endsWith("_pick")) {
+            int efficiency=(id.equals("surveyor_pick") || id.equals("mine_found_pick"))?2:id.equals("excavator_pick")?3:id.equals("ancient_forge_pick")?5:4;
+            stack.addUnsafeEnchantment(org.bukkit.enchantments.Enchantment.EFFICIENCY,efficiency);
+            stack.addUnsafeEnchantment(org.bukkit.enchantments.Enchantment.UNBREAKING,id.equals("mine_found_pick")?1:id.equals("surveyor_pick")?2:3);
+            if(id.equals("delver_pick"))stack.addUnsafeEnchantment(org.bukkit.enchantments.Enchantment.FORTUNE,2);
+            if(id.equals("delver_silk_pick"))stack.addUnsafeEnchantment(org.bukkit.enchantments.Enchantment.SILK_TOUCH,1);
+            if(id.equals("ancient_forge_pick"))stack.addUnsafeEnchantment(org.bukkit.enchantments.Enchantment.MENDING,1);
         }
         return stack;
     }
@@ -98,6 +106,12 @@ public final class ForagerItems {
         String id = id(stack).orElse("");
         if (id.isEmpty()) return stack;
         var meta = stack.getItemMeta();
+        // Targeted component migration preserves names, damage, dyes, trims, enchantments and PDC.
+        if(java.util.Set.of("arcane_hood","arcane_robe","arcane_leggings").contains(id) && meta.getPersistentDataContainer().getOrDefault(keys.itemRevision,PersistentDataType.INTEGER,0)<7) {
+            meta.setEquippable(create(id).getItemMeta().getEquippable());
+            meta.getPersistentDataContainer().set(keys.itemRevision,PersistentDataType.INTEGER,7);
+            stack.setItemMeta(meta); return stack;
+        }
         // Canonical runtime items may contain upgrades, charge counts or focus state.
         if (meta.getPersistentDataContainer().has(keys.itemId, PersistentDataType.STRING)) return stack;
         ItemStack normalized = create(id, stack.getAmount());
@@ -145,6 +159,10 @@ public final class ForagerItems {
     }
 
     private Material carrier(String id) {
+        if((id.equals("surveyor_pick") || id.equals("mine_found_pick")))return Material.IRON_PICKAXE;
+        if(id.equals("ancient_forge_pick"))return Material.NETHERITE_PICKAXE;
+        if(id.equals("excavator_pick")||id.equals("delver_pick")||id.equals("delver_silk_pick"))return Material.DIAMOND_PICKAXE;
+        if(id.equals("arcane_leggings"))return Material.LEATHER_LEGGINGS;
         if (id.endsWith("_wand")) return Material.BLAZE_ROD;
         if (id.endsWith("_staff") || id.equals("staff_of_the_pact_keeper")) return Material.STICK;
         if (id.equals("flame_shard")) return Material.REDSTONE;
@@ -175,8 +193,9 @@ public final class ForagerItems {
     }
 
     private int maxStack(String id) {
+        if (id.endsWith("_pick")) return 1;
         if (id.endsWith("_wand") || id.endsWith("_staff") || id.contains("blade") || id.equals("obsidian_messenger") || id.equals("aurelian_sunrise")) return 1;
-        if (id.equals("arcane_hood") || id.equals("arcane_robe") || id.equals("aurelian_fieldplate") || id.contains("wagon") || id.contains("doors")) return 1;
+        if (id.equals("arcane_hood") || id.equals("arcane_robe") || id.equals("arcane_leggings") || id.equals("aurelian_fieldplate") || id.contains("wagon") || id.contains("doors")) return 1;
         return 64;
     }
 
@@ -195,7 +214,7 @@ public final class ForagerItems {
             case "freight_wagon" -> "Carries passengers and 108 inventory slots.";
             case "horse_harness" -> "Use near a wagon, then select a horse.";
             case "evertorch" -> "Provides held light and places up to 64 temporary torches.";
-            case "arcane_robe", "arcane_hood" -> "Dyeable spellweaver attire. Accepts armor trims.";
+            case "arcane_robe", "arcane_hood", "arcane_leggings" -> "Purple and gold spellweaver attire. Accepts armor trims.";
             case "sentinel_blade" -> "Speed, lifesteal, and a chance to Thunderstrike.";
             case "aurelian_sunrise" -> "A radiant morningstar that shelters nearby allies.";
             case "staff_of_the_pact_keeper" -> "Spells cost 25% less mana.";

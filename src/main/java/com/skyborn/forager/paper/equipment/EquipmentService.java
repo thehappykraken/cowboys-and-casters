@@ -41,9 +41,9 @@ public final class EquipmentService implements Listener {
         ItemStack stack = player.getInventory().getItemInMainHand();
         String id = items.id(stack).orElse("");
         boolean weapon = id.contains("blade") || id.equals("aurelian_sunrise") || id.equals("obsidian_messenger");
-        boolean armor = id.equals("arcane_robe") || id.equals("arcane_hood") || id.equals("aurelian_fieldplate");
+        boolean armor = id.equals("arcane_robe") || id.equals("arcane_hood") || id.equals("arcane_leggings") || id.equals("aurelian_fieldplate");
         boolean focus = id.endsWith("_wand") || id.endsWith("_staff") || id.equals("staff_of_the_pact_keeper");
-        boolean magicGear = focus || id.equals("arcane_robe") || id.equals("arcane_hood");
+        boolean magicGear = focus || id.equals("arcane_robe") || id.equals("arcane_hood") || id.equals("arcane_leggings");
         boolean magicStat = java.util.Set.of("spell_power", "mana_efficiency", "radius", "duration", "capacity").contains(stat);
         if (!(weapon || armor || focus) || (stat.equals("damage") && !weapon) || (stat.equals("defense") && !armor) || (magicStat && !magicGear) || (stat.equals("capacity") && !focus) || (!stat.equals("damage") && !stat.equals("defense") && !magicStat)) {
             player.sendMessage(Component.text("Hold upgradeable FORAGER equipment.", NamedTextColor.RED)); return false;
@@ -116,7 +116,7 @@ public final class EquipmentService implements Listener {
             case "combo" -> target.getType().name().endsWith("SWORD") || items.id(target).map(id -> id.contains("blade") || id.equals("aurelian_sunrise") || id.equals("obsidian_messenger")).orElse(false);
             case "charging_leap" -> target.getType().name().endsWith("BOOTS");
             case "potency", "conservation", "quickcasting", "expansion", "channeling" -> items.id(target).map(id -> id.endsWith("_wand") || id.endsWith("_staff") || id.equals("staff_of_the_pact_keeper")).orElse(false);
-            case "reservoir", "warding", "lingering" -> items.id(target).map(id -> id.equals("arcane_robe") || id.equals("arcane_hood")).orElse(false);
+            case "reservoir", "warding", "lingering" -> items.id(target).map(id -> id.equals("arcane_robe") || id.equals("arcane_hood") || id.equals("arcane_leggings")).orElse(false);
             case "soul_bound" -> true;
             default -> false;
         };

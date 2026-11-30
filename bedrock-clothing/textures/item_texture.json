@@ -1,0 +1,15 @@
+{
+  "resource_pack_name": "forager_clothing",
+  "texture_name": "atlas.items",
+  "texture_data": {
+    "forager.arcane_hood": {
+      "textures": "textures/items/arcane_hood"
+    },
+    "forager.arcane_robe": {
+      "textures": "textures/items/arcane_robe"
+    },
+    "forager.arcane_leggings": {
+      "textures": "textures/items/arcane_leggings"
+    }
+  }
+}
