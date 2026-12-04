@@ -114,7 +114,9 @@ public final class ForagerPaperPlugin extends JavaPlugin {
         getServer().getScheduler().runTaskLater(this, placedVisuals::restoreLoaded, 2L);
         getServer().getScheduler().runTaskTimer(this, mana::tick, 1L, 1L);
         getServer().getScheduler().runTaskTimer(this, wagons::tick, 1L, 1L);
+        getServer().getScheduler().runTaskTimer(this, npcs::tick, 1L, 1L);
         getServer().getScheduler().runTaskTimer(this, finale::tick, 20L, 20L);
+        getServer().getScheduler().runTaskTimer(this, finale::tickVisuals, 1L, 1L);
         getServer().getScheduler().runTaskTimer(this, equipment::tick, 20L, 20L);
         getServer().getScheduler().runTaskTimer(this, passiveSkills::tick, 20L, 20L);
         getServer().getScheduler().runTaskTimer(this, wagons::save, 100L, 100L);
@@ -137,6 +139,7 @@ public final class ForagerPaperPlugin extends JavaPlugin {
 
     @Override
     public void onDisable() {
+        if(npcs!=null)npcs.close();
         if (openProgression != null) openProgression.save();
         if (profiles != null) profiles.saveAll();
         if (wagons != null) { wagons.save(); wagons.removeVisuals(); }

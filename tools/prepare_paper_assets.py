@@ -74,6 +74,10 @@ def flatten_visual(source_name: str, output_name: str) -> None:
     source = RESOURCE / "assets/forager/models/visual" / f"{source_name}.json"
     if not source.exists():
         return
+    if output_name.startswith("npc_") or output_name=="sentinel_entity":
+        from prepare_entity_models import entity_model
+        entity_model(source_name,output_name,1.5)
+        return
     original = json.loads(source.read_text())
     elements = []
     for part in original.get("parts", {}).values():

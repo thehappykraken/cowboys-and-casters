@@ -831,5 +831,28 @@
       "relic_shard": 20
     },
     "cap": -1
+  },
+  {
+    "id": "stable_harness",
+    "role": "stable_keeper",
+    "tier": 0,
+    "result": "horse_harness",
+    "amount": 1,
+    "cost": {
+      "minecraft:emerald": 8,
+      "minecraft:leather": 4
+    },
+    "cap": 0
+  },
+  {
+    "id": "stable_lead",
+    "role": "stable_keeper",
+    "tier": 0,
+    "result": "minecraft:lead",
+    "amount": 1,
+    "cost": {
+      "minecraft:emerald": 3
+    },
+    "cap": 0
   }
 ]
