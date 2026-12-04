@@ -48,7 +48,7 @@ implements Listener {
         f = switch (namespacedKey.getKey()) {
             case "wagon_entity" -> 2.5f;
             case "forge_doors_entity" -> 4.0f;
-            case "sentinel_entity" -> 2.0f;
+            case "sentinel_entity" -> 0.0f;
             default -> 0.0f;
         };
         if (f == 0.0f) {

@@ -120,3 +120,11 @@ tasks.register<Exec>("validateOpenProgression") {
     commandLine(if (windows) listOf("py", "-3", "tools/validate_open_progression.py") else listOf("python3", "tools/validate_open_progression.py"))
 }
 tasks.named("check") { dependsOn("validateOpenProgression") }
+
+// Guard the model origins and original artwork that server-only tests cannot render.
+tasks.register<Exec>("validateEntityPatch") {
+    group = "verification"
+    val windows = System.getProperty("os.name").lowercase().contains("windows")
+    commandLine(if (windows) listOf("py", "-3", "tools/validate_entity_patch.py") else listOf("python3", "tools/validate_entity_patch.py"))
+}
+tasks.named("check") { dependsOn("validateEntityPatch") }

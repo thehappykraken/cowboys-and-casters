@@ -54,8 +54,13 @@ public final class ForagerItems {
         meta.customName(Component.text(displayName(id), rarityColor(id)).decoration(TextDecoration.ITALIC, false));
         meta.setItemModel(new NamespacedKey("forager", id));
         meta.getPersistentDataContainer().set(keys.itemId, PersistentDataType.STRING, id);
-        meta.getPersistentDataContainer().set(keys.itemRevision, PersistentDataType.INTEGER, id.equals("evertorch") ? 64 : id.startsWith("arcane_") ? 7 : 0);
-        meta.lore(lore(id));
+        meta.getPersistentDataContainer().set(keys.itemRevision, PersistentDataType.INTEGER, id.equals("evertorch") ? 64 : (id.startsWith("arcane_") || id.startsWith("scroll_")) ? 8 : 0);
+        var description = new java.util.ArrayList<>(lore(id));
+        if(id.startsWith("scroll_")) {
+            var spell=com.skyborn.forager.paper.magic.SpellCatalog.get(id.substring(7));
+            if(spell!=null)for(String line:com.skyborn.forager.paper.magic.SpellPresentation.requirements(spell))description.add(Component.text(line,NamedTextColor.GRAY).decoration(TextDecoration.ITALIC,false));
+        }
+        meta.lore(description);
         meta.addItemFlags(ItemFlag.HIDE_ATTRIBUTES);
         meta.setMaxStackSize(maxStack(id));
         if (id.endsWith("_wand") || id.endsWith("_staff")) {
@@ -106,10 +111,13 @@ public final class ForagerItems {
         String id = id(stack).orElse("");
         if (id.isEmpty()) return stack;
         var meta = stack.getItemMeta();
+        if(id.startsWith("scroll_") && meta.getPersistentDataContainer().getOrDefault(keys.itemRevision,PersistentDataType.INTEGER,0)<8) {
+            meta.lore(create(id).getItemMeta().lore());meta.getPersistentDataContainer().set(keys.itemRevision,PersistentDataType.INTEGER,8);stack.setItemMeta(meta);return stack;
+        }
         // Targeted component migration preserves names, damage, dyes, trims, enchantments and PDC.
-        if(java.util.Set.of("arcane_hood","arcane_robe","arcane_leggings").contains(id) && meta.getPersistentDataContainer().getOrDefault(keys.itemRevision,PersistentDataType.INTEGER,0)<7) {
+        if(java.util.Set.of("arcane_hood","arcane_robe","arcane_leggings").contains(id) && meta.getPersistentDataContainer().getOrDefault(keys.itemRevision,PersistentDataType.INTEGER,0)<8) {
             meta.setEquippable(create(id).getItemMeta().getEquippable());
-            meta.getPersistentDataContainer().set(keys.itemRevision,PersistentDataType.INTEGER,7);
+            meta.getPersistentDataContainer().set(keys.itemRevision,PersistentDataType.INTEGER,8);
             stack.setItemMeta(meta); return stack;
         }
         // Canonical runtime items may contain upgrades, charge counts or focus state.
