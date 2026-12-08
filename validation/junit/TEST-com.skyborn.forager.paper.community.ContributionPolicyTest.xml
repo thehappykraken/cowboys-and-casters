@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.skyborn.forager.paper.community.ContributionPolicyTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-12-06T20:26:30.650Z" hostname="116556d64299" time="0.072">
+  <properties/>
+  <testcase name="fullRequirementIsEqualShareRegardlessOfPrice()" classname="com.skyborn.forager.paper.community.ContributionPolicyTest" time="0.032"/>
+  <testcase name="rejectsImpossibleConfiguration()" classname="com.skyborn.forager.paper.community.ContributionPolicyTest" time="0.003"/>
+  <testcase name="cheapWitnessDoesNotQualify()" classname="com.skyborn.forager.paper.community.ContributionPolicyTest" time="0.002"/>
+  <testcase name="exactBoundaryCountsAndClamps()" classname="com.skyborn.forager.paper.community.ContributionPolicyTest" time="0.001"/>
+  <testcase name="preservesTenPercentForEachRemainingExplorer()" classname="com.skyborn.forager.paper.community.ContributionPolicyTest" time="0.004"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

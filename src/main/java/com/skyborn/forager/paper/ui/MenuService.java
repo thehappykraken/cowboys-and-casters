@@ -44,6 +44,7 @@ public final class MenuService {
     private final CampaignService campaign;
     private final CommunityService community;
     private final Map<UUID, Integer> arcanePages = new ConcurrentHashMap<UUID, Integer>();
+    private final java.util.Map<java.util.UUID,Integer> studyPages=new java.util.HashMap<>();
     private static final int[] SPELL_SLOTS = new int[]{28, 29, 30, 31, 32, 33, 34, 37, 38, 39, 40, 41, 42, 43, 46, 47, 48, 50, 51, 52};
     private final Map<UUID, Integer> skillPages = new HashMap<UUID, Integer>();
     private static final int[] SKILL_SLOTS = new int[]{10, 11, 12, 13, 14, 15, 16, 19, 20, 21, 22, 23, 24, 25, 28, 29, 30, 31, 32, 33, 34};
@@ -78,7 +79,7 @@ public final class MenuService {
         Inventory inventory = ForagerMenu.create(string, 54);
         this.frame(inventory);
         PlayerProfile playerProfile = this.profiles.get(player.getUniqueId());
-        List<String> list = string.equals("Discoveries") ? playerProfile.discoveries().stream().sorted().toList() : (string.equals("Opening Path") ? List.of("Visit the marked mine with three explorers", "Get a Foreman sample and bring it back to the mine", "Two explorers each buy an item from Orin", "Craft a Flame Wand before the Forge upgrade", "Two explorers each upgrade FORAGER gear", "Visit the Arcanist and unlock Wand Initiate", "Get Ember Spark from the Spellweaver", "Study the scroll at the Arcane Workbench", "Load Ember Spark in the Flame Wand and cast", "Three explorers discover Aurelian ruins") : (string.equals("Deepvault Expedition") ? List.of("Buy a Survey from Orin after Frontier Expeditions", "Right-click the Survey to set your compass", "Complete four community projects at the Ledger", "Explore new chunks for corrected Deepvault layouts", "Each reliquary contains three guaranteed Sigils", "Collect six Sigils from two Deepvaults", "Six different explorers offer one Sigil each") : List.of("Current objective: " + this.campaign.objective(), "Set the arena using /forager finale setarena", "Place six Beacons within the configured arena radius", "Finish the shared excavation", "Sigils offered: " + this.plugin.finale().deposits() + "/6", "Gather six living Survival or Adventure players", "Destroy all conduits to expose the Sentinel", "Defeat the Sentinel to open the forge")));
+        List<String> list = string.equals("Discoveries") ? playerProfile.discoveries().stream().sorted().toList() : (string.equals("Opening Path") ? List.of("One explorer can discover the marked mine", "Discover any generated FORAGER structure to awaken world magic", "Explore ruins and recover antiquities in any order", "Study scrolls at an Arcane Workbench", "Hold a matching focus and upgrade its affinity ranks", "Equip learned spells and right-click to cast", "Excavate with several meaningful contributors", "Only the Ancient Forge requires production victory") : (string.equals("Deepvault Expedition") ? List.of("Buy a Survey from Orin after Frontier Expeditions", "Right-click the Survey to set your compass", "Complete four community projects at the Ledger", "Explore new chunks for corrected Deepvault layouts", "Explore the Grand Arcanum for Sigils", "Collect six Sigils and offer them at the Beacons", "Any explorer may contribute Sigils; activation still needs a party") : List.of("Current objective: " + this.campaign.objective(), "Set the arena using /forager finale setarena", "Place six Beacons within the configured arena radius", "Finish the shared excavation", "Sigils offered: " + this.plugin.finale().deposits() + "/6", "Gather six living Survival or Adventure players", "Destroy all conduits to expose the Sentinel", "Defeat the Sentinel to open the forge")));
         int n2 = Math.max(0, Math.min(n, Math.max(0, (list.size() - 1) / 21)));
         for (int i = n2 * 21; i < Math.min(list.size(), (n2 + 1) * 21); ++i) {
             int n3 = i % 21;
@@ -157,8 +158,27 @@ public final class MenuService {
         }
         ItemStack itemStack = player.getInventory().getItemInMainHand();
         if (!this.magic.isFocus(itemStack)) {
-            player.sendMessage((Component)Component.text((String)"Hold a wand or staff in your main hand.", (TextColor)NamedTextColor.RED));
-            return;
+            Inventory study=ForagerMenu.create(ARCANE,54); frame(study);
+            study.setItem(4,icon(Material.BOOK,"1. Study your scrolls",List.of("Click a scroll below to learn it permanently.","One scroll is consumed; duplicates are not consumed.")));
+            java.util.Map<String,Integer> owned=new java.util.TreeMap<>();
+            for(ItemStack scroll:player.getInventory().getStorageContents()) {
+                String id=items.id(scroll).orElse("");
+                if(id.startsWith("scroll_") && SpellCatalog.get(id.substring(7))!=null)owned.merge(id.substring(7),scroll.getAmount(),Integer::sum);
+            }
+            var spells=new java.util.ArrayList<>(owned.keySet());
+            int page=Math.min(studyPages.getOrDefault(player.getUniqueId(),0),Math.max(0,(spells.size()-1)/18));
+            studyPages.put(player.getUniqueId(),page);
+            for(int i=page*18;i<Math.min(spells.size(),(page+1)*18);i++) {
+                var spell=SpellCatalog.get(spells.get(i));
+                var lore=new java.util.ArrayList<>(com.skyborn.forager.paper.magic.SpellPresentation.requirements(spell));
+                lore.add("Owned: "+owned.get(spell.id()));
+                lore.add(profiles.get(player.getUniqueId()).spells().contains(spell.id())?"Already learned; scroll retained":"Click to learn permanently");
+                int slot=27+i%18;study.setItem(slot,icon(Material.PAPER,spell.name(),lore));ForagerMenu.bind(study,slot,"study:"+spell.id());
+            }
+            if(page>0)study.setItem(45,icon(Material.SPECTRAL_ARROW,"Previous scrolls",List.of("Page "+page)));
+            if((page+1)*18<spells.size())study.setItem(53,icon(Material.SPECTRAL_ARROW,"More scrolls",List.of("Page "+(page+2))));
+            study.setItem(49,icon(Material.STICK,"2. Hold your wand or staff",List.of("Close this screen, hold a focus, then reopen.","3. Upgrade affinities with shards.","4. Equip a learned spell and right-click to cast.")));
+            player.openInventory(study);return;
         }
         FocusData focusData = this.magic.focus(itemStack);
         boolean bl = this.items.id(itemStack).orElse("").contains("staff");
@@ -180,7 +200,8 @@ public final class MenuService {
             if (n != 17) continue;
             n = 19;
         }
-        List<String> list = this.profiles.get(player.getUniqueId()).spells().stream().filter(string -> SpellCatalog.get(string) != null && SpellCatalog.get(string).focusType().name().equals("STAFF") == bl).sorted().toList();
+        inventory.setItem(22,icon(Material.WRITABLE_BOOK,"Spell setup",List.of("1. Study scrolls: hold a scroll and open this Workbench.","2. Click an affinity shard above to raise its rank.","3. Left-click a ready spell below to equip and select.","Right-click an equipped spell to remove it.","Equipping known spells does not consume another scroll.")));
+        List<String> list = SpellCatalog.all().keySet().stream().filter(string -> SpellCatalog.get(string).focusType().name().equals("STAFF") == bl).sorted().toList();
         if (list.isEmpty()) {
             inventory.setItem(31, this.icon(Material.PAPER, "No matching spells learned", List.of("Hold a matching scroll and use it near this Workbench.", "The Spellweaver offers Ember Spark for wands.")));
         }
@@ -191,7 +212,12 @@ public final class MenuService {
             SpellDefinition spellDefinition2 = SpellCatalog.get(string4);
             boolean bl3 = focusData.loadedSpells().contains(string4);
             ForagerMenu.bind(inventory, SPELL_SLOTS[i % SPELL_SLOTS.length], string4);
-            inventory.setItem(SPELL_SLOTS[i % SPELL_SLOTS.length], this.icon(bl3 ? Material.ENCHANTED_BOOK : Material.BOOK, spellDefinition2.name() + (string4.equals(string3) ? " (Active)" : ""), List.of(SpellCatalog.summary(string4), "Mana: " + spellDefinition2.manaCost(), bl3 ? "Left-click to select. Right-click to unload." : "Click to load and select.")));
+            boolean learned=profiles.get(player.getUniqueId()).spells().contains(string4);
+            String missing=com.skyborn.forager.paper.magic.SpellPresentation.missing(focusData,spellDefinition2);
+            var details=new java.util.ArrayList<>(com.skyborn.forager.paper.magic.SpellPresentation.requirements(spellDefinition2));
+            details.add(0,SpellCatalog.summary(string4));
+            details.add(!learned?"Not learned: study its scroll first.":!missing.isEmpty()?"Missing ranks: "+missing:bl3?"Left-click: select. Right-click: remove.":"Ready: click to equip and select.");
+            inventory.setItem(SPELL_SLOTS[i % SPELL_SLOTS.length], this.icon(!learned?Material.PAPER:!missing.isEmpty()?Material.BARRIER:bl3?Material.ENCHANTED_BOOK:Material.BOOK, spellDefinition2.name() + (string4.equals(string3) ? " (Active)" : bl3?" (Equipped)":""), details));
         }
         if (n3 > 0) {
             inventory.setItem(45, this.icon(Material.SPECTRAL_ARROW, "Previous spells", List.of("Page " + n3 + ".")));
@@ -204,7 +230,8 @@ public final class MenuService {
     }
 
     public void changeArcanePage(Player player, int n3) {
-        this.arcanePages.merge(player.getUniqueId(), n3, (n, n2) -> Math.max(0, n + n2));
+        var pages=magic.isFocus(player.getInventory().getItemInMainHand())?arcanePages:studyPages;
+        pages.merge(player.getUniqueId(), n3, (n, n2) -> Math.max(0, n + n2));
         this.openArcane(player);
     }
 

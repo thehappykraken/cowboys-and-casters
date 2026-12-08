@@ -1,0 +1,29 @@
+{
+  "checks": [
+    {
+      "test": "plugin enabled",
+      "pass": true
+    },
+    {
+      "test": "wagon position persisted",
+      "pass": true
+    },
+    {
+      "test": "villager passenger restored",
+      "pass": true
+    },
+    {
+      "test": "merchant daily cap persists through restart",
+      "pass": true
+    },
+    {
+      "test": "unloaded villager survives server restart",
+      "pass": true
+    },
+    {
+      "test": "unloaded cargo survives restart",
+      "pass": true
+    }
+  ],
+  "pass": true
+}

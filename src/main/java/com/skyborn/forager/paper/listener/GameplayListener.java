@@ -141,7 +141,7 @@ public final class GameplayListener implements Listener {
         }
         if (id.startsWith("scroll_") && nearObject(player.getLocation(), "arcane_workbench", 5)) {
             if (!plugin.campaign().has("magic_awakened")) {
-                event.setCancelled(true); player.sendMessage(Component.text("The Arcanist must awaken your mana first.", NamedTextColor.GRAY)); return;
+                event.setCancelled(true); player.sendMessage(Component.text("Discover a FORAGER structure to awaken world magic first.", NamedTextColor.GRAY)); return;
             }
             event.setCancelled(true); String spellId = id.substring("scroll_".length()); var spell = SpellCatalog.get(spellId);
             if (spell == null) return; var profile = plugin.profiles().get(player.getUniqueId());
@@ -486,6 +486,15 @@ public final class GameplayListener implements Listener {
     }
 
     private void clickArcane(Player player, int slot, String spellId, boolean remove) {
+        if(spellId!=null && spellId.startsWith("study:")) {
+            String id=spellId.substring(6);var profile=plugin.profiles().get(player.getUniqueId());
+            if(!plugin.campaign().has("magic_awakened")||SpellCatalog.get(id)==null)return;
+            if(profile.spells().contains(id)){player.sendMessage("You already know this spell. Scroll retained.");return;}
+            if(plugin.items().consume(player.getInventory(),"scroll_"+id,1)) {
+                profile.spells().add(id);plugin.progression().discover(player,"chapter1:learned_"+id,"arcanum",1,3,0);plugin.profiles().save(profile);
+                player.sendMessage("Learned "+SpellCatalog.get(id).name()+". Hold your focus and reopen the Workbench to equip it.");plugin.menus().openArcane(player);
+            } return;
+        }
         ItemStack stack = player.getInventory().getItemInMainHand(); if (!plugin.magic().isFocus(stack)) { player.closeInventory(); return; }
         if (!plugin.magic().canUse(player,stack)) {
             String skill = plugin.items().id(stack).orElse("").contains("staff") ? "Staff Initiate" : "Wand Initiate";
@@ -501,7 +510,10 @@ public final class GameplayListener implements Listener {
             plugin.items().consume(player.getInventory(), shard, cost); focus.improve(affinity); plugin.magic().save(stack, focus); plugin.menus().openArcane(player); return;
         }
         if (!plugin.campaign().has("magic_awakened")) return;
-        if (spellId == null || !plugin.profiles().get(player.getUniqueId()).spells().contains(spellId)) return; var spell = SpellCatalog.get(spellId); if (spell == null || !focus.qualifies(spell)) { player.sendMessage(Component.text("This focus does not meet the spell requirements.", NamedTextColor.RED)); return; }
+        if(spellId==null)return;
+        var spell=SpellCatalog.get(spellId);if(spell==null)return;
+        if(!plugin.profiles().get(player.getUniqueId()).spells().contains(spellId)){player.sendMessage("Study a "+spell.name()+" scroll first. Hold the scroll and open the Workbench.");return;}
+        if(!remove && !focus.qualifies(spell)){player.sendMessage("Missing focus affinity ranks: "+com.skyborn.forager.paper.magic.SpellPresentation.missing(focus,spell));return;}
         boolean staff = plugin.items().id(stack).orElse("").contains("staff"); if ((spell.focusType().name().equals("STAFF")) != staff) { player.sendMessage(Component.text("That spell belongs to the other focus tree.", NamedTextColor.RED)); return; }
         if (remove && focus.loadedSpells().remove(spellId)) {
             if (focus.selectedSpell().equals(spellId)) focus.selectedSpell("");

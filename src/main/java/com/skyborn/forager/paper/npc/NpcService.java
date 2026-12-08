@@ -61,14 +61,42 @@ public final class NpcService implements Listener {
             npc.customName(Component.text(displayName(type), NamedTextColor.GOLD)); npc.setCustomNameVisible(true);
             npc.getPersistentDataContainer().set(keys.npcType, PersistentDataType.STRING, type);
         });
-        ItemDisplay visual = location.getWorld().spawn(location, ItemDisplay.class, display -> {
-            String id = "npc_" + type;
-            ItemStack stack; try { stack = items.create(id); } catch (IllegalArgumentException ignored) { stack = new ItemStack(org.bukkit.Material.PLAYER_HEAD); }
-            display.setItemStack(stack); display.setPersistent(true); display.setTransformation(new Transformation(new Vector3f(0, -0.15f, 0), new Quaternionf(), new Vector3f(1, 1, 1), new Quaternionf()));
+        attachVisual(villager, type);
+        return villager;
+    }
+
+    private final java.util.Map<java.util.UUID, ItemDisplay> visuals = new java.util.HashMap<>();
+    private void attachVisual(Villager npc, String type) {
+        ItemDisplay visual = npc.getWorld().spawn(npc.getLocation(), ItemDisplay.class, display -> {
+            display.setItemStack(items.create("npc_" + type));
+            display.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.NONE);
+            display.setTeleportDuration(1);
+            display.setTransformation(new Transformation(new Vector3f(),new Quaternionf(),new Vector3f(1.3f),new Quaternionf()));
+            display.setPersistent(false);
+            display.setInvulnerable(true);
             display.getPersistentDataContainer().set(keys.npcType, PersistentDataType.STRING, "visual:" + type);
         });
-        villager.addPassenger(visual); return villager;
+        visuals.put(npc.getUniqueId(), visual);
     }
+    private int scanTick;
+    public void tick() {
+        visuals.entrySet().removeIf(entry -> {
+            var npc=org.bukkit.Bukkit.getEntity(entry.getKey());
+            if(npc==null || !npc.isValid()) { entry.getValue().remove(); return true; }
+            if(!entry.getValue().isValid())return true;
+            entry.getValue().teleport(npc.getLocation());
+            return false;
+        });
+        if(scanTick++%20!=0)return;
+        for(var world:org.bukkit.Bukkit.getWorlds())for(Villager npc:world.getEntitiesByClass(Villager.class)) {
+            String type=npc.getPersistentDataContainer().get(keys.npcType,PersistentDataType.STRING);
+            if(type==null || !TYPES.contains(type))continue;
+            npc.setAdult(); npc.setInvisible(true); npc.setCollidable(false);
+            for(var passenger:new java.util.ArrayList<>(npc.getPassengers()))if(passenger instanceof ItemDisplay) { npc.removePassenger(passenger); passenger.remove(); }
+            if(!visuals.containsKey(npc.getUniqueId()))attachVisual(npc,type);
+        }
+    }
+    public void close() { visuals.values().forEach(ItemDisplay::remove); visuals.clear(); }
 
     @EventHandler(ignoreCancelled=true)
     public void onInteract(PlayerInteractEntityEvent event) {

@@ -41,12 +41,19 @@ public final class ForagerCommand implements CommandExecutor, TabCompleter {
         if (root.equals("story") || root.equals("rewards") || root.equals("ancientforge")) { if(!(sender instanceof Player) && root.equals("story")){sender.sendMessage(plugin.campaign().objective());sender.sendMessage(plugin.community().status());sender.sendMessage("Discoveries needed: "+plugin.openProgression().blockers());return true;}Player p=player(sender);if(p!=null){if(root.equals("story"))plugin.openProgression().openStory(p);else if(root.equals("rewards"))plugin.openProgression().openRewards(p);else plugin.openProgression().ancientForge(p);}return true; }
         if (root.equals("campaign") && args.length==2 && args[1].equalsIgnoreCase("objective")){sender.sendMessage(plugin.campaign().objective());return true;}
         if (root.equals("contribute")) { Player player = player(sender); if (player != null && args.length >= 3) plugin.community().contribute(player, args[1], integer(args[2], 1)); else sender.sendMessage("Usage: /forager contribute <item> <amount>"); return true; }
+        if(root.equals("talk") || root.equals("trade") || root.equals("service")) {
+            Player p=player(sender);if(p==null)return true;
+            if(args.length<2){sender.sendMessage("/forager "+root+" <npc role>");return true;}
+            if(root.equals("talk"))plugin.openProgression().dialogue(p,args[1],args.length>2?args[2]:"greeting");
+            else if(root.equals("trade"))plugin.openProgression().shop(p,args[1]);
+            else plugin.openProgression().service(p,args[1]);return true;
+        }
         if (root.equals("wagon")) return wagon(sender, Arrays.copyOfRange(args, 1, args.length));
         if (!sender.hasPermission("forager.admin")) { sender.sendMessage(Component.text("You do not have permission.", NamedTextColor.RED)); return true; }
         try {
             switch (root) {
                 case "give" -> { if (args.length < 3) throw new IllegalArgumentException("/forager give <player> <item> [amount]"); Player target = target(sender, args[1]); require(target); target.getInventory().addItem(plugin.items().create(args[2], args.length > 3 ? integer(args[3], 1) : 1)); }
-                case "build" -> sender.sendMessage("FORAGER release 0.16.0-alpha.7 | build "+plugin.getPluginMeta().getVersion()+" | state schema 2 | clothing revision 7");
+                case "build" -> sender.sendMessage("FORAGER release 0.16.0-alpha.9 | build "+plugin.getPluginMeta().getVersion()+" | state schema 2 | clothing revision 8");
                 case "inspect" -> {Player p=player(sender);require(p);var stack=p.getInventory().getItemInMainHand();sender.sendMessage("Item: "+plugin.items().id(stack).orElse("vanilla")+" | carrier "+stack.getType());if(stack.hasItemMeta()){var meta=stack.getItemMeta();sender.sendMessage("Model: "+meta.getItemModel()+" | revision "+meta.getPersistentDataContainer().getOrDefault(plugin.keys().itemRevision,PersistentDataType.INTEGER,0));if(meta.hasEquippable())sender.sendMessage("Equipment: "+meta.getEquippable().getSlot()+" | asset "+meta.getEquippable().getModel());}}
 
                 case "setup" -> { DeploymentDiagnostics.report(plugin,sender); sender.sendMessage("Finale blockers: "+plugin.openProgression().blockers()); sender.sendMessage("Party capacity: "+Bukkit.getMaxPlayers()+" slots; required "+plugin.getConfig().getInt("campaign.minimum-finale-players",6)); }
@@ -101,13 +108,14 @@ public final class ForagerCommand implements CommandExecutor, TabCompleter {
 
     private boolean wagon(CommandSender sender, String[] args) {
         Player player = player(sender); if (player == null) return true;
-        if (args.length == 0) { sender.sendMessage("/forager wagon <spawn|load|board|storage>"); return true; }
+        if (args.length == 0) { sender.sendMessage("/forager wagon <spawn|load|unload|board|storage>"); return true; }
         switch (args[0].toLowerCase(Locale.ROOT)) {
             case "spawn" -> { if (!sender.hasPermission("forager.admin") && !plugin.items().consume(player.getInventory(), "freight_wagon", 1)) { sender.sendMessage("You need a Freight Wagon item."); return true; } plugin.wagons().spawn(player.getLocation(), player); sender.sendMessage("Freight wagon placed."); }
             case "load" -> sender.sendMessage("Loaded " + plugin.wagons().loadNearby(player) + " villagers into rear seats.");
+            case "unload" -> sender.sendMessage("Unloaded "+plugin.wagons().unloadNearby(player)+" passengers safely.");
             case "board" -> sender.sendMessage(plugin.wagons().board(player) ? "You board the rear bench." : "No open wagon seat nearby.");
             case "storage" -> plugin.wagons().openPage(player, args.length > 1 ? integer(args[1], 1) : 1);
-            default -> sender.sendMessage("/forager wagon <spawn|load|board|storage 1|2>");
+            default -> sender.sendMessage("/forager wagon <spawn|load|unload|board|storage 1|2>");
         }
         return true;
     }
@@ -246,7 +254,7 @@ public final class ForagerCommand implements CommandExecutor, TabCompleter {
         if (args.length == 3 && args[0].equalsIgnoreCase("testmode") && args[1].equalsIgnoreCase("solo")) return filter(args[2], List.of("on", "off"));
         if (args.length == 2 && args[0].equalsIgnoreCase("npc")) return List.of("spawn");
         if (args.length == 3 && args[0].equalsIgnoreCase("npc")) return filter(args[2], new ArrayList<>(NpcService.TYPES));
-        if (args.length == 2 && args[0].equalsIgnoreCase("wagon")) return filter(args[1], List.of("spawn", "load", "board", "storage"));
+        if (args.length == 2 && args[0].equalsIgnoreCase("wagon")) return filter(args[1], List.of("spawn", "load", "unload", "board", "storage"));
         if (args.length == 2 && args[0].equalsIgnoreCase("finale")) return filter(args[1], List.of("setarena", "status", "start", "reset", "test"));
         if (args.length == 3 && args[0].equalsIgnoreCase("finale") && args[1].equals("test")) return filter(args[2],List.of("start","stop"));
         if (args.length == 2 && args[0].equalsIgnoreCase("campaign")) return filter(args[1], List.of("setmine", "objective"));

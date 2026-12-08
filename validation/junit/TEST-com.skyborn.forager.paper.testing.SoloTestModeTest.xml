@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.skyborn.forager.paper.testing.SoloTestModeTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-12-06T20:26:30.896Z" hostname="116556d64299" time="0.003">
+  <properties/>
+  <testcase name="normalModeRejectsDuplicateDepositors()" classname="com.skyborn.forager.paper.testing.SoloTestModeTest" time="0.001"/>
+  <testcase name="filledBeaconNeverAcceptsAnotherSigil()" classname="com.skyborn.forager.paper.testing.SoloTestModeTest" time="0.0"/>
+  <testcase name="defaultMultiplayerCountsArePreserved()" classname="com.skyborn.forager.paper.testing.SoloTestModeTest" time="0.0"/>
+  <testcase name="soloModeAllowsOnePlayerAcrossDifferentBeacons()" classname="com.skyborn.forager.paper.testing.SoloTestModeTest" time="0.001"/>
+  <testcase name="soloModeUsesOneExplorerAtEveryPlayerGate()" classname="com.skyborn.forager.paper.testing.SoloTestModeTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

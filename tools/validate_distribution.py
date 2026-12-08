@@ -24,9 +24,12 @@ def dimensions(p):
 with zipfile.ZipFile(jar) as z:
     names = set(z.namelist())
     check('plugin.yml' not in names, 'Only the Paper plugin descriptor is present')
+    release = json.loads(z.read('release.json'))
+    check(release == json.loads((RES / 'release.json').read_text()), 'JAR semantic release metadata matches source')
     descriptor = z.read('paper-plugin.yml').decode()
     check(f"version: '{version}'" in descriptor, 'Descriptor contains the build version')
     check("api-version: '26.3'" in descriptor and 'bootstrapper: com.skyborn.forager.paper.ForagerPaperBootstrap' in descriptor, 'Paper 26.3 bootstrapper is declared')
+    check(json.loads(z.read('datapack/pack.mcmeta'))['pack']['description'].startswith('FORAGER ' + release['release'] + ' |'), 'Embedded datapack label matches semantic release')
     check('com/skyborn/forager/paper/ForagerPaperBootstrap.class' in names, 'Bootstrap class is packaged')
     check('com/skyborn/forager/paper/world/StationCarrierPolicy.class' in names, 'Station migration is packaged')
     expected = {f'datapack/{p.relative_to(RES / "datapack").as_posix()}': p for p in (RES / 'datapack').rglob('*') if p.is_file()}
@@ -35,6 +38,9 @@ with zipfile.ZipFile(jar) as z:
     check(all(z.read(n) == p.read_bytes() for n, p in expected.items()), 'Every embedded datapack byte matches validated source')
     check(not any(n.startswith('resource-pack/') for n in names), 'Client pack stays outside the plugin JAR')
 with zipfile.ZipFile(pack) as z:
+    metadata = json.loads(z.read('pack.mcmeta'))
+    check(metadata['pack']['description'].startswith('FORAGER ' + release['release'] + ' |'), 'Resource pack label matches semantic release, including commit-ID builds')
+    check(json.loads(z.read('forager-release.json')) == release, 'Java pack and JAR identify the same release and clothing revision')
     expected = {p.relative_to(RES / 'resource-pack').as_posix(): p for p in (RES / 'resource-pack').rglob('*') if p.is_file()}
     actual = {n for n in z.namelist() if not n.endswith('/')}
     check(actual == expected.keys(), 'Resource ZIP inventory matches source')
@@ -50,6 +56,8 @@ for mask in (textures / 'trims/entity').rglob('*.png'):
     metadata = json.loads(Path(str(mask) + '.mcmeta').read_text())
     check(metadata == {'palette': {'base_palette': 'forager:trim_base'}}, f'26.3 palette metadata: {mask.relative_to(textures)}')
 check(not (RES / 'resource-pack/assets/minecraft/atlases/armor_trims.json').exists(), 'Obsolete armor trim atlas is absent')
+companion = json.loads((ROOT / 'bedrock-clothing/manifest.json').read_text())
+check(companion['header']['name'] == 'FORAGER ' + release['release'].split('0.16.0-')[-1] + ' Clothing', 'Experimental Bedrock pack label matches release')
 result = {'result': 'PASS', 'checks': checks, 'artifacts': {str(p.relative_to(ROOT)): {'sha256': hashlib.sha256(p.read_bytes()).hexdigest(), 'sha1': hashlib.sha1(p.read_bytes()).hexdigest(), 'size_bytes': p.stat().st_size} for p in [jar, pack]}}
 (ROOT / 'build/distribution-validation.json').write_text(json.dumps(result, indent=2) + '\n')
 print(f'Distribution validation passed: {len(checks)} checks.')

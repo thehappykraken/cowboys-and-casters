@@ -698,7 +698,7 @@
     "id": "blast_tier2",
     "role": "arcanist",
     "tier": 3,
-    "result": "scroll_fire_bolt",
+    "result": "scroll_repulse",
     "amount": 1,
     "cost": {
       "minecraft:emerald": 16,
@@ -748,7 +748,7 @@
     "id": "strike_tier2",
     "role": "arcanist",
     "tier": 3,
-    "result": "scroll_force_lance",
+    "result": "scroll_fire_strike",
     "amount": 1,
     "cost": {
       "minecraft:emerald": 16,
@@ -798,7 +798,7 @@
     "id": "darkness_tier2",
     "role": "arcanist",
     "tier": 3,
-    "result": "scroll_umbral_snare",
+    "result": "scroll_umbral_drain",
     "amount": 1,
     "cost": {
       "minecraft:emerald": 16,
@@ -831,5 +831,28 @@
       "relic_shard": 20
     },
     "cap": -1
+  },
+  {
+    "id": "stable_harness",
+    "role": "stable_keeper",
+    "tier": 0,
+    "result": "horse_harness",
+    "amount": 1,
+    "cost": {
+      "minecraft:emerald": 8,
+      "minecraft:leather": 4
+    },
+    "cap": 0
+  },
+  {
+    "id": "stable_lead",
+    "role": "stable_keeper",
+    "tier": 0,
+    "result": "minecraft:lead",
+    "amount": 1,
+    "cost": {
+      "minecraft:emerald": 3
+    },
+    "cap": 0
   }
 ]

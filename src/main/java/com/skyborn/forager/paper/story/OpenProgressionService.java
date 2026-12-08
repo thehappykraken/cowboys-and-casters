@@ -278,16 +278,7 @@ public final class OpenProgressionService implements Listener {
         if(raw.equals("arcane_set"))return List.of(material("arcane_hood",1),material("arcane_robe",1),material("arcane_leggings",1));
         if(raw.endsWith("_kit")) {
             String affinity=raw.substring(0,raw.length()-4);
-            String scroll=switch(affinity) {
-                case "flame"->"flame_wave";
-                case "frost"->"ice_wall";
-                case "wind"->"wind_wall";
-                case "light","defense"->"healing_circle";
-                case "blast"->"flame_wave";
-                case "strike"->"force_lance";
-                default->"umbral_snare";
-            }
-            ;
+            String scroll=com.skyborn.forager.paper.magic.AffinityLoadouts.starterStaffSpell(com.skyborn.forager.paper.magic.MagicAffinity.parse(affinity));
             return List.of(material(affinity+"_staff",1),material("scroll_"+scroll,1));
         }
         String[] bits=raw.split("\\*");
@@ -366,36 +357,122 @@ public final class OpenProgressionService implements Listener {
     private boolean nearNpc(Player p,String role) {
         return p.getWorld().getNearbyEntities(p.getLocation(),6,4,6).stream().anyMatch(e->role.equals(e.getPersistentDataContainer().get(plugin.keys().npcType,org.bukkit.persistence.PersistentDataType.STRING)));
     }
+    private String priceText(Map<String,Integer> cost) {
+        return cost.entrySet().stream().map(e->e.getValue()+" "+e.getKey().replace("minecraft:","").replace("forager:","").replace('_',' ')).collect(java.util.stream.Collectors.joining(", "));
+    }
+    private String stockRole(String role) { return role.equals("spellweaver")?"arcanist":role; }
     public void openRole(Player p,String role) {
-        Holder h=new Holder("role",role);
-        h.button(10,"shop:"+role,Material.EMERALD,"Trade","Stock expands with excavation.");
-        h.button(12,"talk:"+role,Material.WRITABLE_BOOK,"Talk");
-        h.button(14,"story",Material.BOOK,"Shared Story");
-        h.button(16,"rewards",Material.CHEST,"My Rewards");
-        if(role.equals("mine_foreman") && plugin.campaign().has("mine_opened"))h.button(22,"sample",Material.AMETHYST_SHARD,"Relic sample","Once per explorer after the mine is found.");
-        if(role.equals("blacksmith"))h.button(22,"equipment",Material.ANVIL,"Equipment upgrades","Available from the beginning.");
-        if(role.equals("arcanist")||role.equals("spellweaver"))h.button(22,"arcane",Material.AMETHYST_SHARD,"Study and focus workbench","World magic must be awakened.");
-        p.openInventory(h.inventory);
+        dialogue(p,role,"greeting");
     }
-    private void talk(Player p,String role) {
-        Holder h=new Holder("talk",role);
-        h.button(10,"lore:identity",Material.BOOK,"Who are you?");
-        h.button(12,"lore:ruins",Material.MAP,"The ruins");
-        h.button(14,"lore:excavation",Material.IRON_PICKAXE,"The current excavation");
-        h.button(16,"lore:specialty",Material.EMERALD,"Your specialty");
-        h.button(49,"role:"+role,Material.ARROW,"Back");
-        p.openInventory(h.inventory);
+    public void dialogue(Player p,String role,String topic) {
+        if(!com.skyborn.forager.paper.npc.NpcService.TYPES.contains(role) || !nearNpc(p,role)) {p.sendMessage("Move within six blocks of this NPC to speak or trade.");return;}
+        p.closeInventory();
+        String name=switch(role){case "orin"->"Orin";case "mine_foreman"->"Foreman";case "blacksmith"->"Quartermaster";case "arcanist"->"Arcane Scholar";case "spellweaver"->"Spellweaver";default->"Stable Keeper";};
+        String text=switch(topic) {
+            case "ruins"->"The Sunroad Shrine, Fallen Watchpost, Burial Vault and Grand Arcanum each preserve a different piece of our past. Find them in any order. The first discovery awakens magic for everyone; later discoveries bring us closer to the breach.";
+            case "excavation"->"The mine is shared work, not a race. Each project needs substantial contributions from several explorers. Your own discoveries earn personal rewards. "+plugin.community().status();
+            case "magic"->"A scroll teaches you a spell permanently. Study it at the Arcane Workbench, then hold a wand or staff and open the bench again. Raise the listed affinity ranks with shards, equip a spell, and right-click to cast. Learning and equipping are separate steps; equipping does not consume another scroll.";
+            case "specialty"->switch(role) {
+                case "mine_foreman"->"I buy ore and sell expedition supplies. Marking the mine opens excavation; you need not wait for anyone else's personal quests. Bring several active contributors for the larger projects.";
+                case "blacksmith"->"Weapons and equipment upgrades are available now. The Ancient Forge is different: only defeating the Sentinel in the real encounter opens it. A test encounter never grants that victory.";
+                case "arcanist","spellweaver"->"Wands and staffs learn different spells. Read the scroll for its focus type, mana cost and affinity ranks. Missing ranks are shown at the Workbench. Trade stock grows as our shared excavation advances.";
+                case "stable_keeper"->"Use a harness on a horse near your wagon. Choose Drive and steer with WASD; sneak to leave. The owner can Load villagers into rear seats and Unload passengers onto safe ground. Avoid cliffs, water and passages narrower than the wagon.";
+                default->"Bring your finds to the village. Ruins and antiquities tell different parts of the story, and excavation expands our trading stock. Check the shared story whenever you need to see what remains.";
+            };
+            default->switch(role) {
+                case "orin"->"Welcome, explorer. These ruins were a civilization before they became treasure. What would you like to know?";
+                case "mine_foreman"->"Mind your footing. The seam runs deeper than our maps. Need supplies, or a report on the dig?";
+                case "blacksmith"->"Good steel keeps an explorer alive. Let us see what you need before your next expedition.";
+                case "arcanist"->"Shards are more than precious stones. Once the old places awaken, they can give a focus its voice.";
+                case "spellweaver"->"A scroll is a lesson, not ammunition. Learn its pattern, prepare your focus, and the spell is yours to wield.";
+                default->"A good horse deserves a clear trail. I can help you harness a wagon and carry passengers safely.";
+            };
+        };
+        p.sendMessage(Component.text(name+": ",net.kyori.adventure.text.format.NamedTextColor.GOLD).append(Component.text(text,net.kyori.adventure.text.format.NamedTextColor.WHITE)));
+        Component links=Component.empty();
+        for(var e:Map.of("Ruins","ruins","Excavation","excavation","My craft","specialty","Magic","magic").entrySet())links=links.append(Component.text("["+e.getKey()+"] ",net.kyori.adventure.text.format.NamedTextColor.AQUA).clickEvent(net.kyori.adventure.text.event.ClickEvent.runCommand("/forager talk "+role+" "+e.getValue())));
+        links=links.append(Component.text("[Trade] ",net.kyori.adventure.text.format.NamedTextColor.GREEN).clickEvent(net.kyori.adventure.text.event.ClickEvent.runCommand("/forager trade "+role)))
+            .append(Component.text("[Services] ",net.kyori.adventure.text.format.NamedTextColor.YELLOW).clickEvent(net.kyori.adventure.text.event.ClickEvent.runCommand("/forager service "+role)))
+            .append(Component.text("[Shared story] ",net.kyori.adventure.text.format.NamedTextColor.GRAY).clickEvent(net.kyori.adventure.text.event.ClickEvent.runCommand("/forager story")))
+            .append(Component.text("[Rewards]",net.kyori.adventure.text.format.NamedTextColor.GRAY).clickEvent(net.kyori.adventure.text.event.ClickEvent.runCommand("/forager rewards")));
+        p.sendMessage(links);
     }
+    public void service(Player p,String role) {
+        if(!nearNpc(p,role)) {p.sendMessage("Move closer to the NPC.");return;}
+        switch(role) {
+            case "arcanist","spellweaver"->plugin.menus().openArcane(p);
+            case "blacksmith"->plugin.menus().openForge(p);
+            case "mine_foreman"->excavation(p);
+            case "stable_keeper"->p.sendMessage("Right-click the wagon for Drive, Rear Seat, Load villagers, Unload passengers and cargo.");
+            default->openStory(p);
+        }
+    }
+    private void talk(Player p,String role) {dialogue(p,role,"greeting");}
     private int tier() {
         if(plugin.campaign().has("complete"))return 5;
         return plugin.community().completedStages();
     }
-    private void shop(Player p,String role) {
-        Holder h=new Holder("shop",role);
-        int slot=0;
-        for(Trade t:trades.values())if(t.role().equals(role)&&t.tier()<=tier()&&(!t.id().equals("field_contract")||plugin.campaign().has("mine_opened")))h.button(slot++,"trade:"+t.id(),Material.EMERALD,t.result().replace('_',' ')+" x"+t.amount(),"Cost: "+t.cost(),t.cap()<0?"Once per explorer":t.cap()>0?"Limit "+t.cap()+" per UTC day":"No daily limit");
-        h.button(49,"role:"+role,Material.ARROW,"Back");
-        p.openInventory(h.inventory);
+    private record MerchantSession(Merchant merchant,String role,List<String> offers) {}
+    private final Map<UUID,MerchantSession> merchantSessions=new HashMap<>();
+    private final Set<UUID> purchasing=new HashSet<>();
+    private String limitKey(Player p,Trade t) {return p.getUniqueId()+"-"+t.id()+"-"+(t.cap()<0?"lifetime":java.time.LocalDate.now(java.time.ZoneOffset.UTC));}
+    private int remaining(Player p,Trade t) {return t.cap()==0?Integer.MAX_VALUE:Math.max(0,(t.cap()<0?1:t.cap())-daily.getOrDefault(limitKey(p,t),0));}
+    public void shop(Player p,String role) {
+        if(!nearNpc(p,role)) {p.sendMessage("Visit the NPC to trade.");return;}
+        var available=trades.values().stream().filter(t->t.role().equals(stockRole(role))&&t.tier()<=tier()&&(!t.id().equals("field_contract")||plugin.campaign().has("mine_opened"))).toList();
+        if(available.isEmpty()){dialogue(p,role,"specialty");p.sendMessage("No merchandise is available here yet.");return;}
+        Merchant merchant=Bukkit.createMerchant(Component.text(role.replace('_',' ')));
+        List<MerchantRecipe> recipes=new ArrayList<>();
+        for(Trade t:available) {
+            ItemStack result=material(t.result(),t.amount());
+            // Villager UI has only two inputs. Additional reagents are explicitly shown and
+            // paid by the same journaled transaction from the player's storage inventory.
+            if(t.cost().size()>2) {
+                var meta=result.getItemMeta();var lore=new ArrayList<>(meta.lore()==null?List.<Component>of():meta.lore());
+                lore.add(Component.text("Full price: "+priceText(t.cost()),net.kyori.adventure.text.format.NamedTextColor.YELLOW));meta.lore(lore);result.setItemMeta(meta);
+            }
+            var recipe=new MerchantRecipe(result,0,Math.max(1,remaining(p,t)),false);
+            recipe.setIgnoreDiscounts(true);
+            recipe.setUses(remaining(p,t)==0?1:0);
+            int count=0;for(var cost:t.cost().entrySet()){if(count++==2)break;recipe.addIngredient(material(cost.getKey(),cost.getValue()));}
+            recipes.add(recipe);
+        }
+        merchant.setRecipes(recipes);
+        // Close previous screen before installing the new session so its close event cannot remove it.
+        p.closeInventory();
+        merchantSessions.put(p.getUniqueId(),new MerchantSession(merchant,role,available.stream().map(Trade::id).toList()));
+        p.openMerchant(merchant,true);
+        p.sendMessage("Select an offer and click its result to purchase one bundle. Limits apply per explorer. Extra reagents, if any, are listed on the result.");
+    }
+    @EventHandler(priority=EventPriority.HIGHEST,ignoreCancelled=true)
+    public void purchase(io.papermc.paper.event.player.PlayerPurchaseEvent e) {
+        Player p=e.getPlayer();var session=merchantSessions.get(p.getUniqueId());
+        if(session==null || session.merchant()!=e.getMerchant())return;
+        e.setCancelled(true);
+        if(!(p.getOpenInventory().getTopInventory() instanceof MerchantInventory inventory))return;
+        int index=inventory.getSelectedRecipeIndex();
+        if(index<0||index>=session.offers().size()||!purchasing.add(p.getUniqueId()))return;
+        String offer=session.offers().get(index);
+        Bukkit.getScheduler().runTask(plugin,()-> {
+            try {
+                if(!p.isOnline() || p.getOpenInventory().getTopInventory()!=inventory || merchantSessions.get(p.getUniqueId())!=session)return;
+                // Return escrow inputs before charging storage through the existing write-ahead journal.
+                ItemStack[] snapshot=Arrays.stream(p.getInventory().getStorageContents()).map(v->v==null?null:v.clone()).toArray(ItemStack[]::new);
+                List<ItemStack> inputs=new ArrayList<>();for(int i=0;i<2;i++){var item=inventory.getItem(i);if(item!=null&&!item.isEmpty())inputs.add(item.clone());}
+                for(var item:inputs)if(!p.getInventory().addItem(item).isEmpty()) {
+                    p.getInventory().setStorageContents(snapshot);p.sendMessage("Free two inventory slots before trading. Your payment is still in the merchant slots.");return;
+                }
+                inventory.setItem(0,null);inventory.setItem(1,null);
+                boolean bought=trade(p,offer);
+                if(bought)p.sendMessage("Purchased "+trades.get(offer).result().replace('_',' ')+". Delivered to your inventory or pending rewards.");
+                // Reopening returns any remaining native escrow and updates per-player stock.
+                shop(p,session.role());
+            } finally {purchasing.remove(p.getUniqueId());}
+        });
+    }
+    @EventHandler public void merchantClosed(InventoryCloseEvent e) {
+        var session=merchantSessions.get(e.getPlayer().getUniqueId());
+        if(session!=null && e.getInventory() instanceof MerchantInventory inv && inv.getMerchant()==session.merchant())merchantSessions.remove(e.getPlayer().getUniqueId());
     }
     public void excavation(Player p) {
         Holder h=new Holder("excavation","Excavation Ledger");
@@ -566,15 +643,15 @@ public final class OpenProgressionService implements Listener {
     }
     public boolean trade(Player p,String id) {
         Trade t=trades.get(id);
-        if(t==null||!nearNpc(p,t.role())||t.tier()>tier()||t.id().equals("field_contract")&&!plugin.campaign().has("mine_opened"))return false;
+        if(t==null||!(nearNpc(p,t.role()) || t.role().equals("arcanist")&&nearNpc(p,"spellweaver"))||t.tier()>tier()||t.id().equals("field_contract")&&!plugin.campaign().has("mine_opened"))return false;
         String day=java.time.LocalDate.now(java.time.ZoneOffset.UTC).toString();
         String key=p.getUniqueId()+"-"+id+"-"+(t.cap()<0?"lifetime":day);
         if(t.cap()!=0&&daily.getOrDefault(key,0)>=(t.cap()<0?1:t.cap())) {
-            p.sendMessage("Daily limit reached. Resets at 00:00 UTC.");
+            p.sendMessage(t.cap()<0?"This offer can be purchased only once per explorer.":"Daily limit reached. Resets at 00:00 UTC.");
             return false;
         }
         for(var c:t.cost().entrySet())if(count(p,c.getKey())<c.getValue()) {
-            p.sendMessage("Requires "+t.cost());
+            p.sendMessage("Requires "+priceText(t.cost()));
             return false;
         }
         return plugin.transactions().execute(p,t.cost(),List.of(material(t.result(),t.amount())),"shop",key);

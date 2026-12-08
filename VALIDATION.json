@@ -1,0 +1,55 @@
+{
+  "release": "0.16.0-alpha.9",
+  "paper": "26.3 build 253",
+  "java": 25,
+  "junit": {
+    "tests": 32,
+    "failures": 0,
+    "errors": 0
+  },
+  "paper_main_checks": 54,
+  "paper_restart_checks": 6,
+  "phone_helper_checks": 5,
+  "distribution_checks": 39,
+  "verified": [
+    "villager and eight seats survive real chunk unload and reload",
+    "passenger records retained while unloaded",
+    "villager passenger and cargo survive restart from unloaded state",
+    "missing driver seat and wagon display repaired",
+    "duplicate study scroll stacks grouped with quantities",
+    "36 unique scrolls reachable across study pages",
+    "horse direct riding blocked while hitched",
+    "nonowner unhitch rejected and owner control click succeeds",
+    "all eight affinity upgrade offers use matching-affinity wand spells",
+    "all eight starter staff rewards qualify without further affinity ranks",
+    "JAR and pack semantic release labels agree"
+  ],
+  "limitations": [
+    "No graphical Minecraft client or MJLauncher rendering check",
+    "Experimental Bedrock clothing not client-tested",
+    "Full production multiplayer progression/finale and crash fault injection remain acceptance work",
+    "Native merchant output resolution and handler tested; no real client click automation"
+  ],
+  "artifacts": {
+    "forager-bedrock-clothing-0.16.0-alpha.9.mcpack": {
+      "bytes": 187532,
+      "sha256": "0b6111fab4ffa6e755a060ee4bede85831da4b3c430dc73d308a628be66c3cf6",
+      "sha1": "e320109dd56e2ad818ef76d3198bbfb9392f28ce"
+    },
+    "forager-datapack-0.16.0-alpha.9.zip": {
+      "bytes": 165984,
+      "sha256": "7d480bbadb4903d9d2819b69d7b43a120b1764588d617351a3eba092194b637c",
+      "sha1": "cb4d782e4ea3a377b68337c51351c704ef7162b6"
+    },
+    "forager-paper-0.16.0-alpha.9.jar": {
+      "bytes": 508741,
+      "sha256": "6dfb4835460dab5c52bce3a06d18fe95e3bd6a6df6bdf4807b675b063296ac99",
+      "sha1": "3b83ac717c795dd3e9ba8d0854fb25a4511e8293"
+    },
+    "forager-resource-pack-0.16.0-alpha.9.zip": {
+      "bytes": 24142115,
+      "sha256": "593c9c4a85535c7d91b80683b35e0cac9f667f7421f2e618f20ae62e18863aed",
+      "sha1": "98b40b40947197c9a05d47647ce976c58da74b20"
+    }
+  }
+}

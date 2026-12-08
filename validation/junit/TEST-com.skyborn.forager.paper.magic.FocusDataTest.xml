@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.skyborn.forager.paper.magic.FocusDataTest" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-12-06T20:26:30.844Z" hostname="116556d64299" time="0.019">
+  <properties/>
+  <testcase name="encodedFocusRoundTripsWithoutLosingSelection()" classname="com.skyborn.forager.paper.magic.FocusDataTest" time="0.015"/>
+  <testcase name="shardCostsGrowAndRanksStopAtEight()" classname="com.skyborn.forager.paper.magic.FocusDataTest" time="0.001"/>
+  <testcase name="spellRequirementsUseAllRequiredAffinities()" classname="com.skyborn.forager.paper.magic.FocusDataTest" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

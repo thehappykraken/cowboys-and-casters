@@ -79,6 +79,7 @@ implements Listener {
     private final Set<UUID> conduitIds = new LinkedHashSet<UUID>();
     private Location arena;
     private UUID sentinelId;
+    private final java.util.Map<UUID,ItemDisplay> actorVisuals=new java.util.HashMap<>();
     private boolean victory;
     private final Set<String> depositTransactions=new LinkedHashSet<>();
     private String roundId=UUID.randomUUID().toString();
@@ -274,12 +275,13 @@ implements Listener {
                 this.applyHealth((LivingEntity)ravager, d3);
                 ravager.setRemoveWhenFarAway(false);
                 ravager.setInvisible(true);
+                var size=ravager.getAttribute(org.bukkit.attribute.Attribute.SCALE);if(size!=null)size.setBaseValue(1.45);
             });
             if (!ravager2.isValid()) {
                 throw new IllegalStateException("Sentinel spawn was cancelled");
             }
             this.sentinelId = ravager2.getUniqueId();
-            this.spawnVisual((LivingEntity)ravager2, "sentinel_entity", new Vector3f(1.0f, 1.0f, 1.0f), arrayList);
+            this.spawnVisual((LivingEntity)ravager2, "sentinel_entity", new Vector3f(3.2f/1.5f), arrayList);
             this.bar = Bukkit.createBossBar((String)"Breach Sentinel | Conduits 6/6", (BarColor)BarColor.PURPLE, (BarStyle)BarStyle.SEGMENTED_6, (BarFlag[])new BarFlag[0]);
             if(!testing)this.campaign.advance("finale");
             this.save();
@@ -341,15 +343,25 @@ implements Listener {
                 itemStack = this.items.create(string.equals("sentinel_entity") ? "sentinel_shard" : "sigil_beacon");
             }
             itemDisplay.setItemStack(itemStack);
+            itemDisplay.setTeleportDuration(1);
             itemDisplay.setPersistent(false);
+            itemDisplay.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.NONE);
             itemDisplay.setTransformation(new Transformation(new Vector3f(), new Quaternionf(), vector3f, new Quaternionf()));
             itemDisplay.getPersistentDataContainer().set(this.keys.finaleActor, PersistentDataType.STRING, ("visual:" + String.valueOf(livingEntity.getUniqueId())));
         });
-        if (!itemDisplay2.isValid() || !livingEntity.addPassenger((Entity)itemDisplay2)) {
+        actorVisuals.put(livingEntity.getUniqueId(),itemDisplay2);
+        if (!itemDisplay2.isValid()) {
             throw new IllegalStateException("Could not attach " + string + " display");
         }
     }
 
+    public void tickVisuals() {
+        actorVisuals.entrySet().removeIf(entry -> {
+            var actor=Bukkit.getEntity(entry.getKey());var display=entry.getValue();
+            if(actor==null || !actor.isValid() || !display.isValid()){display.remove();return true;}
+            display.teleport(actor.getLocation());return false;
+        });
+    }
     public void tick() {
         int n;
         if (!this.active()) {
