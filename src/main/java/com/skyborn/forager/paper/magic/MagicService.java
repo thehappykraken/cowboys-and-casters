@@ -73,6 +73,16 @@ public final class MagicService implements Listener {
         var spell = SpellCatalog.get(data.selectedSpell());
         if (spell == null || !data.loadedSpells().contains(spell.id())) { caster.sendMessage(Component.text("This focus has no selected spell.", NamedTextColor.RED)); return false; }
         if (!profile.spells().contains(spell.id()) || !data.qualifies(spell) || (spell.focusType().name().equals("STAFF") != items.id(focusStack).orElse("").contains("staff"))) { caster.sendMessage(Component.text("This focus lacks the required shard affinities.", NamedTextColor.RED)); return false; }
+        int range = has(caster,"fine_focus") ? 44 : 36;
+        var aim = caster.getWorld().rayTrace(caster.getEyeLocation(),caster.getEyeLocation().getDirection(),range,
+                org.bukkit.FluidCollisionMode.NEVER,true,has(caster,"fine_focus") ? 0.65 : 0.3,
+                entity -> entity instanceof LivingEntity living && directTarget(caster,living));
+        LivingEntity aimedEntity = aim != null && aim.getHitEntity() instanceof LivingEntity living ? living : null;
+        Location lightningPoint = aimedEntity != null ? aimedEntity.getLocation() :
+                aim != null && aim.getHitBlock() != null ? aim.getHitPosition().toLocation(caster.getWorld()) : null;
+        if ((requiresEntity(spell.id()) && aimedEntity == null) || (spell.id().equals("call_lightning") && lightningPoint == null)) {
+            caster.sendActionBar(Component.text("Aim at a valid target. No mana spent.", NamedTextColor.GRAY)); return false;
+        }
         int quickcasting = enchantment(focusStack, "quickcasting");
         long now = System.currentTimeMillis();
         if (castCooldown.getOrDefault(caster.getUniqueId(), 0L) > now) { caster.sendActionBar(Component.text("The focus is still recovering.")); return false; }
@@ -93,7 +103,7 @@ public final class MagicService implements Listener {
         for (ItemStack armor : caster.getInventory().getArmorContents()) lingering += enchantment(armor, "lingering");
         castDuration = 1.0 + lingering * 0.15 + equipmentRanks(caster, focusStack, "duration") * 0.05;
         castBonusTicks=has(caster,"lingering_field") ? 60 : 0;
-        try { perform(caster, spell.id(), spell.tier()); }
+        try { perform(caster, spell.id(), spell.tier(), aimedEntity, lightningPoint); }
         finally { castPower = 1; castRadius = 0; castDuration = 1; castBonusTicks=0; }
         if (channeled) caster.sendActionBar(Component.text("Channeling preserved your mana.", NamedTextColor.AQUA));
         caster.getWorld().playSound(caster.getLocation(), Sound.BLOCK_AMETHYST_BLOCK_CHIME, 0.8f, 1.2f);
@@ -109,8 +119,7 @@ public final class MagicService implements Listener {
         return slots + equipmentRank(stack,"capacity");
     }
     public boolean canUse(Player player,ItemStack stack) { return items.id(stack).map(id -> id.endsWith("_wand") || id.endsWith("_staff") || id.equals("staff_of_the_pact_keeper")).orElse(false); }
-    private void perform(Player caster, String id, int tier) {
-        LivingEntity target = target(caster, has(caster,"fine_focus") ? 44 : 36);
+    private void perform(Player caster, String id, int tier, LivingEntity target, Location lightningPoint) {
         switch (id) {
             case "ember_spark", "fire_bolt", "fire_strike" -> single(caster, target, 3 + tier * 3, Particle.FLAME, 50 + tier * 30, PotionEffectType.WEAKNESS);
             case "frostbite", "ice_shard", "frostbind" -> single(caster, target, 2 + tier * 2.5, Particle.SNOWFLAKE, 0, PotionEffectType.SLOWNESS);
@@ -138,7 +147,10 @@ public final class MagicService implements Listener {
             case "ice_wall" -> wall(caster,false);
             case "wind_wall" -> wall(caster,true);
             case "tempest" -> field(caster,8,4,Particle.GUST,false,PotionEffectType.SLOWNESS,false);
-            case "call_lightning" -> { if (target != null) { target.getWorld().strikeLightningEffect(target.getLocation()); deal(target,12,caster); } }
+            case "call_lightning" -> {
+                lightningPoint.getWorld().strikeLightningEffect(lightningPoint);
+                if (target != null) deal(target,12 * castPower,caster);
+            }
             case "nightfall", "eclipse" -> { caster.addPotionEffect(new PotionEffect(PotionEffectType.INVISIBILITY, duration(180), 0)); area(caster, 9, 4, Particle.SQUID_INK, false, PotionEffectType.WEAKNESS); }
             case "summon_undead" -> summonUndead(caster);
             case "resurrection" -> {
@@ -149,11 +161,16 @@ public final class MagicService implements Listener {
         }
     }
 
-    private LivingEntity target(Player caster, int range) {
-        var hit = caster.getWorld().rayTrace(caster.getEyeLocation(),caster.getEyeLocation().getDirection(),range,
-                org.bukkit.FluidCollisionMode.NEVER,true,has(caster,"fine_focus") ? 0.65 : 0.3,
-                entity -> entity instanceof LivingEntity living && hostile(caster,living));
-        return hit != null && hit.getHitEntity() instanceof LivingEntity living ? living : null;
+    private static boolean requiresEntity(String spell) {
+        return java.util.Set.of("ember_spark","fire_bolt","fire_strike","frostbite","ice_shard","frostbind",
+                "gust","force_tap","gleam","arcane_jab","umbral_drain").contains(spell);
+    }
+    private boolean directTarget(Player caster, LivingEntity entity) {
+        return entity != caster && entity.isValid() && !entity.isDead()
+                && !(entity instanceof Player) && !(entity instanceof org.bukkit.entity.ArmorStand)
+                && !entity.isInvulnerable()
+                && !entity.getPersistentDataContainer().has(keys.npcType,PersistentDataType.STRING)
+                && !entity.getPersistentDataContainer().has(keys.summonOwner,PersistentDataType.STRING);
     }
 
     private void single(Player caster, LivingEntity target, double damage, Particle particle, int fireTicks, PotionEffectType effect) {

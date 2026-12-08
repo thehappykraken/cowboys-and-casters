@@ -84,6 +84,8 @@ implements Listener {
             minecart.setGravity(false);
             minecart.setInvulnerable(true);
             minecart.setInvisible(true);
+            minecart.setVisibleByDefault(false);
+            minecart.setNoPhysics(true);
             minecart.setDerailedVelocityMod(new Vector(1,1,1));
             minecart.setMaxSpeed(this.plugin.getConfig().getDouble("wagons.max-speed", 0.28));
             minecart.getPersistentDataContainer().set(this.keys.wagon, PersistentDataType.STRING, uUID2.toString());
@@ -204,6 +206,9 @@ implements Listener {
             Entity entity;
             Minecart minecart = WagonService.loadedEntity(wagon.root(), Minecart.class);
             if (!minecart.isValid()) continue;
+            minecart.setVisibleByDefault(false);
+            minecart.setNoPhysics(true);
+            for (Player viewer : Bukkit.getOnlinePlayers()) if (viewer.canSee(minecart)) viewer.hideEntity(plugin,minecart);
             Wagon wagon2 = this.reconnect(wagon, minecart);
             restorePassengers(wagon2);
             Player player = wagon2.seats().get(0).getPassengers().stream().filter(Player.class::isInstance).map(Player.class::cast).findFirst().orElse(null);
@@ -230,9 +235,11 @@ implements Listener {
             }
             String string = (String)wagon2.root().getPersistentDataContainer().get(this.keys.wagonHorse, PersistentDataType.STRING);
             if (string == null || !((entity = Bukkit.getEntity((UUID)UUID.fromString(string))) instanceof Horse) || !(horse = (Horse)entity).isValid() || !horse.getWorld().equals(location.getWorld())) continue;
+            lockHorse(horse);
             Location location3 = groundFootprint(location.clone().add(vector.clone().multiply(2.4)), location.getY(),0.7);
             if(location3!=null && clearBody(location3,horse.getWidth()/2,horse.getHeight())) {
                 location3.setYaw(location.getYaw()); if(needsMove(horse,location3))horse.teleport(location3);
+                horse.setVelocity(new Vector());
             }
         }
     }
@@ -340,7 +347,7 @@ implements Listener {
         if (d == 0.0) {
             Location turned=minecart.getLocation();turned.setYaw(f);
             Location horseTurn=groundFootprint(turned.clone().add(turned.getDirection().setY(0).normalize().multiply(2.4)),turned.getY(),.7);
-            if(clearHull(turned) && horseTurn!=null && clearBody(horseTurn,.7,2))headings.put(controlled.id(),f);
+            if(clearHull(turned) && horseTurn!=null && clearBody(horseTurn,.7,2))moveAssembly(controlled,turned,horseTurn,f);
             minecart.setVelocity(new Vector());return;
         }
         Location facing = minecart.getLocation(); facing.setYaw(f); facing.setPitch(0);
@@ -354,7 +361,47 @@ implements Listener {
         // Authoritative short steps avoid derailed-minecart physics and one-block jitter.
         // Rotation in place is also checked by clearHull before moving either actor.
         minecart.setVelocity(new Vector());
-        if(minecart.teleport(target,TeleportFlag.EntityState.RETAIN_PASSENGERS))headings.put(controlled.id(),f);
+        moveAssembly(controlled,target,horseTarget,f);
+    }
+
+    private Horse hitchedHorse(Minecart cart) {
+        String id=cart.getPersistentDataContainer().get(keys.wagonHorse,PersistentDataType.STRING);
+        try { return id!=null && Bukkit.getEntity(UUID.fromString(id)) instanceof Horse horse && horse.isValid() ? horse : null; }
+        catch (IllegalArgumentException ignored) { return null; }
+    }
+    @EventHandler
+    public void onHorseLoad(org.bukkit.event.world.EntitiesLoadEvent event) {
+        for(Entity entity:event.getEntities())if(entity instanceof Horse horse && horse.getPersistentDataContainer().has(horseStateKey(),PersistentDataType.STRING)) {
+            boolean linked=wagons.values().stream().anyMatch(w->horse.getUniqueId().toString().equals(w.root().getPersistentDataContainer().get(keys.wagonHorse,PersistentDataType.STRING)));
+            if(linked)lockHorse(horse);else releaseHorse(horse);
+        }
+    }
+    private org.bukkit.NamespacedKey horseStateKey() { return new org.bukkit.NamespacedKey(plugin,"wagon_horse_state"); }
+    private void lockHorse(Horse horse) {
+        var pdc=horse.getPersistentDataContainer();
+        if(!pdc.has(horseStateKey(),PersistentDataType.STRING))pdc.set(horseStateKey(),PersistentDataType.STRING,horse.hasAI()+","+horse.hasGravity());
+        horse.setAI(false);horse.setGravity(false);horse.setVelocity(new Vector());
+    }
+    private void releaseHorse(Horse horse) {
+        String previous=horse.getPersistentDataContainer().get(horseStateKey(),PersistentDataType.STRING);
+        if(previous==null)return;
+        String[] values=previous.split(",");
+        horse.setAI(Boolean.parseBoolean(values[0]));horse.setGravity(values.length<2 || Boolean.parseBoolean(values[1]));
+        horse.getPersistentDataContainer().remove(horseStateKey());
+    }
+    // Both positions have been checked. If a plugin cancels either teleport, restore the horse.
+    private boolean moveAssembly(Wagon wagon,Location cartTarget,Location horseTarget,float yaw) {
+        Horse horse=hitchedHorse(wagon.root()); Location previous=horse==null?null:horse.getLocation();
+        if(horse!=null) {
+            if(!horse.getWorld().equals(cartTarget.getWorld()))return false;
+            lockHorse(horse);horseTarget.setYaw(yaw);horseTarget.setPitch(0);
+            if(needsMove(horse,horseTarget) && !horse.teleport(horseTarget))return false;
+        }
+        cartTarget.setYaw(yaw);cartTarget.setPitch(0);
+        if(!wagon.root().teleport(cartTarget,TeleportFlag.EntityState.RETAIN_PASSENGERS)) {
+            if(horse!=null)horse.teleport(previous);return false;
+        }
+        headings.put(wagon.id(),yaw);return true;
     }
 
     private Location groundFootprint(Location target,double previousY,double radius) {
@@ -417,6 +464,13 @@ implements Listener {
             horse = (Horse)object;
             if (this.items.is(player.getInventory().getItemInMainHand(), "horse_harness")) {
                 if(!horse.isEmpty()){playerInteractEntityEvent.setCancelled(true);player.sendMessage("Dismount the horse before hitching it to a wagon.");return;}
+                Wagon linked=this.wagons.values().stream().filter(w -> horse.getUniqueId().toString().equals(w.root().getPersistentDataContainer().get(keys.wagonHorse,PersistentDataType.STRING))).findFirst().orElse(null);
+                if(linked!=null) {
+                    playerInteractEntityEvent.setCancelled(true);
+                    if(owns(player,linked)) { lockHorse(horse);tick();player.sendMessage("Harness retained. Use wagon controls to drive or unhitch."); }
+                    else player.sendMessage("That horse is already harnessed.");
+                    return;
+                }
                 object = this.wagons.values().stream().filter(wagon -> wagon.root().getWorld().equals(horse.getWorld()) && wagon.root().getLocation().distanceSquared(horse.getLocation()) <= 64.0).min(Comparator.comparingDouble(wagon -> wagon.root().getLocation().distanceSquared(horse.getLocation()))).orElse(null);
                 if (object != null && !this.owns(player, (Wagon)object)) {
                     playerInteractEntityEvent.setCancelled(true);
@@ -427,9 +481,17 @@ implements Listener {
                     player.sendMessage((Component)Component.text((String)"No wagon is close enough.", (TextColor)NamedTextColor.RED));
                     return;
                 }
-                if (this.wagons.values().stream().anyMatch(w -> horse.getUniqueId().toString().equals(w.root().getPersistentDataContainer().get(this.keys.wagonHorse, PersistentDataType.STRING)))) {
-                    playerInteractEntityEvent.setCancelled(true); player.sendMessage("That horse is already harnessed."); return;
+                Horse previousHorse=hitchedHorse(((Wagon)object).root());
+                if(previousHorse!=null) { playerInteractEntityEvent.setCancelled(true);player.sendMessage("Unhitch the existing horse first.");return; }
+                Wagon selected=(Wagon)object;
+                Location origin=selected.root().getLocation();origin.setYaw(headings.getOrDefault(selected.id(),origin.getYaw()));origin.setPitch(0);
+                Location hitch=groundFootprint(origin.clone().add(origin.getDirection().multiply(2.4)),origin.getY(),.7);
+                if(hitch==null || !clearBody(hitch,horse.getWidth()/2,horse.getHeight())) {
+                    playerInteractEntityEvent.setCancelled(true);player.sendMessage("Move the wagon to clear, supported ground before hitching.");return;
                 }
+                hitch.setYaw(origin.getYaw());hitch.setPitch(0);
+                if(!horse.teleport(hitch)) { playerInteractEntityEvent.setCancelled(true);player.sendMessage("Horse could not reach the hitch.");return; }
+                lockHorse(horse);
                 ((Wagon)object).root().getPersistentDataContainer().set(this.keys.wagonHorse, PersistentDataType.STRING, horse.getUniqueId().toString());
                 playerInteractEntityEvent.setCancelled(true);
                 player.sendMessage((Component)Component.text((String)"Horse harnessed to wagon.", (TextColor)NamedTextColor.GOLD));
@@ -693,6 +755,7 @@ implements Listener {
     }
 
     public void removeVisuals() {
+        for(Wagon wagon:wagons.values()){Horse horse=hitchedHorse(wagon.root());if(horse!=null)releaseHorse(horse);}
         this.wagons.values().forEach(wagon -> {
             if (wagon.display().isValid()) {
                 wagon.display().remove();
@@ -724,6 +787,7 @@ implements Listener {
                 }
                 if (!wagon.seats().get(0).addPassenger((Entity)player)) break;
                 player.closeInventory();
+                player.sendMessage("Wagon view: press your Toggle Perspective key (F5 by default) for rear third person.");
                 break;
             }
             case 12: {
@@ -739,6 +803,7 @@ implements Listener {
             case 25: {
                 if(!owns(player,wagon)){player.sendMessage("Only the wagon owner may unhitch the horse.");break;}
                 if(!wagon.seats().get(0).isEmpty()){player.sendMessage("Leave the driver seat before unhitching.");break;}
+                Horse released=hitchedHorse(wagon.root());if(released!=null)releaseHorse(released);
                 wagon.root().getPersistentDataContainer().remove(keys.wagonHorse);save();player.sendMessage("Horse unhitched.");break;
             }
             case 14:

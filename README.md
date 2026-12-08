@@ -1,8 +1,8 @@
 # Cowboys & Casters: FORAGER Paper
 
-Release candidate `0.16.0-alpha.7`, targeting Paper 26.3 and Java 25.
+Release candidate `0.16.0-alpha.11`, targeting Paper 26.3 and Java 25.
 
-See [START_HERE.md](START_HERE.md) and [docs/ALPHA7_PATCH.md](docs/ALPHA7_PATCH.md) for the current behavior and migration guide. Older design documents describe their historical releases.
+See [START_HERE.md](START_HERE.md) and [ALPHA11_PATCH_NOTES.md](ALPHA11_PATCH_NOTES.md) for the current behavior and migration guide. Older design documents describe their historical releases.
 
 ```sh
 ./gradlew clean build

@@ -23,6 +23,30 @@
     {
       "type": "minecraft:single",
       "resource": "forager:item/visual/materials"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "forager:item/npc/orin_player"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "forager:item/npc/mine_foreman_player"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "forager:item/npc/blacksmith_player"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "forager:item/npc/arcanist_player"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "forager:item/npc/spellweaver_player"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "forager:item/npc/stable_keeper_player"
     }
   ]
 }

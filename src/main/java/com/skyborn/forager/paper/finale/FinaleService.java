@@ -333,7 +333,7 @@ implements Listener {
     }
 
     private void spawnVisual(LivingEntity livingEntity, String string, Vector3f vector3f, List<Entity> list) {
-        ItemDisplay itemDisplay2 = (ItemDisplay)livingEntity.getWorld().spawn(livingEntity.getLocation(), ItemDisplay.class, itemDisplay -> {
+        ItemDisplay itemDisplay2 = (ItemDisplay)livingEntity.getWorld().spawn(upright(livingEntity.getLocation()), ItemDisplay.class, itemDisplay -> {
             ItemStack itemStack;
             list.add((Entity)itemDisplay);
             try {
@@ -355,11 +355,12 @@ implements Listener {
         }
     }
 
+    private static Location upright(Location location) { location.setPitch(0); return location; }
     public void tickVisuals() {
         actorVisuals.entrySet().removeIf(entry -> {
             var actor=Bukkit.getEntity(entry.getKey());var display=entry.getValue();
             if(actor==null || !actor.isValid() || !display.isValid()){display.remove();return true;}
-            display.teleport(actor.getLocation());return false;
+            display.teleport(upright(actor.getLocation()));return false;
         });
     }
     public void tick() {

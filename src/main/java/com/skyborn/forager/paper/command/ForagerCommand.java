@@ -48,12 +48,18 @@ public final class ForagerCommand implements CommandExecutor, TabCompleter {
             else if(root.equals("trade"))plugin.openProgression().shop(p,args[1]);
             else plugin.openProgression().service(p,args[1]);return true;
         }
+        if (root.equals("evertorch")) {
+            sender.sendMessage("Evertorch: combine an Evertorch Ember, Blaze Rod and Stick vertically in a crafting table, or ask the Mine Foreman to assemble it after the first excavation stage.");
+            sender.sendMessage("The Mine Foreman sells embers at that stage. Hold the Evertorch in either hand for light; right-click a block with it in your main hand to place a torch (64 charges).");
+            if(plugin.getConfig().getBoolean("compatibility.disable-automatic-world-edits",false))sender.sendMessage("Held light is disabled by this server's automatic-world-edits setting.");
+            return true;
+        }
         if (root.equals("wagon")) return wagon(sender, Arrays.copyOfRange(args, 1, args.length));
         if (!sender.hasPermission("forager.admin")) { sender.sendMessage(Component.text("You do not have permission.", NamedTextColor.RED)); return true; }
         try {
             switch (root) {
                 case "give" -> { if (args.length < 3) throw new IllegalArgumentException("/forager give <player> <item> [amount]"); Player target = target(sender, args[1]); require(target); target.getInventory().addItem(plugin.items().create(args[2], args.length > 3 ? integer(args[3], 1) : 1)); }
-                case "build" -> sender.sendMessage("FORAGER release 0.16.0-alpha.9 | build "+plugin.getPluginMeta().getVersion()+" | state schema 2 | clothing revision 8");
+                case "build" -> sender.sendMessage("FORAGER release 0.16.0-alpha.11 | build "+plugin.getPluginMeta().getVersion()+" | state schema 2 | clothing revision 8");
                 case "inspect" -> {Player p=player(sender);require(p);var stack=p.getInventory().getItemInMainHand();sender.sendMessage("Item: "+plugin.items().id(stack).orElse("vanilla")+" | carrier "+stack.getType());if(stack.hasItemMeta()){var meta=stack.getItemMeta();sender.sendMessage("Model: "+meta.getItemModel()+" | revision "+meta.getPersistentDataContainer().getOrDefault(plugin.keys().itemRevision,PersistentDataType.INTEGER,0));if(meta.hasEquippable())sender.sendMessage("Equipment: "+meta.getEquippable().getSlot()+" | asset "+meta.getEquippable().getModel());}}
 
                 case "setup" -> { DeploymentDiagnostics.report(plugin,sender); sender.sendMessage("Finale blockers: "+plugin.openProgression().blockers()); sender.sendMessage("Party capacity: "+Bukkit.getMaxPlayers()+" slots; required "+plugin.getConfig().getInt("campaign.minimum-finale-players",6)); }

@@ -143,7 +143,7 @@ for spell in spells:
         fail(f"Spell has no scroll model: {spell}")
 
 magic_service = (JAVA / "com/skyborn/forager/paper/magic/MagicService.java").read_text(encoding="utf-8")
-implemented = set(re.findall(r'"([a-z_]+)"', magic_service[magic_service.index("switch (id)"):magic_service.index("private LivingEntity target")]))
+implemented = set(re.findall(r'"([a-z_]+)"', magic_service[magic_service.index("switch (id)"):magic_service.index("private static boolean requiresEntity")]))
 for spell in sorted(spells - implemented):
     fail(f"Spell has no runtime effect: {spell}")
 

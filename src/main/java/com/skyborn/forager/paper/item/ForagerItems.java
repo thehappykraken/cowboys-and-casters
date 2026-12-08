@@ -80,6 +80,17 @@ public final class ForagerItems {
             meta.setEquippable(equippable);
             if (meta instanceof LeatherArmorMeta leather) leather.setColor(id.equals("aurelian_fieldplate") ? Color.fromRGB(176, 116, 34) : Color.fromRGB(92, 45, 145));
         }
+        if (id.equals("cowboy_hat")) {
+            // An equippable non-armor item uses the native head item renderer, not an armor texture layer.
+            var equippable = meta.getEquippable();
+            equippable.setSlot(EquipmentSlot.HEAD);
+            equippable.setModel(null);
+            equippable.setAllowedEntities(org.bukkit.entity.EntityType.PLAYER);
+            equippable.setSwappable(true);
+            equippable.setDamageOnHurt(false);
+            equippable.setEquipSound(org.bukkit.Sound.ITEM_ARMOR_EQUIP_LEATHER);
+            meta.setEquippable(equippable);
+        }
         stack.setItemMeta(meta);
         if (id.endsWith("_shard")) {
             String affinity = id.substring(0, id.length() - "_shard".length());
@@ -201,6 +212,7 @@ public final class ForagerItems {
     }
 
     private int maxStack(String id) {
+        if (id.equals("cowboy_hat")) return 1;
         if (id.endsWith("_pick")) return 1;
         if (id.endsWith("_wand") || id.endsWith("_staff") || id.contains("blade") || id.equals("obsidian_messenger") || id.equals("aurelian_sunrise")) return 1;
         if (id.equals("arcane_hood") || id.equals("arcane_robe") || id.equals("arcane_leggings") || id.equals("aurelian_fieldplate") || id.contains("wagon") || id.contains("doors")) return 1;
@@ -220,9 +232,10 @@ public final class ForagerItems {
             case "deepvault_sigil" -> "One of six keys required to awaken the breach.";
             case "sentinel_shard" -> "A choice of four legendary relics waits within.";
             case "freight_wagon" -> "Carries passengers and 108 inventory slots.";
+            case "cowboy_hat" -> "Frontier headwear. Wear in the helmet slot; cosmetic only.";
             case "horse_harness" -> "Use near a wagon, then select a horse.";
-            case "evertorch" -> "Provides held light and places up to 64 temporary torches.";
-            case "arcane_robe", "arcane_hood", "arcane_leggings" -> "Purple and gold spellweaver attire. Accepts armor trims.";
+            case "evertorch" -> "Held light in either hand. Right-click blocks to place torches (64 charges).";
+            case "arcane_robe", "arcane_hood", "arcane_leggings" -> "Purple and gold spellweaver attire. Fixed color for now; accepts armor trims.";
             case "sentinel_blade" -> "Speed, lifesteal, and a chance to Thunderstrike.";
             case "aurelian_sunrise" -> "A radiant morningstar that shelters nearby allies.";
             case "staff_of_the_pact_keeper" -> "Spells cost 25% less mana.";

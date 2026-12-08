@@ -14,6 +14,8 @@ def entity_model(source,out,height):
  for e in elements:
   for key in ['from','to']:
    v=e[key];e[key]=[round(8+(v[0]-8)*scale,5),round(8+(v[1]-miny)*scale,5),round(8+(v[2]-8)*scale,5)]
- (a/f'models/item/{out}.json').write_text(json.dumps({'textures':{'atlas':d['texture'],'particle':'#atlas'},'elements':elements,'display':{'fixed':{'rotation':[0,180,0],'translation':[0,0,0],'scale':[1,1,1]}}},indent=2)+'\n')
-for id in ['orin','mine_foreman','blacksmith','arcanist','spellweaver','stable_keeper']:entity_model('npc_'+id,'npc_'+id,1.5)
-entity_model('breach_sentinel','sentinel_entity',1.5)
+ (a/f'models/item/{out}.json').write_text(json.dumps({'textures':{'atlas':d['texture'].replace('forager:visual/','forager:item/visual/'),'particle':'#atlas'},'elements':elements,'display':{'fixed':{'rotation':[0,180,0],'translation':[0,0,0],'scale':[1,1,1]}}},indent=2)+'\n')
+if __name__=='__main__':
+ entity_model('breach_sentinel','sentinel_entity',1.5)
+ from prepare_player_npcs import main
+ main()
