@@ -140,3 +140,4 @@ seal_of_the_first_expedition
 mine_found_pick
 scroll_force_lance
 scroll_umbral_snare
+cowboy_hat

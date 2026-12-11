@@ -1,1 +1,6 @@
-{"model":{"type":"minecraft:model","model":"forager:item/npc_orin"}}
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "forager:item/npc_orin"
+  }
+}

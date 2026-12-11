@@ -80,6 +80,19 @@
     "cap": 0
   },
   {
+    "id": "evertorch_assembly",
+    "role": "mine_foreman",
+    "tier": 1,
+    "result": "evertorch",
+    "amount": 1,
+    "cost": {
+      "evertorch_ember": 1,
+      "minecraft:blaze_rod": 1,
+      "minecraft:stick": 1
+    },
+    "cap": 0
+  },
+  {
     "id": "ledger",
     "role": "mine_foreman",
     "tier": 1,

@@ -105,7 +105,7 @@ public final class SpellCatalog {
             case "force_lance" -> "Strike hostiles along a focused arcane beam.";
             case "umbral_snare" -> "Damage and slow nearby hostiles with shadow bindings.";
             case "frost_nova" -> "Damage, repel, and freeze nearby hostiles.";
-            case "call_lightning" -> "Strike an exposed targeted creature with lightning.";
+            case "call_lightning" -> "Strike a targeted creature or block with lightning.";
             case "nightfall" -> "Hide yourself and weaken nearby hostiles in darkness.";
             case "summon_undead" -> "Summon up to three temporary Bound Dead.";
             case "resurrection" -> "Arm a 60-second ward that prevents one nearby ally's death.";

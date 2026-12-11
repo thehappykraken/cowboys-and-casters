@@ -1,6 +1,6 @@
 {
   "textures": {
-    "atlas": "forager:visual/materials",
+    "atlas": "forager:item/visual/materials",
     "particle": "#atlas"
   },
   "elements": [

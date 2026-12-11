@@ -16,6 +16,7 @@ public final class RecipeService {
     public RecipeService(Plugin plugin, ForagerItems items) { this.plugin = plugin; this.items = items; }
 
     public void register() {
+        shaped("cowboy_hat", new String[]{" L ", "LLL"}, 'L', Material.LEATHER);
         shaped("arcane_hood", new String[]{"FFF", "F F"}, 'F', "arcane_fabric");
         shaped("arcane_leggings", new String[]{"FFF", "F F", "F F"}, 'F', "arcane_fabric");
         var fabric=new ShapelessRecipe(new NamespacedKey(plugin,"arcane_fabric"),items.create("arcane_fabric",2)); fabric.addIngredient(4,Material.STRING);fabric.addIngredient(Material.AMETHYST_SHARD);Bukkit.addRecipe(fabric);

@@ -67,7 +67,7 @@ public final class NpcService implements Listener {
 
     private final java.util.Map<java.util.UUID, ItemDisplay> visuals = new java.util.HashMap<>();
     private void attachVisual(Villager npc, String type) {
-        ItemDisplay visual = npc.getWorld().spawn(npc.getLocation(), ItemDisplay.class, display -> {
+        ItemDisplay visual = npc.getWorld().spawn(upright(npc.getLocation()), ItemDisplay.class, display -> {
             display.setItemStack(items.create("npc_" + type));
             display.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.NONE);
             display.setTeleportDuration(1);
@@ -78,13 +78,14 @@ public final class NpcService implements Listener {
         });
         visuals.put(npc.getUniqueId(), visual);
     }
+    private static Location upright(Location location) { location.setPitch(0); return location; }
     private int scanTick;
     public void tick() {
         visuals.entrySet().removeIf(entry -> {
             var npc=org.bukkit.Bukkit.getEntity(entry.getKey());
             if(npc==null || !npc.isValid()) { entry.getValue().remove(); return true; }
             if(!entry.getValue().isValid())return true;
-            entry.getValue().teleport(npc.getLocation());
+            entry.getValue().teleport(upright(npc.getLocation()));
             return false;
         });
         if(scanTick++%20!=0)return;
