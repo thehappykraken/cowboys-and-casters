@@ -11,3 +11,7 @@ See [START_HERE.md](START_HERE.md) and [docs/ALPHA7_PATCH.md](docs/ALPHA7_PATCH.
 Install the regular JAR in `build/libs`, not the sources JAR. Its datapack is embedded. Matching Java and experimental Bedrock clothing packs are in `build/distributions`.
 
 Definitions: `src/main/resources/advancement-rewards.json` and `src/main/resources/traders.json`. Paper source, unpacked datapack, Java pack source, Bedrock clothing source and Geyser mappings are included.
+
+## License
+
+Released under the [MIT License](LICENSE). The files under `src/main/resources/resource-pack/assets/minecraft/` override vanilla Minecraft assets and are not covered by this license; Minecraft is a trademark of Mojang AB and this project is not affiliated with Mojang or Microsoft.

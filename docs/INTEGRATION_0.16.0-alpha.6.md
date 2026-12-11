@@ -30,7 +30,7 @@ Finale health is clamped to the actual server limit. Failed starts clean up spaw
 | forager-mc-server | Replace the existing FORAGER JAR in `plugins/` with `forager-paper-0.16.0-alpha.6.jar`. The existing Dockerfile already copies this folder. A small test guard now requires the runtime self-test and embedded datapack to pass. |
 | forager-charts | No change needed for the plugin or embedded datapack. Its existing preview workflow deploys the server PR image. |
 
-The Docker build, runners, preview dispatch, Kubernetes slot lock, Discord linking and production settings are unchanged. A failed preview lock or offline ARC runner still requires the owner to address that infrastructure problem.
+The Docker build, runners, preview dispatch, Discord linking and production settings are unchanged.
 
 For manual visual testing, place `forager-resource-pack-0.16.0-alpha.6.zip` in the client's `.minecraft/resourcepacks` directory and enable it. Automatic delivery requires hosting that exact ZIP and configuring its direct HTTPS URL and SHA-1. Uploading a ZIP to a repository folder does not itself serve it to clients.
 
