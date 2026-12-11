@@ -1,6 +1,6 @@
 # Builds, artifacts, and releases
 
-CI (`.github/workflows/build.yml`) builds and validates every pull request, push to `main`, manual run, and published release on the ARC runner, then uploads the plugin JAR (datapack inside) and the resource-pack ZIP.
+CI (`.github/workflows/build.yml`) builds and validates every pull request, push to `main`, manual run, and published release on a GitHub-hosted runner, then uploads the plugin JAR (datapack inside) and the resource-pack ZIP.
 
 ## Artifact names
 

@@ -68,3 +68,7 @@ Linux:
 ## Important carrier-block note
 
 Paper cannot add true registry items or blocks. The plugin therefore tags vanilla carrier items with persistent data and assigns their `forager:*` item models. The required resource pack makes them look like the approved FORAGER assets. Eight glazed terracotta variants are reserved visually for shard ores, and pearlescent froglight is reserved for ancient Evertorches while the pack is active. See [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md).
+
+## License
+
+Released under the [MIT License](LICENSE). The files under `src/main/resources/resource-pack/assets/minecraft/` override vanilla Minecraft assets and are not covered by this license; Minecraft is a trademark of Mojang AB and this project is not affiliated with Mojang or Microsoft.
