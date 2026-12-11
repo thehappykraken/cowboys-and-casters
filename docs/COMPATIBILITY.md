@@ -2,7 +2,7 @@
 
 ## Vanilla clients
 
-Players use an unmodified Minecraft 26.2 client. The server resource pack supplies all approved models, textures, armor geometry, GUIs, NPCs, wagon visuals, Sentinel visuals, and sounds.
+Players use an unmodified Minecraft 26.3 client. The server resource pack supplies all approved models, textures, armor geometry, GUIs, NPCs, wagon visuals, Sentinel visuals, and sounds.
 
 ## Redstone
 
@@ -46,3 +46,11 @@ GriefPrevention is an optional soft dependency (`compatibility.griefprevention`,
 Wagons use one minecart carrier, one ItemDisplay model, and lightweight seat entities. The detailed appearance is a client-side model, not hundreds of server entities. The Sentinel, NPCs, and doors use the same display-model approach. Dynamic Evertorch lighting updates every five ticks and tracks only online holders.
 
 Deepvault Surveys use the same synchronous structure search as vanilla `/locate`, so they are restricted: Overworld only, a 60-second per-player cooldown, a server-wide cooldown (`deepvault.survey-global-cooldown-seconds`, default 10), a search radius capped at 100 chunks, and `deepvault.survey-find-unexplored` off by default. Enabling unexplored searches can pause the server on public servers.
+
+## Known limits
+
+- Java worn appearance, custom trims, model layering, wagon slopes/slabs and Bedrock client rendering still need human client checks (see `CLIENT_ACCEPTANCE.md`). Automated server assertions do not prove visual quality or balanced Survival pacing.
+- The Geyser companion covers Hood/Robe/Leggings only. It is not a complete port of station, wagon, NPC, boss, GUI or custom-trim visuals. See `../geyser/README.md` for the v2 mapping and `.mcpack` placement. Until a complete Bedrock GUI pack is tested, `ui.themed-menus: false` avoids Java custom-font decorations for mixed-client testing.
+- Source targets Paper 26.3/Java 25. A different deployed server/API version needs a separate compatibility build.
+- Historical project donations cannot be assigned to individuals when older files never recorded that detail. The refund workflow is deliberate and retains an administrator-visible audit boundary.
+- There is no partial YAML-only checkpoint restore command. Use a stopped server/world snapshot for a coherent replay of inventories, entities, blocks and plugin receipts.

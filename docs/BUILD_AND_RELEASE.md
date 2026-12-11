@@ -18,11 +18,20 @@ The resource pack follows the same pattern (`forager-resource-pack-<id>.zip`), a
 
 To publish a release:
 
-1. Create and publish a GitHub Release with the tag you want, such as `v<version>` (e.g. `v0.16.0-alpha.6`). Publishing it runs the build workflow on the tagged commit, and the artifacts are named after the tag (see Artifact names).
+1. Create and publish a GitHub Release with the tag you want, such as `v` followed by the `version` from `gradle.properties`. Publishing it runs the build workflow on the tagged commit, and the artifacts are named after the tag (see Artifact names).
 2. Download the plugin JAR and resource-pack ZIP from that workflow run (each is also uploaded on its own, and both are in the bundle), or build locally. The run summary lists the resource pack's SHA-1.
 3. Attach the plugin JAR and resource-pack ZIP to the release. The datapack is inside the JAR.
 4. Use the resource-pack release asset's direct URL in the server configuration.
 5. Recalculate and commit or configure the exact SHA-1 used by the live server.
+
+## Release version checklist
+
+The semantic release is written by hand in several places. `tools/validate_distribution.py` runs in `./gradlew build` and fails the build when any of them disagree:
+
+- `gradle.properties`: `version`
+- `src/main/resources/release.json`: `release` (also read by `/forager build`; the resource pack ships a copy as `forager-release.json`)
+- `src/main/resources/datapack/pack.mcmeta` and `src/main/resources/resource-pack/pack.mcmeta`: `description` must start with `FORAGER <release> |`
+- `bedrock-clothing/manifest.json`: name `FORAGER alpha.N Clothing` and the header and module `version` `[0, 16, N]`
 
 ## What not to commit
 
