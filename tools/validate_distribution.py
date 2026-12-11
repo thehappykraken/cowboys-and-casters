@@ -43,6 +43,7 @@ with zipfile.ZipFile(pack) as z:
     check(metadata['pack']['description'].startswith('FORAGER ' + release['release'] + ' |'), 'Resource pack label matches semantic release, including commit-ID builds')
     check(json.loads(z.read('forager-release.json')) == release, 'Java pack and JAR identify the same release and clothing revision')
     expected = {p.relative_to(RES / 'resource-pack').as_posix(): p for p in (RES / 'resource-pack').rglob('*') if p.is_file()}
+    expected['forager-release.json'] = RES / 'release.json'
     actual = {n for n in z.namelist() if not n.endswith('/')}
     check(actual == expected.keys(), 'Resource ZIP inventory matches source')
     check(all(z.read(n) == p.read_bytes() for n, p in expected.items()), 'Resource ZIP bytes match source')
@@ -57,4 +58,5 @@ for mask in (textures / 'trims/entity').rglob('*.png'):
 check(not (RES / 'resource-pack/assets/minecraft/atlases/armor_trims.json').exists(), 'Obsolete armor trim atlas is absent')
 companion = json.loads((ROOT / 'bedrock-clothing/manifest.json').read_text())
 check(companion['header']['name'] == 'FORAGER ' + release['release'].split('0.16.0-')[-1] + ' Clothing', 'Experimental Bedrock pack label matches release')
+check(companion['header']['version'] == companion['modules'][0]['version'] == [0, 16, int(release['release'].rsplit('.', 1)[1])], 'Bedrock manifest version matches semantic release')
 print(f'Distribution validation passed: {len(checks)} checks.')

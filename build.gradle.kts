@@ -18,15 +18,10 @@ repositories {
     }
 }
 
-val paperApi: Any = if (providers.gradleProperty("offlinePaperApi").orNull == "true")
-    fileTree("../manual-deps") { include("*.jar") }
-else "io.papermc.paper:paper-api:${providers.gradleProperty("paperVersion").get()}"
-
 dependencies {
+    val paperApi = "io.papermc.paper:paper-api:${providers.gradleProperty("paperVersion").get()}"
     compileOnly(paperApi)
-    // Offline builds supply the GriefPrevention jar through ../manual-deps instead.
-    if (providers.gradleProperty("offlinePaperApi").orNull != "true")
-        compileOnly("com.github.GriefPrevention:GriefPrevention:16.18.8") { isTransitive = false }
+    compileOnly("com.github.GriefPrevention:GriefPrevention:16.18.8") { isTransitive = false }
     testImplementation(paperApi)
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
     testImplementation(platform("org.junit:junit-bom:5.12.2"))
@@ -40,6 +35,7 @@ java {
 tasks.withType<JavaCompile>().configureEach {
     options.encoding = "UTF-8"
     options.release.set(25)
+    options.compilerArgs.addAll(listOf("-Xlint:cast,unchecked,deprecation"))
 }
 
 tasks.processResources {
@@ -64,9 +60,9 @@ tasks.register<Zip>("resourcePack") {
     archiveFileName.set("forager-resource-pack-${project.version}.zip")
     destinationDirectory.set(layout.buildDirectory.dir("distributions"))
     from("src/main/resources/resource-pack")
+    // Single source for the release marker; validate_distribution.py checks it matches the plugin's release.json.
+    from("src/main/resources/release.json") { rename { "forager-release.json" } }
 }
-
-tasks.named("assemble") { dependsOn("resourcePack") }
 
 val windows = System.getProperty("os.name").lowercase().contains("windows")
 fun python(vararg args: String) = (if (windows) listOf("py", "-3") else listOf("python3")) + args
@@ -95,7 +91,7 @@ tasks.register<Zip>("bedrockClothingPack") {
     destinationDirectory.set(layout.buildDirectory.dir("distributions"))
     from("bedrock-clothing")
 }
-tasks.named("assemble") { dependsOn("bedrockClothingPack") }
+tasks.named("assemble") { dependsOn("resourcePack", "bedrockClothingPack") }
 
 tasks.register<Exec>("validateOpenProgression") {
     group = "verification"

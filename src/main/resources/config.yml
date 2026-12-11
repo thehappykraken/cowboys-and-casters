@@ -10,6 +10,7 @@ campaign:
   sigils-required: 6
   knowledge-reward: 50
   diamond-reward: 25
+magic:
   regeneration-per-second: 2.0
   spell-cooldown-ticks: 8
 wagons:
@@ -34,6 +35,10 @@ finale:
   arena-radius: 42
   ability-interval-seconds: 6
   enraged-ability-interval-seconds: 4
+  # Minimum damage a player must deal to count as a finale participant.
+  minimum-participation-damage: 10
+  # Minimum healing a player must provide to count as a finale participant.
+  minimum-participation-healing: 5
 compatibility:
   disable-automatic-world-edits: false
   # When GriefPrevention is installed: wagon cargo follows chest rules, wagon villager loading and spell knockback need container trust,

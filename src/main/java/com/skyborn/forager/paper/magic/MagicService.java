@@ -1,23 +1,36 @@
 package com.skyborn.forager.paper.magic;
 
+import com.skyborn.forager.paper.ForagerPaperPlugin;
 import com.skyborn.forager.paper.Keys;
 import com.skyborn.forager.paper.data.ProfileRepository;
 import com.skyborn.forager.paper.item.ForagerItems;
 import com.skyborn.forager.paper.compat.ProtectionService;
 import com.skyborn.forager.paper.item.StoredStats;
+import com.skyborn.forager.paper.progression.ProgressionService;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Color;
 import org.bukkit.Bukkit;
 import org.bukkit.FireworkEffect;
+import org.bukkit.FluidCollisionMode;
+import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
+import org.bukkit.entity.AbstractArrow;
+import org.bukkit.entity.ArmorStand;
 import org.bukkit.entity.Entity;
+import org.bukkit.entity.Fireball;
 import org.bukkit.entity.LivingEntity;
+import org.bukkit.entity.LlamaSpit;
 import org.bukkit.entity.Monster;
 import org.bukkit.entity.Mob;
 import org.bukkit.entity.Player;
+import org.bukkit.entity.Projectile;
+import org.bukkit.entity.ShulkerBullet;
 import org.bukkit.entity.Skeleton;
 import org.bukkit.entity.Zombie;
 import org.bukkit.inventory.ItemStack;
@@ -31,6 +44,7 @@ import org.bukkit.event.entity.EntityTargetLivingEntityEvent;
 import org.bukkit.event.entity.EntityDeathEvent;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
+import org.bukkit.scheduler.BukkitRunnable;
 import org.bukkit.util.Vector;
 
 import java.util.Collection;
@@ -71,7 +85,7 @@ public final class MagicService implements Listener {
     public boolean cast(Player caster, ItemStack focusStack) {
         if (!isFocus(focusStack)) return false;
         var profile = profiles.get(caster.getUniqueId());
-        if (!((com.skyborn.forager.paper.ForagerPaperPlugin)plugin).campaign().has("magic_awakened")) { caster.sendMessage(Component.text("The focus is silent. Your magic has not awakened.", NamedTextColor.GRAY)); return false; }
+        if (!((ForagerPaperPlugin)plugin).campaign().has("magic_awakened")) { caster.sendMessage(Component.text("The focus is silent. Your magic has not awakened.", NamedTextColor.GRAY)); return false; }
         if (!canUse(caster,focusStack)) { caster.sendMessage(Component.text("Unlock the matching Wand Initiate or Staff Initiate skill first.",NamedTextColor.RED)); return false; }
         var data = focus(focusStack);
         var spell = SpellCatalog.get(data.selectedSpell());
@@ -82,7 +96,7 @@ public final class MagicService implements Listener {
         }
         int range = has(caster,"fine_focus") ? 44 : 36;
         var aim = caster.getWorld().rayTrace(caster.getEyeLocation(),caster.getEyeLocation().getDirection(),range,
-                org.bukkit.FluidCollisionMode.NEVER,true,has(caster,"fine_focus") ? 0.65 : 0.3,
+                FluidCollisionMode.NEVER,true,has(caster,"fine_focus") ? 0.65 : 0.3,
                 entity -> entity instanceof LivingEntity living && directTarget(caster,living));
         LivingEntity aimedEntity = aim != null && aim.getHitEntity() instanceof LivingEntity living ? living : null;
         Location lightningPoint = aimedEntity != null ? aimedEntity.getLocation() :
@@ -117,12 +131,12 @@ public final class MagicService implements Listener {
         return true;
     }
 
-    private boolean has(Player player,String node) { return com.skyborn.forager.paper.progression.ProgressionService.has(profiles.get(player.getUniqueId()),"arcanum",node); }
+    private boolean has(Player player,String node) { return ProgressionService.has(profiles.get(player.getUniqueId()),"arcanum",node); }
     public int capacity(Player player,ItemStack stack) {
         boolean staff = items.id(stack).orElse("").contains("staff");
         int slots = staff ? 3 : 2;
-        if (staff) { for (String node : java.util.List.of("fourth_staff_inscription","fifth_inscription","sixth_inscription")) if (has(player,node)) slots++; }
-        else { for (String node : java.util.List.of("third_inscription","fourth_inscription")) if (has(player,node)) slots++; }
+        if (staff) { for (String node : List.of("fourth_staff_inscription","fifth_inscription","sixth_inscription")) if (has(player,node)) slots++; }
+        else { for (String node : List.of("third_inscription","fourth_inscription")) if (has(player,node)) slots++; }
         return slots + equipmentRank(stack,"capacity");
     }
     public boolean canUse(Player player,ItemStack stack) { return items.id(stack).map(id -> id.endsWith("_wand") || id.endsWith("_staff") || id.equals("staff_of_the_pact_keeper")).orElse(false); }
@@ -169,12 +183,12 @@ public final class MagicService implements Listener {
     }
 
     private static boolean requiresEntity(String spell) {
-        return java.util.Set.of("ember_spark","fire_bolt","fire_strike","frostbite","ice_shard","frostbind",
+        return Set.of("ember_spark","fire_bolt","fire_strike","frostbite","ice_shard","frostbind",
                 "gust","force_tap","gleam","arcane_jab","umbral_drain").contains(spell);
     }
     private boolean directTarget(Player caster, LivingEntity entity) {
         return entity != caster && entity.isValid() && !entity.isDead()
-                && !(entity instanceof Player) && !(entity instanceof org.bukkit.entity.ArmorStand)
+                && !(entity instanceof Player) && !(entity instanceof ArmorStand)
                 && !entity.isInvulnerable()
                 && !entity.getPersistentDataContainer().has(keys.npcType,PersistentDataType.STRING)
                 && !entity.getPersistentDataContainer().has(keys.summonOwner,PersistentDataType.STRING);
@@ -231,7 +245,7 @@ public final class MagicService implements Listener {
 
     private void beam(Player caster,int range,double damage,Particle particle) {
         Location point=caster.getEyeLocation(); Vector direction=point.getDirection().normalize();
-        java.util.Set<UUID> hit = new java.util.HashSet<>();
+        Set<UUID> hit = new HashSet<>();
         for (int i=0;i<range*2;i++) {
             point.add(direction.clone().multiply(0.5)); if (point.getBlock().getType().isSolid()) break;
             particle(point,particle,2);
@@ -246,15 +260,15 @@ public final class MagicService implements Listener {
     private void field(Player caster,double radius,double amount,Particle visual,boolean ignite,PotionEffectType effect,boolean healing) {
         Location center=caster.getLocation().clone(); double power=castPower,r=radius+castRadius;
         int duration=(int)(100*castDuration)+(has(caster,"lingering_field") ? 60 : 0);
-        new org.bukkit.scheduler.BukkitRunnable() { int age;
+        new BukkitRunnable() { int age;
             public void run() {
                 if (!caster.isOnline() || age>=duration || !center.getChunk().isLoaded()) { cancel(); return; }
                 age+=20; particle(center.clone().add(0,1,0),visual,40);
                 for (LivingEntity entity : center.getWorld().getNearbyEntitiesByType(LivingEntity.class,center,r)) {
-                    if (healing && entity instanceof Player ally && !ally.isDead() && ally.getGameMode()!=org.bukkit.GameMode.SPECTATOR) {
+                    if (healing && entity instanceof Player ally && !ally.isDead() && ally.getGameMode()!=GameMode.SPECTATOR) {
                         double before=ally.getHealth();
                         ally.setHealth(Math.min(ally.getMaxHealth(),ally.getHealth()+amount*power));
-                        ((com.skyborn.forager.paper.ForagerPaperPlugin)plugin).finale().support(caster,ally,ally.getHealth()-before);
+                        ((ForagerPaperPlugin)plugin).finale().support(caster,ally,ally.getHealth()-before);
                     }
                     else if (!healing && hostile(entity) && caster.hasLineOfSight(entity)) {
                         deal(entity,amount*power,caster); if (ignite) entity.setFireTicks(40);
@@ -269,17 +283,17 @@ public final class MagicService implements Listener {
         Location center=caster.getLocation().add(caster.getLocation().getDirection().setY(0).normalize().multiply(3));
         Vector forward=caster.getLocation().getDirection().setY(0).normalize(); Vector side=new Vector(-forward.getZ(),0,forward.getX());
         double halfWidth=3+castRadius,power=castPower; int duration=(int)(100*castDuration)+(has(caster,"lingering_field") ? 60 : 0);
-        new org.bukkit.scheduler.BukkitRunnable() { int age;
+        new BukkitRunnable() { int age;
             public void run() {
                 if (!caster.isOnline() || age++>=duration || !center.getChunk().isLoaded()) { cancel(); return; }
                 if (age%5==0) for (double x=-halfWidth;x<=halfWidth;x+=0.5) for (int y=0;y<3;y++) particle(center.clone().add(side.clone().multiply(x)).add(0,y,0),wind ? Particle.GUST : Particle.SNOWFLAKE,1);
                 for (Entity entity : center.getWorld().getNearbyEntities(center,halfWidth+1,3,halfWidth+1)) {
                     Vector delta=entity.getLocation().toVector().subtract(center.toVector());
                     if (Math.abs(delta.dot(forward))>0.8 || Math.abs(delta.dot(side))>halfWidth) continue;
-                    if (entity instanceof org.bukkit.entity.Projectile projectile) {
+                    if (entity instanceof Projectile projectile) {
                         if (projectile.getShooter()==caster) continue;
-                        if (projectile instanceof org.bukkit.entity.Fireball || projectile instanceof org.bukkit.entity.ShulkerBullet || projectile instanceof org.bukkit.entity.LlamaSpit) { projectile.remove(); continue; } // single-use, steer themselves, no item
-                        if (projectile instanceof org.bukkit.entity.AbstractArrow arrow && arrow.isInBlock()) continue; // already landed; leave collectable
+                        if (projectile instanceof Fireball || projectile instanceof ShulkerBullet || projectile instanceof LlamaSpit) { projectile.remove(); continue; } // single-use, steer themselves, no item
+                        if (projectile instanceof AbstractArrow arrow && arrow.isInBlock()) continue; // already landed; leave collectable
                         projectile.setVelocity(new Vector(0,-0.2,0)); // stopped: arrows/tridents drop and stay collectable per their pickup status; loyalty tridents still return
                         continue;
                     }
@@ -298,7 +312,7 @@ public final class MagicService implements Listener {
     }
 
     private Collection<Player> allies(Player player, double radius) {
-        return player.getWorld().getNearbyEntitiesByType(Player.class, player.getLocation(), radius, entity -> entity.isOnline() && !entity.isDead() && entity.getGameMode()!=org.bukkit.GameMode.SPECTATOR);
+        return player.getWorld().getNearbyEntitiesByType(Player.class, player.getLocation(), radius, entity -> entity.isOnline() && !entity.isDead() && entity.getGameMode()!=GameMode.SPECTATOR);
     }
 
     private void summonUndead(Player caster) {

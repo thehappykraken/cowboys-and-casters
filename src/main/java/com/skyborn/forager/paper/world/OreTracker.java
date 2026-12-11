@@ -1,5 +1,6 @@
 package com.skyborn.forager.paper.world;
 
+import java.util.stream.Collectors;
 import org.bukkit.Chunk;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
@@ -57,6 +58,6 @@ public final class OreTracker {
     private void write(Chunk chunk, Map<String, String> entries) {
         if (entries.isEmpty()) chunk.getPersistentDataContainer().remove(key);
         else chunk.getPersistentDataContainer().set(key, PersistentDataType.STRING,
-                entries.entrySet().stream().map(entry -> entry.getKey() + "=" + entry.getValue()).collect(java.util.stream.Collectors.joining(";")));
+                entries.entrySet().stream().map(entry -> entry.getKey() + "=" + entry.getValue()).collect(Collectors.joining(";")));
     }
 }

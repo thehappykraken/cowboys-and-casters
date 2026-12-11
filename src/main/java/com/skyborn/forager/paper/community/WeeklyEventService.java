@@ -2,6 +2,12 @@ package com.skyborn.forager.paper.community;
 
 import com.skyborn.forager.paper.ForagerPaperPlugin;
 import com.skyborn.forager.paper.ui.ForagerMenu;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.configuration.file.YamlConfiguration;
@@ -20,7 +26,7 @@ public final class WeeklyEventService {
     private final ForagerPaperPlugin plugin;
     private final File file;
     private final Map<UUID,Integer> scores=new LinkedHashMap<>();
-    private final java.util.Set<String> completed=new java.util.HashSet<>();
+    private final Set<String> completed=new HashSet<>();
     private String round="",type="provisions",lastResult="No completed events.";
     private long ends;
     public WeeklyEventService(ForagerPaperPlugin plugin) {
@@ -43,7 +49,7 @@ public final class WeeklyEventService {
         }
     }
     public void start(String type) {
-        if (!java.util.List.of(TYPES).contains(type)) throw new IllegalArgumentException("Event types: provisions, arcane, defense, relics");
+        if (!List.of(TYPES).contains(type)) throw new IllegalArgumentException("Event types: provisions, arcane, defense, relics");
         if (!round.isEmpty()) finish();
         this.type=type;round="manual-"+UUID.randomUUID();ends=System.currentTimeMillis()+604800000L;scores.clear();save();
     }
@@ -52,7 +58,7 @@ public final class WeeklyEventService {
         tick(); if (round.isEmpty() || !plugin.getConfig().getBoolean("events.enabled",true) || !plugin.campaign().has("frontier_expeditions")) return false;
         String material=material();
         int limit=Math.max(1,plugin.getConfig().getInt("events.score-cap-per-player",1024));
-        int available=material.startsWith("forager:") ? plugin.items().count(player.getInventory(),material) : java.util.Arrays.stream(player.getInventory().getStorageContents()).filter(item -> item!=null && item.getType()==Material.BREAD && plugin.items().id(item).isEmpty()).mapToInt(ItemStack::getAmount).sum();
+        int available=material.startsWith("forager:") ? plugin.items().count(player.getInventory(),material) : Arrays.stream(player.getInventory().getStorageContents()).filter(item -> item!=null && item.getType()==Material.BREAD && plugin.items().id(item).isEmpty()).mapToInt(ItemStack::getAmount).sum();
         int amount=Math.min(Math.min(Math.max(1,requested),available),limit-scores.getOrDefault(player.getUniqueId(),0));if (amount<=0) return false;
         if (material.startsWith("forager:")) { if (!plugin.items().consume(player.getInventory(),material,amount)) return false; }
         else { int left=amount;for (ItemStack item:player.getInventory().getStorageContents()) if (item!=null && item.getType()==Material.BREAD && plugin.items().id(item).isEmpty()) { int take=Math.min(left,item.getAmount());item.setAmount(item.getAmount()-take);left-=take;if (left==0) break; } }
@@ -74,17 +80,17 @@ public final class WeeklyEventService {
     }
     public void open(Player player) {
         tick();var menu=ForagerMenu.create(MENU,54);
-        menu.setItem(4,plugin.menus().icon(Material.CLOCK,type+" competition",java.util.List.of(round.isEmpty() ? "Opens with Frontier Expeditions" : "Ends: "+java.time.Instant.ofEpochMilli(ends),lastResult)));
-        menu.setItem(10,plugin.menus().icon(Material.CHEST,"Contribute "+material().replace('_',' '),java.util.List.of("Click: up to 64; shift-click: all","Your score: "+scores.getOrDefault(player.getUniqueId(),0),"Cap: "+plugin.getConfig().getInt("events.score-cap-per-player",1024))));ForagerMenu.bind(menu,10,"contribute");
+        menu.setItem(4,plugin.menus().icon(Material.CLOCK,type+" competition",List.of(round.isEmpty() ? "Opens with Frontier Expeditions" : "Ends: "+Instant.ofEpochMilli(ends),lastResult)));
+        menu.setItem(10,plugin.menus().icon(Material.CHEST,"Contribute "+material().replace('_',' '),List.of("Click: up to 64; shift-click: all","Your score: "+scores.getOrDefault(player.getUniqueId(),0),"Cap: "+plugin.getConfig().getInt("events.score-cap-per-player",1024))));ForagerMenu.bind(menu,10,"contribute");
         int slot=19;
         for (var entry:scores.entrySet().stream().sorted(Map.Entry.<UUID,Integer>comparingByValue().reversed()).limit(7).toList()) {
             String name=Bukkit.getOfflinePlayer(entry.getKey()).getName();
-            menu.setItem(slot++,plugin.menus().icon(Material.GOLD_NUGGET,name==null ? entry.getKey().toString().substring(0,8) : name,java.util.List.of("Score: "+entry.getValue())));
+            menu.setItem(slot++,plugin.menus().icon(Material.GOLD_NUGGET,name==null ? entry.getKey().toString().substring(0,8) : name,List.of("Score: "+entry.getValue())));
         }
-        menu.setItem(49,plugin.menus().icon(Material.ARROW,"Back to Chapter",java.util.List.of()));ForagerMenu.bind(menu,49,"back");player.openInventory(menu);
+        menu.setItem(49,plugin.menus().icon(Material.ARROW,"Back to Chapter",List.of()));ForagerMenu.bind(menu,49,"back");player.openInventory(menu);
     }
     public void save() {
-        var yaml=new YamlConfiguration();yaml.set("completed",new java.util.ArrayList<>(completed));yaml.set("round",round);yaml.set("type",type);yaml.set("ends",ends);yaml.set("last-result",lastResult);scores.forEach((id,value)->yaml.set("scores."+id,value));
+        var yaml=new YamlConfiguration();yaml.set("completed",new ArrayList<>(completed));yaml.set("round",round);yaml.set("type",type);yaml.set("ends",ends);yaml.set("last-result",lastResult);scores.forEach((id,value)->yaml.set("scores."+id,value));
         try { yaml.save(file); } catch (IOException exception) { throw new IllegalStateException("Cannot save weekly event",exception); }
     }
 }

@@ -1,7 +1,9 @@
 package com.skyborn.forager.paper.ui;
 
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
+import org.bukkit.NamespacedKey;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryHolder;
 import java.util.HashMap;
@@ -24,8 +26,8 @@ public final class ForagerMenu implements InventoryHolder {
             default -> size == 54 ? "\ue001" : "\ue002";
         };
         if (themed) title=Component.text("\ue000" + background + "\ue003")
-                .font(new org.bukkit.NamespacedKey("forager","menus"))
-                .append(Component.text(kind,net.kyori.adventure.text.format.NamedTextColor.GOLD).font(new org.bukkit.NamespacedKey("minecraft","default")));
+                .font(new NamespacedKey("forager","menus"))
+                .append(Component.text(kind,NamedTextColor.GOLD).font(new NamespacedKey("minecraft","default")));
         inventory = Bukkit.createInventory(this, size, title);
     }
     @Override public Inventory getInventory() { return inventory; }

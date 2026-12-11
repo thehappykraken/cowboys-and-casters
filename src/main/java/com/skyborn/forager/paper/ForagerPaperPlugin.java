@@ -3,6 +3,10 @@ package com.skyborn.forager.paper;
 import com.skyborn.forager.paper.campaign.CampaignService;
 import com.skyborn.forager.paper.command.ForagerCommand;
 import com.skyborn.forager.paper.community.CommunityService;
+import com.skyborn.forager.paper.community.WeeklyEventService;
+import com.skyborn.forager.paper.compat.ProtectionService;
+import com.skyborn.forager.paper.data.DeliveryService;
+import com.skyborn.forager.paper.data.InventoryTransactions;
 import com.skyborn.forager.paper.data.ProfileRepository;
 import com.skyborn.forager.paper.equipment.EquipmentService;
 import com.skyborn.forager.paper.equipment.SoulboundService;
@@ -14,24 +18,41 @@ import com.skyborn.forager.paper.listener.GameplayListener;
 import com.skyborn.forager.paper.magic.MagicService;
 import com.skyborn.forager.paper.magic.ManaService;
 import com.skyborn.forager.paper.npc.NpcService;
+import com.skyborn.forager.paper.progression.PassiveSkillService;
 import com.skyborn.forager.paper.progression.ProgressionService;
+import com.skyborn.forager.paper.story.OpenProgressionService;
+import com.skyborn.forager.paper.ui.ForagerMenu;
 import com.skyborn.forager.paper.ui.MenuService;
 import com.skyborn.forager.paper.wagon.WagonService;
+import com.skyborn.forager.paper.world.ChunkBlockMarker;
 import com.skyborn.forager.paper.world.PlacedObjectService;
 import com.skyborn.forager.paper.world.DynamicLightService;
 import com.skyborn.forager.paper.world.ShardOreService;
 import com.skyborn.forager.paper.world.OreTracker;
 import com.skyborn.forager.paper.world.PlacedVisualService;
+import com.skyborn.forager.paper.world.WorldProtectionListener;
+import io.papermc.paper.command.brigadier.BasicCommand;
+import io.papermc.paper.command.brigadier.CommandSourceStack;
+import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
+import java.util.Collection;
+import java.util.List;
+import org.bukkit.NamespacedKey;
+import org.bukkit.Registry;
 import org.bukkit.plugin.java.JavaPlugin;
 
 public final class ForagerPaperPlugin extends JavaPlugin {
-    private com.skyborn.forager.paper.progression.PassiveSkillService passiveSkills;
-    private com.skyborn.forager.paper.data.DeliveryService deliveries;
-    private com.skyborn.forager.paper.community.WeeklyEventService weeklyEvents;
-    private com.skyborn.forager.paper.story.OpenProgressionService openProgression;
-    public com.skyborn.forager.paper.story.OpenProgressionService openProgression(){return openProgression;}
-    private com.skyborn.forager.paper.data.InventoryTransactions transactions;
-    public com.skyborn.forager.paper.data.InventoryTransactions transactions(){return transactions;}
+    private PassiveSkillService passiveSkills;
+    private ReleaseInfo release;
+    private DeliveryService deliveries;
+    private WeeklyEventService weeklyEvents;
+    private OpenProgressionService openProgression;
+    public OpenProgressionService openProgression(){return openProgression;}
+    private InventoryTransactions transactions;
+    public InventoryTransactions transactions(){return transactions;}
     private Keys keys;
     private ProfileRepository profiles;
     private ForagerItems items;
@@ -51,20 +72,30 @@ public final class ForagerPaperPlugin extends JavaPlugin {
     private DynamicLightService dynamicLights;
     private OreTracker oreTracker;
     private PlacedVisualService placedVisuals;
-    private com.skyborn.forager.paper.compat.ProtectionService protection;
-    private com.skyborn.forager.paper.world.ChunkBlockMarker evertorchTorches;
+    private ProtectionService protection;
+    private ChunkBlockMarker evertorchTorches;
+
+    private ReleaseInfo loadRelease() {
+        try (InputStream stream = getResource("release.json")) {
+            if (stream == null) throw new IllegalStateException("release.json missing from plugin JAR");
+            return ReleaseInfo.parse(new InputStreamReader(stream, StandardCharsets.UTF_8));
+        } catch (IOException e) {
+            throw new IllegalStateException("Could not read release.json", e);
+        }
+    }
 
     @Override
     public void onEnable() {
+        release = loadRelease();
         saveDefaultConfig();
-        com.skyborn.forager.paper.ui.ForagerMenu.configure(getConfig().getBoolean("ui.themed-menus",true));
-        protection = new com.skyborn.forager.paper.compat.ProtectionService(this);
-        evertorchTorches = new com.skyborn.forager.paper.world.ChunkBlockMarker(this, "evertorch_torches");
+        ForagerMenu.configure(getConfig().getBoolean("ui.themed-menus",true));
+        protection = new ProtectionService(this);
+        evertorchTorches = new ChunkBlockMarker(this, "evertorch_torches");
         keys = new Keys(this);
         profiles = new ProfileRepository(this);
-        deliveries = new com.skyborn.forager.paper.data.DeliveryService(this);
+        deliveries = new DeliveryService(this);
         items = new ForagerItems(this, keys);
-        transactions = new com.skyborn.forager.paper.data.InventoryTransactions(this);
+        transactions = new InventoryTransactions(this);
         mana = new ManaService(this, profiles);
         magic = new MagicService(this, keys, items, profiles, mana, protection);
         progression = new ProgressionService(profiles);
@@ -74,17 +105,17 @@ public final class ForagerPaperPlugin extends JavaPlugin {
         objects = new PlacedObjectService(this);
         oreTracker = new OreTracker(this);
         placedVisuals = new PlacedVisualService(this);
-        weeklyEvents = new com.skyborn.forager.paper.community.WeeklyEventService(this);
+        weeklyEvents = new WeeklyEventService(this);
         menus = new MenuService(this,profiles, items, magic, progression, campaign, community);
         wagons = new WagonService(this, keys, items, protection);
         finale = new FinaleService(this, keys, items, profiles, objects, campaign);
         npcs = new NpcService(this, keys, items, profiles, menus, campaign);
-        openProgression = new com.skyborn.forager.paper.story.OpenProgressionService(this);
+        openProgression = new OpenProgressionService(this);
         messenger = new MessengerService(this, keys, items,deliveries);
         dynamicLights = new DynamicLightService(this, items);
 
         var manager = getServer().getPluginManager();
-        passiveSkills = new com.skyborn.forager.paper.progression.PassiveSkillService(this,profiles);
+        passiveSkills = new PassiveSkillService(this,profiles);
         manager.registerEvents(passiveSkills,this);
         manager.registerEvents(openProgression,this);
         getServer().getScheduler().runTaskTimer(this,openProgression::tick,40L,40L);
@@ -99,17 +130,17 @@ public final class ForagerPaperPlugin extends JavaPlugin {
         manager.registerEvents(magic, this);
         manager.registerEvents(new ShardOreService(oreTracker), this);
         manager.registerEvents(placedVisuals, this);
-        manager.registerEvents(new com.skyborn.forager.paper.world.WorldProtectionListener(this),this);
+        manager.registerEvents(new WorldProtectionListener(this),this);
         manager.registerEvents(dynamicLights, this);
 
         var command = new ForagerCommand(this);
-        getLifecycleManager().registerEventHandler(io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents.COMMANDS, event ->
-            event.registrar().register("forager", "Opens and administers FORAGER.", java.util.List.of("fla"),
-                new io.papermc.paper.command.brigadier.BasicCommand() {
-                    @Override public void execute(io.papermc.paper.command.brigadier.CommandSourceStack source, String[] args) {
+        getLifecycleManager().registerEventHandler(LifecycleEvents.COMMANDS, event ->
+            event.registrar().register("forager", "Opens and administers FORAGER.", List.of("fla"),
+                new BasicCommand() {
+                    @Override public void execute(CommandSourceStack source, String[] args) {
                         command.onCommand(source.getSender(), null, "forager", args);
                     }
-                    @Override public java.util.Collection<String> suggest(io.papermc.paper.command.brigadier.CommandSourceStack source, String[] args) {
+                    @Override public Collection<String> suggest(CommandSourceStack source, String[] args) {
                         return command.onTabComplete(source.getSender(), null, "forager", args);
                     }
                 }));
@@ -136,7 +167,7 @@ public final class ForagerPaperPlugin extends JavaPlugin {
         if (!DeploymentDiagnostics.packConfigured(this)) getLogger().severe("FORAGER resource pack URL or SHA-1 is missing or invalid. Automatic delivery is unavailable; manually installed packs can still render. Run /forager doctor.");
         getServer().getScheduler().runTaskLater(this, () -> {
             for (String id : new String[]{"aurelian_sunroad_shrine", "aurelian_fallen_watchpost", "aurelian_burial_vault", "grand_arcanum_deepvault"}) {
-                if (org.bukkit.Registry.STRUCTURE.get(new org.bukkit.NamespacedKey("forager", id)) == null)
+                if (Registry.STRUCTURE.get(new NamespacedKey("forager", id)) == null)
                     getLogger().severe("Missing FORAGER structure " + id + ". Check the bundled datapack bootstrap and restart. Run /forager doctor.");
             }
         }, 1L);
@@ -160,9 +191,10 @@ public final class ForagerPaperPlugin extends JavaPlugin {
         if (dynamicLights != null) dynamicLights.close();
     }
 
-    public com.skyborn.forager.paper.data.DeliveryService deliveries() { return deliveries; }
-    public com.skyborn.forager.paper.community.WeeklyEventService weeklyEvents() { return weeklyEvents; }
+    public DeliveryService deliveries() { return deliveries; }
+    public WeeklyEventService weeklyEvents() { return weeklyEvents; }
     public Keys keys() { return keys; }
+    public ReleaseInfo release() { return release; }
     public ProfileRepository profiles() { return profiles; }
     public ForagerItems items() { return items; }
     public ManaService mana() { return mana; }
@@ -179,6 +211,6 @@ public final class ForagerPaperPlugin extends JavaPlugin {
     public DynamicLightService dynamicLights() { return dynamicLights; }
     public OreTracker oreTracker() { return oreTracker; }
     public PlacedVisualService placedVisuals() { return placedVisuals; }
-    public com.skyborn.forager.paper.compat.ProtectionService protection() { return protection; }
-    public com.skyborn.forager.paper.world.ChunkBlockMarker evertorchTorches() { return evertorchTorches; }
+    public ProtectionService protection() { return protection; }
+    public ChunkBlockMarker evertorchTorches() { return evertorchTorches; }
 }

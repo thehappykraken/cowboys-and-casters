@@ -1,8 +1,18 @@
 package com.skyborn.forager.paper.story;
 import com.google.gson.*;
 import com.skyborn.forager.paper.ForagerPaperPlugin;
+import com.skyborn.forager.paper.magic.AffinityLoadouts;
+import com.skyborn.forager.paper.magic.MagicAffinity;
+import com.skyborn.forager.paper.npc.NpcService;
 import com.skyborn.forager.paper.ui.ForagerMenu;
+import io.papermc.paper.event.player.PlayerPurchaseEvent;
+import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
+import java.util.stream.Collectors;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.event.ClickEvent;
+import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.*;
 import org.bukkit.entity.Player;
 import org.bukkit.event.*;
@@ -15,6 +25,7 @@ import org.bukkit.configuration.file.YamlConfiguration;
 import java.util.*;
 import java.io.*;
 import java.nio.file.*;
+import org.bukkit.persistence.PersistentDataType;
 /** Independent shared discoveries, personal advancement receipts and village services. */
 public final class OpenProgressionService implements Listener {
     private final ForagerPaperPlugin plugin;
@@ -51,7 +62,7 @@ public final class OpenProgressionService implements Listener {
         this.plugin=plugin;
         file=new File(plugin.getDataFolder(),"open-progression.yml");
         try(var in=plugin.getResource("advancement-rewards.json")) {
-            for(var v:JsonParser.parseReader(new InputStreamReader(Objects.requireNonNull(in),java.nio.charset.StandardCharsets.UTF_8)).getAsJsonArray()) {
+            for(var v:JsonParser.parseReader(new InputStreamReader(Objects.requireNonNull(in),StandardCharsets.UTF_8)).getAsJsonArray()) {
                 var r=v.getAsJsonObject();
                 rewards.put(r.get("id").getAsString(),r);
             }
@@ -191,11 +202,11 @@ public final class OpenProgressionService implements Listener {
         if(id.equals("grand_arcanum_deepvault")&&!site.isBlank()) {
             String key="vault:"+site;
             if(shared.add(key)) {
-                choices.put("vault-owner-"+UUID.nameUUIDFromBytes(site.getBytes(java.nio.charset.StandardCharsets.UTF_8)).toString(),p.getUniqueId().toString());
+                choices.put("vault-owner-"+UUID.nameUUIDFromBytes(site.getBytes(StandardCharsets.UTF_8)).toString(),p.getUniqueId().toString());
                 save();
             }
-            String owner=choices.get("vault-owner-"+UUID.nameUUIDFromBytes(site.getBytes(java.nio.charset.StandardCharsets.UTF_8)).toString());
-            if(owner!=null)plugin.deliveries().enqueue("vault-sigils-"+UUID.nameUUIDFromBytes(site.getBytes(java.nio.charset.StandardCharsets.UTF_8)).toString(),UUID.fromString(owner),plugin.items().create("deepvault_sigil",6));
+            String owner=choices.get("vault-owner-"+UUID.nameUUIDFromBytes(site.getBytes(StandardCharsets.UTF_8)).toString());
+            if(owner!=null)plugin.deliveries().enqueue("vault-sigils-"+UUID.nameUUIDFromBytes(site.getBytes(StandardCharsets.UTF_8)).toString(),UUID.fromString(owner),plugin.items().create("deepvault_sigil",6));
         }
     }
     public void recovered(Player p,String id) {
@@ -278,7 +289,7 @@ public final class OpenProgressionService implements Listener {
         if(raw.equals("arcane_set"))return List.of(material("arcane_hood",1),material("arcane_robe",1),material("arcane_leggings",1));
         if(raw.endsWith("_kit")) {
             String affinity=raw.substring(0,raw.length()-4);
-            String scroll=com.skyborn.forager.paper.magic.AffinityLoadouts.starterStaffSpell(com.skyborn.forager.paper.magic.MagicAffinity.parse(affinity));
+            String scroll=AffinityLoadouts.starterStaffSpell(MagicAffinity.parse(affinity));
             return List.of(material(affinity+"_staff",1),material("scroll_"+scroll,1));
         }
         String[] bits=raw.split("\\*");
@@ -355,17 +366,17 @@ public final class OpenProgressionService implements Listener {
         p.openInventory(h.inventory);
     }
     private boolean nearNpc(Player p,String role) {
-        return p.getWorld().getNearbyEntities(p.getLocation(),6,4,6).stream().anyMatch(e->role.equals(e.getPersistentDataContainer().get(plugin.keys().npcType,org.bukkit.persistence.PersistentDataType.STRING)));
+        return p.getWorld().getNearbyEntities(p.getLocation(),6,4,6).stream().anyMatch(e->role.equals(e.getPersistentDataContainer().get(plugin.keys().npcType,PersistentDataType.STRING)));
     }
     private String priceText(Map<String,Integer> cost) {
-        return cost.entrySet().stream().map(e->e.getValue()+" "+e.getKey().replace("minecraft:","").replace("forager:","").replace('_',' ')).collect(java.util.stream.Collectors.joining(", "));
+        return cost.entrySet().stream().map(e->e.getValue()+" "+e.getKey().replace("minecraft:","").replace("forager:","").replace('_',' ')).collect(Collectors.joining(", "));
     }
     private String stockRole(String role) { return role.equals("spellweaver")?"arcanist":role; }
     public void openRole(Player p,String role) {
         dialogue(p,role,"greeting");
     }
     public void dialogue(Player p,String role,String topic) {
-        if(!com.skyborn.forager.paper.npc.NpcService.TYPES.contains(role) || !nearNpc(p,role)) {p.sendMessage("Move within six blocks of this NPC to speak or trade.");return;}
+        if(!NpcService.TYPES.contains(role) || !nearNpc(p,role)) {p.sendMessage("Move within six blocks of this NPC to speak or trade.");return;}
         p.closeInventory();
         String name=switch(role){case "orin"->"Orin";case "mine_foreman"->"Foreman";case "blacksmith"->"Quartermaster";case "arcanist"->"Arcane Scholar";case "spellweaver"->"Spellweaver";default->"Stable Keeper";};
         String text=switch(topic) {
@@ -388,13 +399,13 @@ public final class OpenProgressionService implements Listener {
                 default->"A good horse deserves a clear trail. I can help you harness a wagon and carry passengers safely.";
             };
         };
-        p.sendMessage(Component.text(name+": ",net.kyori.adventure.text.format.NamedTextColor.GOLD).append(Component.text(text,net.kyori.adventure.text.format.NamedTextColor.WHITE)));
+        p.sendMessage(Component.text(name+": ",NamedTextColor.GOLD).append(Component.text(text,NamedTextColor.WHITE)));
         Component links=Component.empty();
-        for(var e:Map.of("Ruins","ruins","Excavation","excavation","My craft","specialty","Magic","magic").entrySet())links=links.append(Component.text("["+e.getKey()+"] ",net.kyori.adventure.text.format.NamedTextColor.AQUA).clickEvent(net.kyori.adventure.text.event.ClickEvent.runCommand("/forager talk "+role+" "+e.getValue())));
-        links=links.append(Component.text("[Trade] ",net.kyori.adventure.text.format.NamedTextColor.GREEN).clickEvent(net.kyori.adventure.text.event.ClickEvent.runCommand("/forager trade "+role)))
-            .append(Component.text("[Services] ",net.kyori.adventure.text.format.NamedTextColor.YELLOW).clickEvent(net.kyori.adventure.text.event.ClickEvent.runCommand("/forager service "+role)))
-            .append(Component.text("[Shared story] ",net.kyori.adventure.text.format.NamedTextColor.GRAY).clickEvent(net.kyori.adventure.text.event.ClickEvent.runCommand("/forager story")))
-            .append(Component.text("[Rewards]",net.kyori.adventure.text.format.NamedTextColor.GRAY).clickEvent(net.kyori.adventure.text.event.ClickEvent.runCommand("/forager rewards")));
+        for(var e:Map.of("Ruins","ruins","Excavation","excavation","My craft","specialty","Magic","magic").entrySet())links=links.append(Component.text("["+e.getKey()+"] ",NamedTextColor.AQUA).clickEvent(ClickEvent.runCommand("/forager talk "+role+" "+e.getValue())));
+        links=links.append(Component.text("[Trade] ",NamedTextColor.GREEN).clickEvent(ClickEvent.runCommand("/forager trade "+role)))
+            .append(Component.text("[Services] ",NamedTextColor.YELLOW).clickEvent(ClickEvent.runCommand("/forager service "+role)))
+            .append(Component.text("[Shared story] ",NamedTextColor.GRAY).clickEvent(ClickEvent.runCommand("/forager story")))
+            .append(Component.text("[Rewards]",NamedTextColor.GRAY).clickEvent(ClickEvent.runCommand("/forager rewards")));
         p.sendMessage(links);
     }
     public void service(Player p,String role) {
@@ -415,7 +426,7 @@ public final class OpenProgressionService implements Listener {
     private record MerchantSession(Merchant merchant,String role,List<String> offers) {}
     private final Map<UUID,MerchantSession> merchantSessions=new HashMap<>();
     private final Set<UUID> purchasing=new HashSet<>();
-    private String limitKey(Player p,Trade t) {return p.getUniqueId()+"-"+t.id()+"-"+(t.cap()<0?"lifetime":java.time.LocalDate.now(java.time.ZoneOffset.UTC));}
+    private String limitKey(Player p,Trade t) {return p.getUniqueId()+"-"+t.id()+"-"+(t.cap()<0?"lifetime":LocalDate.now(ZoneOffset.UTC));}
     private int remaining(Player p,Trade t) {return t.cap()==0?Integer.MAX_VALUE:Math.max(0,(t.cap()<0?1:t.cap())-daily.getOrDefault(limitKey(p,t),0));}
     public void shop(Player p,String role) {
         if(!nearNpc(p,role)) {p.sendMessage("Visit the NPC to trade.");return;}
@@ -429,7 +440,7 @@ public final class OpenProgressionService implements Listener {
             // paid by the same journaled transaction from the player's storage inventory.
             if(t.cost().size()>2) {
                 var meta=result.getItemMeta();var lore=new ArrayList<>(meta.lore()==null?List.<Component>of():meta.lore());
-                lore.add(Component.text("Full price: "+priceText(t.cost()),net.kyori.adventure.text.format.NamedTextColor.YELLOW));meta.lore(lore);result.setItemMeta(meta);
+                lore.add(Component.text("Full price: "+priceText(t.cost()),NamedTextColor.YELLOW));meta.lore(lore);result.setItemMeta(meta);
             }
             var recipe=new MerchantRecipe(result,0,Math.max(1,remaining(p,t)),false);
             recipe.setIgnoreDiscounts(true);
@@ -445,7 +456,7 @@ public final class OpenProgressionService implements Listener {
         p.sendMessage("Select an offer and click its result to purchase one bundle. Limits apply per explorer. Extra reagents, if any, are listed on the result.");
     }
     @EventHandler(priority=EventPriority.HIGHEST,ignoreCancelled=true)
-    public void purchase(io.papermc.paper.event.player.PlayerPurchaseEvent e) {
+    public void purchase(PlayerPurchaseEvent e) {
         Player p=e.getPlayer();var session=merchantSessions.get(p.getUniqueId());
         if(session==null || session.merchant()!=e.getMerchant())return;
         e.setCancelled(true);
@@ -644,7 +655,7 @@ public final class OpenProgressionService implements Listener {
     public boolean trade(Player p,String id) {
         Trade t=trades.get(id);
         if(t==null||!(nearNpc(p,t.role()) || t.role().equals("arcanist")&&nearNpc(p,"spellweaver"))||t.tier()>tier()||t.id().equals("field_contract")&&!plugin.campaign().has("mine_opened"))return false;
-        String day=java.time.LocalDate.now(java.time.ZoneOffset.UTC).toString();
+        String day=LocalDate.now(ZoneOffset.UTC).toString();
         String key=p.getUniqueId()+"-"+id+"-"+(t.cap()<0?"lifetime":day);
         if(t.cap()!=0&&daily.getOrDefault(key,0)>=(t.cap()<0?1:t.cap())) {
             p.sendMessage(t.cap()<0?"This offer can be purchased only once per explorer.":"Daily limit reached. Resets at 00:00 UTC.");
@@ -716,7 +727,7 @@ public final class OpenProgressionService implements Listener {
     private void catalog() {
         try (var stream=plugin.getResource("traders.json")) {
             if(stream==null)throw new IllegalStateException("Missing trader definitions");
-            var catalog=JsonParser.parseReader(new InputStreamReader(stream,java.nio.charset.StandardCharsets.UTF_8)).getAsJsonArray();
+            var catalog=JsonParser.parseReader(new InputStreamReader(stream,StandardCharsets.UTF_8)).getAsJsonArray();
             for(var value:catalog) {
                 var row=value.getAsJsonObject();
                 Map<String,Integer> costs=new LinkedHashMap<>();

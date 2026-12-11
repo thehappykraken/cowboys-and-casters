@@ -3,15 +3,23 @@ package com.skyborn.forager.paper.item;
 import com.skyborn.forager.paper.Keys;
 import com.skyborn.forager.paper.magic.FocusData;
 import com.skyborn.forager.paper.magic.MagicAffinity;
+import com.skyborn.forager.paper.magic.SpellCatalog;
+import com.skyborn.forager.paper.magic.SpellPresentation;
+import java.io.IOException;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextDecoration;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.Color;
+import org.bukkit.Sound;
+import org.bukkit.enchantments.Enchantment;
+import org.bukkit.entity.EntityType;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemFlag;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.PlayerInventory;
+import org.bukkit.inventory.meta.Damageable;
 import org.bukkit.inventory.meta.LeatherArmorMeta;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.Plugin;
@@ -41,7 +49,7 @@ public final class ForagerItems {
         try (var stream = plugin.getResource("paper-item-index.txt")) {
             if (stream == null) throw new IllegalStateException("paper-item-index.txt is missing");
             new BufferedReader(new InputStreamReader(stream, StandardCharsets.UTF_8)).lines().map(String::trim).filter(line -> !line.isBlank() && !line.startsWith("#")).forEach(knownModels::add);
-        } catch (java.io.IOException exception) { throw new IllegalStateException("Could not load item model index", exception); }
+        } catch (IOException exception) { throw new IllegalStateException("Could not load item model index", exception); }
     }
 
     public ItemStack create(String rawId) { return create(rawId, 1); }
@@ -55,10 +63,10 @@ public final class ForagerItems {
         meta.setItemModel(new NamespacedKey("forager", id));
         meta.getPersistentDataContainer().set(keys.itemId, PersistentDataType.STRING, id);
         meta.getPersistentDataContainer().set(keys.itemRevision, PersistentDataType.INTEGER, id.equals("evertorch") ? 64 : (id.startsWith("arcane_") || id.startsWith("scroll_")) ? 8 : 0);
-        var description = new java.util.ArrayList<>(lore(id));
+        var description = new ArrayList<>(lore(id));
         if(id.startsWith("scroll_")) {
-            var spell=com.skyborn.forager.paper.magic.SpellCatalog.get(id.substring(7));
-            if(spell!=null)for(String line:com.skyborn.forager.paper.magic.SpellPresentation.requirements(spell))description.add(Component.text(line,NamedTextColor.GRAY).decoration(TextDecoration.ITALIC,false));
+            var spell=SpellCatalog.get(id.substring(7));
+            if(spell!=null)for(String line:SpellPresentation.requirements(spell))description.add(Component.text(line,NamedTextColor.GRAY).decoration(TextDecoration.ITALIC,false));
         }
         meta.lore(description);
         meta.addItemFlags(ItemFlag.HIDE_ATTRIBUTES);
@@ -85,10 +93,10 @@ public final class ForagerItems {
             var equippable = meta.getEquippable();
             equippable.setSlot(EquipmentSlot.HEAD);
             equippable.setModel(null);
-            equippable.setAllowedEntities(org.bukkit.entity.EntityType.PLAYER);
+            equippable.setAllowedEntities(EntityType.PLAYER);
             equippable.setSwappable(true);
             equippable.setDamageOnHurt(false);
-            equippable.setEquipSound(org.bukkit.Sound.ITEM_ARMOR_EQUIP_LEATHER);
+            equippable.setEquipSound(Sound.ITEM_ARMOR_EQUIP_LEATHER);
             meta.setEquippable(equippable);
         }
         stack.setItemMeta(meta);
@@ -99,11 +107,11 @@ public final class ForagerItems {
         }
         if(id.endsWith("_pick")) {
             int efficiency=(id.equals("surveyor_pick") || id.equals("mine_found_pick"))?2:id.equals("excavator_pick")?3:id.equals("ancient_forge_pick")?5:4;
-            stack.addUnsafeEnchantment(org.bukkit.enchantments.Enchantment.EFFICIENCY,efficiency);
-            stack.addUnsafeEnchantment(org.bukkit.enchantments.Enchantment.UNBREAKING,id.equals("mine_found_pick")?1:id.equals("surveyor_pick")?2:3);
-            if(id.equals("delver_pick"))stack.addUnsafeEnchantment(org.bukkit.enchantments.Enchantment.FORTUNE,2);
-            if(id.equals("delver_silk_pick"))stack.addUnsafeEnchantment(org.bukkit.enchantments.Enchantment.SILK_TOUCH,1);
-            if(id.equals("ancient_forge_pick"))stack.addUnsafeEnchantment(org.bukkit.enchantments.Enchantment.MENDING,1);
+            stack.addUnsafeEnchantment(Enchantment.EFFICIENCY,efficiency);
+            stack.addUnsafeEnchantment(Enchantment.UNBREAKING,id.equals("mine_found_pick")?1:id.equals("surveyor_pick")?2:3);
+            if(id.equals("delver_pick"))stack.addUnsafeEnchantment(Enchantment.FORTUNE,2);
+            if(id.equals("delver_silk_pick"))stack.addUnsafeEnchantment(Enchantment.SILK_TOUCH,1);
+            if(id.equals("ancient_forge_pick"))stack.addUnsafeEnchantment(Enchantment.MENDING,1);
         }
         return stack;
     }
@@ -126,7 +134,7 @@ public final class ForagerItems {
             meta.lore(create(id).getItemMeta().lore());meta.getPersistentDataContainer().set(keys.itemRevision,PersistentDataType.INTEGER,8);stack.setItemMeta(meta);return stack;
         }
         // Targeted component migration preserves names, damage, dyes, trims, enchantments and PDC.
-        if(java.util.Set.of("arcane_hood","arcane_robe","arcane_leggings").contains(id) && meta.getPersistentDataContainer().getOrDefault(keys.itemRevision,PersistentDataType.INTEGER,0)<8) {
+        if(Set.of("arcane_hood","arcane_robe","arcane_leggings").contains(id) && meta.getPersistentDataContainer().getOrDefault(keys.itemRevision,PersistentDataType.INTEGER,0)<8) {
             meta.setEquippable(create(id).getItemMeta().getEquippable());
             meta.getPersistentDataContainer().set(keys.itemRevision,PersistentDataType.INTEGER,8);
             stack.setItemMeta(meta); return stack;
@@ -139,7 +147,7 @@ public final class ForagerItems {
         target.getPersistentDataContainer().remove(new NamespacedKey("forager","item_id"));
         target.getPersistentDataContainer().remove(new NamespacedKey("forager","item_revision"));
         for (var enchantment : meta.getEnchants().entrySet()) target.addEnchant(enchantment.getKey(), enchantment.getValue(), true);
-        if (meta instanceof org.bukkit.inventory.meta.Damageable oldDamage && target instanceof org.bukkit.inventory.meta.Damageable damage)
+        if (meta instanceof Damageable oldDamage && target instanceof Damageable damage)
             damage.setDamage(oldDamage.getDamage());
         normalized.setItemMeta(target);
         return normalized;
@@ -147,7 +155,7 @@ public final class ForagerItems {
 
     public boolean is(ItemStack stack, String id) { return id(stack).map(normalize(id)::equals).orElse(false); }
 
-    public boolean consume(org.bukkit.inventory.PlayerInventory inventory, String id, int amount) {
+    public boolean consume(PlayerInventory inventory, String id, int amount) {
         if (amount < 0 || count(inventory, id) < amount) return false;
         int remaining = amount;
         for (ItemStack stack : inventory.getStorageContents()) {
@@ -160,7 +168,7 @@ public final class ForagerItems {
         return remaining == 0;
     }
 
-    public int count(org.bukkit.inventory.PlayerInventory inventory, String id) {
+    public int count(PlayerInventory inventory, String id) {
         return Arrays.stream(inventory.getStorageContents()).filter(stack -> is(stack, id)).mapToInt(ItemStack::getAmount).sum();
     }
 
@@ -250,16 +258,7 @@ public final class ForagerItems {
     }
 
     private String displayName(String id) {
-        if (id.startsWith("scroll_")) return "Scroll of " + title(id.substring(7));
-        return title(id);
-    }
-
-    private String title(String value) {
-        var result = new StringBuilder();
-        for (String part : value.split("_")) {
-            if (!result.isEmpty()) result.append(' ');
-            result.append(Character.toUpperCase(part.charAt(0))).append(part.substring(1));
-        }
-        return result.toString();
+        if (id.startsWith("scroll_")) return "Scroll of " + Names.title(id.substring(7));
+        return Names.title(id);
     }
 }

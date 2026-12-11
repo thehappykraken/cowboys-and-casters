@@ -189,7 +189,7 @@ def main():
  canvas=Image.new('RGB',(1680,1080),(30,37,39)) if args.preview else None
  if canvas:
   d=ImageDraw.Draw(canvas);font='/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf';serif='/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf'
-  d.text((44,30),'COWBOYS & CASTERS  /  ALPHA 11',font=ImageFont.truetype(font,24),fill=(199,160,96))
+  d.text((44,30),'COWBOYS & CASTERS',font=ImageFont.truetype(font,24),fill=(199,160,96))
   d.text((43,65),'The frontier roster',font=ImageFont.truetype(serif,48),fill=(242,228,194))
   d.text((46,130),'SIX ORIGINAL CHARACTER MODELS  |  JAVA ITEM DISPLAYS',font=ImageFont.truetype(font,18),fill=(150,178,172))
  for i,role in enumerate(ROLES):

@@ -1,6 +1,7 @@
 package com.skyborn.forager.paper.world;
 
 import com.skyborn.forager.paper.item.ForagerItems;
+import java.util.ArrayList;
 import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
 import org.bukkit.Location;
@@ -61,7 +62,7 @@ public final class DynamicLightService implements Listener {
     }
 
     public void close() {
-        var previous=new java.util.ArrayList<>(active.values()); active.clear();
+        var previous=new ArrayList<>(active.values()); active.clear();
         previous.forEach(this::remove);
     }
 

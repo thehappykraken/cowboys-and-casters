@@ -3,12 +3,16 @@ package com.skyborn.forager.paper.command;
 import com.skyborn.forager.paper.ForagerPaperPlugin;
 import com.skyborn.forager.paper.DeploymentDiagnostics;
 import com.skyborn.forager.paper.magic.MagicAffinity;
+import com.skyborn.forager.paper.magic.SpellCatalog;
 import com.skyborn.forager.paper.npc.NpcService;
+import com.skyborn.forager.paper.testing.SoloTestMode;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
+import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.Registry;
+import org.bukkit.block.BlockFace;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandExecutor;
 import org.bukkit.command.CommandSender;
@@ -52,7 +56,7 @@ public final class ForagerCommand implements CommandExecutor, TabCompleter {
         try {
             switch (root) {
                 case "give" -> { if (args.length < 3) throw new IllegalArgumentException("/forager give <player> <item> [amount]"); Player target = target(sender, args[1]); require(target); target.getInventory().addItem(plugin.items().create(args[2], args.length > 3 ? integer(args[3], 1) : 1)); }
-                case "build" -> sender.sendMessage("FORAGER release 0.16.0-alpha.11 | build "+plugin.getPluginMeta().getVersion()+" | state schema 2 | clothing revision 8");
+                case "build" -> sender.sendMessage("FORAGER release " + plugin.release().release() + " | build " + plugin.getPluginMeta().getVersion() + " | state schema " + plugin.release().stateSchema() + " | clothing revision " + plugin.release().clothingRevision());
                 case "inspect" -> {Player p=player(sender);require(p);var stack=p.getInventory().getItemInMainHand();sender.sendMessage("Item: "+plugin.items().id(stack).orElse("vanilla")+" | carrier "+stack.getType());if(stack.hasItemMeta()){var meta=stack.getItemMeta();sender.sendMessage("Model: "+meta.getItemModel()+" | revision "+meta.getPersistentDataContainer().getOrDefault(plugin.keys().itemRevision,PersistentDataType.INTEGER,0));if(meta.hasEquippable())sender.sendMessage("Equipment: "+meta.getEquippable().getSlot()+" | asset "+meta.getEquippable().getModel());}}
 
                 case "setup" -> { DeploymentDiagnostics.report(plugin,sender); sender.sendMessage("Finale blockers: "+plugin.openProgression().blockers()); sender.sendMessage("Party capacity: "+Bukkit.getMaxPlayers()+" slots; required "+plugin.getConfig().getInt("campaign.minimum-finale-players",6)); }
@@ -77,7 +81,7 @@ public final class ForagerCommand implements CommandExecutor, TabCompleter {
 
     private void testmode(CommandSender sender, String[] args) {
         if (args.length == 1 || (args.length == 2 && args[1].equalsIgnoreCase("status"))) {
-            sender.sendMessage("Solo progression testing: " + (com.skyborn.forager.paper.testing.SoloTestMode.enabled(plugin) ? "ON" : "OFF"));
+            sender.sendMessage("Solo progression testing: " + (SoloTestMode.enabled(plugin) ? "ON" : "OFF"));
             return;
         }
         if (args.length != 3 || !args[1].equalsIgnoreCase("solo") || !(args[2].equalsIgnoreCase("on") || args[2].equalsIgnoreCase("off"))) {
@@ -113,7 +117,7 @@ public final class ForagerCommand implements CommandExecutor, TabCompleter {
             case "spawn" -> {
                 boolean admin = sender.hasPermission("forager.admin");
                 if (!admin && plugin.items().count(player.getInventory(), "freight_wagon") < 1) { sender.sendMessage("You need a Freight Wagon item."); return true; }
-                var id = plugin.wagons().place(player, player.getLocation(), player.getLocation().getBlock().getRelative(org.bukkit.block.BlockFace.DOWN));
+                var id = plugin.wagons().place(player, player.getLocation(), player.getLocation().getBlock().getRelative(BlockFace.DOWN));
                 if (id != null) { if (!admin) plugin.items().consume(player.getInventory(), "freight_wagon", 1); sender.sendMessage("Freight wagon placed."); }
             }
             case "load" -> sender.sendMessage("Loaded " + plugin.wagons().loadNearby(player) + " villagers into rear seats.");
@@ -177,12 +181,12 @@ public final class ForagerCommand implements CommandExecutor, TabCompleter {
             }
         }
 
-        for (var entry : com.skyborn.forager.paper.magic.SpellCatalog.all().entrySet()) {
+        for (var entry : SpellCatalog.all().entrySet()) {
             checks++;
             var spell = entry.getValue();
             if (!entry.getKey().equals(spell.id())) failures.add("Spell map key mismatch: " + entry.getKey());
             if (spell.manaCost() <= 0 || spell.tier() < 1 || spell.tier() > 4) failures.add("Invalid spell cost or tier: " + spell.id());
-            if (com.skyborn.forager.paper.magic.SpellCatalog.summary(spell.id()).startsWith("Undocumented")) failures.add("Missing spell summary: " + spell.id());
+            if (SpellCatalog.summary(spell.id()).startsWith("Undocumented")) failures.add("Missing spell summary: " + spell.id());
         }
 
         var recipeIds = List.of(
@@ -212,7 +216,7 @@ public final class ForagerCommand implements CommandExecutor, TabCompleter {
             if (id.startsWith("forager:")) {
                 if (!plugin.items().knownIds().contains(id.substring(8))) failures.add("Unknown Ledger item in " + stage.id() + ": " + id);
             } else {
-                var material = org.bukkit.Material.matchMaterial(id);
+                var material = Material.matchMaterial(id);
                 if (material == null || !material.isItem()) failures.add("Invalid Ledger material in " + stage.id() + ": " + id);
             }
         }

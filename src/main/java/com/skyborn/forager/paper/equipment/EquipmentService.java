@@ -3,10 +3,20 @@ package com.skyborn.forager.paper.equipment;
 import com.skyborn.forager.paper.Keys;
 import com.skyborn.forager.paper.data.ProfileRepository;
 import com.skyborn.forager.paper.item.ForagerItems;
+import com.skyborn.forager.paper.item.Names;
 import com.skyborn.forager.paper.item.StoredStats;
+import com.skyborn.forager.paper.progression.ProgressionService;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+import java.util.stream.Collectors;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
+import org.bukkit.NamespacedKey;
 import org.bukkit.Particle;
+import org.bukkit.Registry;
 import org.bukkit.Sound;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
@@ -28,13 +38,13 @@ import java.util.concurrent.ThreadLocalRandom;
 import net.kyori.adventure.text.format.TextDecoration;
 
 public final class EquipmentService implements Listener {
-    private final Map<java.util.UUID,Long> solarReady=new LinkedHashMap<>();
+    private final Map<UUID,Long> solarReady=new LinkedHashMap<>();
     private final Keys keys;
     private final ForagerItems items;
     private final ProfileRepository profiles;
-    private final Map<java.util.UUID, Integer> combo = new LinkedHashMap<>();
-    private final Map<java.util.UUID, Long> comboExpiry = new LinkedHashMap<>();
-    private final java.util.Set<java.util.UUID> procGuard = new java.util.HashSet<>();
+    private final Map<UUID, Integer> combo = new LinkedHashMap<>();
+    private final Map<UUID, Long> comboExpiry = new LinkedHashMap<>();
+    private final Set<UUID> procGuard = new HashSet<>();
 
     public EquipmentService(Keys keys, ForagerItems items, ProfileRepository profiles) { this.keys = keys; this.items = items; this.profiles = profiles; }
 
@@ -45,7 +55,7 @@ public final class EquipmentService implements Listener {
         boolean armor = id.equals("arcane_robe") || id.equals("arcane_hood") || id.equals("arcane_leggings") || id.equals("aurelian_fieldplate");
         boolean focus = id.endsWith("_wand") || id.endsWith("_staff") || id.equals("staff_of_the_pact_keeper");
         boolean magicGear = focus || id.equals("arcane_robe") || id.equals("arcane_hood") || id.equals("arcane_leggings");
-        boolean magicStat = java.util.Set.of("spell_power", "mana_efficiency", "radius", "duration", "capacity").contains(stat);
+        boolean magicStat = Set.of("spell_power", "mana_efficiency", "radius", "duration", "capacity").contains(stat);
         if (!(weapon || armor || focus) || (stat.equals("damage") && !weapon) || (stat.equals("defense") && !armor) || (magicStat && !magicGear) || (stat.equals("capacity") && !focus) || (!stat.equals("damage") && !stat.equals("defense") && !magicStat)) {
             player.sendMessage(Component.text("Hold upgradeable FORAGER equipment.", NamedTextColor.RED)); return false;
         }
@@ -65,7 +75,7 @@ public final class EquipmentService implements Listener {
         int revision = meta.getPersistentDataContainer().getOrDefault(keys.itemRevision, PersistentDataType.INTEGER, 0) + 1;
         meta.getPersistentDataContainer().set(keys.itemRevision, PersistentDataType.INTEGER, revision);
         meta.getPersistentDataContainer().set(keys.equipmentStats, PersistentDataType.STRING, encode(values));
-        var lore = meta.lore() == null ? new java.util.ArrayList<Component>() : new java.util.ArrayList<>(meta.lore());
+        var lore = meta.lore() == null ? new ArrayList<Component>() : new ArrayList<>(meta.lore());
         lore.add(Component.text(stat + " rank " + values.get(stat) + " | revision " + revision, NamedTextColor.AQUA));
         meta.lore(lore);
         stack.setItemMeta(meta);
@@ -93,8 +103,8 @@ public final class EquipmentService implements Listener {
     public ItemStack enchantmentBook(String enchantment, int level) {
         var book = new ItemStack(Material.ENCHANTED_BOOK);
         var meta = book.getItemMeta();
-        meta.customName(Component.text(title(enchantment) + " " + roman(level), NamedTextColor.LIGHT_PURPLE).decoration(TextDecoration.ITALIC, false));
-        meta.lore(java.util.List.of(
+        meta.customName(Component.text(Names.title(enchantment) + " " + roman(level), NamedTextColor.LIGHT_PURPLE).decoration(TextDecoration.ITALIC, false));
+        meta.lore(List.of(
                 Component.text("Sneak-right-click with this book", NamedTextColor.GRAY).decoration(TextDecoration.ITALIC, false),
                 Component.text("and the target item in your offhand.", NamedTextColor.GRAY).decoration(TextDecoration.ITALIC, false)));
         meta.getPersistentDataContainer().set(keys.enchantments, PersistentDataType.STRING, enchantment + "=" + level);
@@ -127,14 +137,14 @@ public final class EquipmentService implements Listener {
         } else setEnchantment(target, enchantment, level);
         book.setAmount(book.getAmount() - 1);
         player.getWorld().playSound(player.getLocation(), Sound.BLOCK_ENCHANTMENT_TABLE_USE, 1, 1.15f);
-        player.sendMessage(Component.text("Applied " + title(enchantment) + " " + roman(level) + ".", NamedTextColor.LIGHT_PURPLE));
+        player.sendMessage(Component.text("Applied " + Names.title(enchantment) + " " + roman(level) + ".", NamedTextColor.LIGHT_PURPLE));
         return true;
     }
 
     public void onHit(Player player, LivingEntity target, ItemStack weapon) {
         if (!procGuard.add(player.getUniqueId())) return;
         try {
-        if (weapon.hasItemMeta() && weapon.getItemMeta().getPersistentDataContainer().has(new org.bukkit.NamespacedKey("forager","solar_core"),PersistentDataType.BYTE)
+        if (weapon.hasItemMeta() && weapon.getItemMeta().getPersistentDataContainer().has(new NamespacedKey("forager","solar_core"),PersistentDataType.BYTE)
                 && isUndead(target) && solarReady.getOrDefault(player.getUniqueId(),0L)<=System.currentTimeMillis() && Math.random()<0.1) {
             solarReady.put(player.getUniqueId(),System.currentTimeMillis()+2000); target.damage(2,player);
         }
@@ -168,7 +178,7 @@ public final class EquipmentService implements Listener {
         if (id.equals("obsidian_messenger")) damage = Math.max(damage, 11);
         if (id.equals("aurelian_sunrise") && isUndead(target)) damage += 15;
         damage += statRank(weapon, "damage") * 0.75;
-        if (com.skyborn.forager.paper.progression.ProgressionService.has(profiles.get(player.getUniqueId()),"aurelian","legion_training") && heavyArmorPieces(player) >= 3) damage *= 1.05;
+        if (ProgressionService.has(profiles.get(player.getUniqueId()),"aurelian","legion_training") && heavyArmorPieces(player) >= 3) damage *= 1.05;
         event.setDamage(damage);
     }
 
@@ -187,8 +197,8 @@ public final class EquipmentService implements Listener {
             for (ItemStack armor : player.getInventory().getArmorContents()) { reservoir += enchantment(armor, "reservoir"); warding += enchantment(armor, "warding"); }
             var profile = profiles.get(player.getUniqueId());
             profile.maximumMana(100 + reservoir * 15 + (profile.skills().contains("arcanum:resonant_mind") ? 10 : 0)
-                    + (com.skyborn.forager.paper.progression.ProgressionService.has(profile,"arcanum","deep_reservoir") ? 20 : 0)
-                    + (com.skyborn.forager.paper.progression.ProgressionService.has(profile,"arcanum","overchannel") ? 10 : 0));
+                    + (ProgressionService.has(profile,"arcanum","deep_reservoir") ? 20 : 0)
+                    + (ProgressionService.has(profile,"arcanum","overchannel") ? 10 : 0));
             if (warding > 0) player.addPotionEffect(new PotionEffect(PotionEffectType.RESISTANCE, 40, Math.min(1, warding - 1), true, false, true));
             if (profile.skills().contains("tideborn:sure_footing") && player.isInWater()) {
                 player.addPotionEffect(new PotionEffect(PotionEffectType.DOLPHINS_GRACE, 40, 0, true, false, true));
@@ -203,7 +213,7 @@ public final class EquipmentService implements Listener {
             }
             for (ItemStack armor : player.getInventory().getArmorContents()) {
                 if (armor == null || !(armor.getItemMeta() instanceof ArmorMeta meta) || !meta.hasTrim()) continue;
-                String material = org.bukkit.Registry.TRIM_MATERIAL.getKey(meta.getTrim().getMaterial()).getKey();
+                String material = Registry.TRIM_MATERIAL.getKey(meta.getTrim().getMaterial()).getKey();
                 switch (material) {
                     case "flame", "strike" -> player.addPotionEffect(new PotionEffect(PotionEffectType.STRENGTH, 40, 0, true, false, true));
                     case "frost", "defense" -> player.addPotionEffect(new PotionEffect(PotionEffectType.RESISTANCE, 40, 0, true, false, true));
@@ -237,7 +247,6 @@ public final class EquipmentService implements Listener {
         return count;
     }
 
-    private String encode(Map<String, Integer> values) { return values.entrySet().stream().map(entry -> entry.getKey() + "=" + entry.getValue()).collect(java.util.stream.Collectors.joining(",")); }
-    private String title(String value) { return java.util.Arrays.stream(value.split("_")).map(part -> Character.toUpperCase(part.charAt(0)) + part.substring(1)).collect(java.util.stream.Collectors.joining(" ")); }
+    private String encode(Map<String, Integer> values) { return values.entrySet().stream().map(entry -> entry.getKey() + "=" + entry.getValue()).collect(Collectors.joining(",")); }
     private String roman(int value) { return switch (value) { case 2 -> "II"; case 3 -> "III"; default -> "I"; }; }
 }
