@@ -53,7 +53,7 @@ git commit -m "Add open progression and alpha.7 gameplay fixes"
 git push -u origin HEAD
 ```
 
-Open a PR in `thehappykraken/cowboys-and-casters`. Its existing build workflow remains on the owner's ARC runner, builds the embedded datapack from source and produces the matching packs. The artifact glob now excludes the sources JAR from installable uploads. CI may name the JAR with a short commit hash. `/forager build` separately reports semantic release alpha.7.
+Open a PR in `thehappykraken/cowboys-and-casters`. Its existing build workflow runs on a GitHub-hosted runner, builds the embedded datapack from source and produces the matching packs. The artifact glob now excludes the sources JAR from installable uploads. CI may name the JAR with a short commit hash. `/forager build` separately reports semantic release alpha.7.
 
 ## Install on the test server
 

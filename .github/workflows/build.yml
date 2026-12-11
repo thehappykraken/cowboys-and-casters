@@ -20,8 +20,8 @@ concurrency:
 
 jobs:
   build:
-    # ARC scale set defined in ~/arc-runner (helm release github-arc-custom-runners).
-    runs-on: github-arc-custom-runners
+    # GitHub-hosted runner (free for public repositories).
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
@@ -29,7 +29,7 @@ jobs:
         with:
           distribution: temurin
           java-version: '25'
-      # validateForagerContent runs tools/validate_paper_port.py; the ARC runner image has no Python.
+      # validateForagerContent runs tools/validate_paper_port.py; pin the Python version it runs on.
       - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
