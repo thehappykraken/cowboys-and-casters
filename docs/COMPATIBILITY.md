@@ -2,7 +2,7 @@
 
 ## Vanilla clients
 
-Players use an unmodified Minecraft 26.3 client. The server resource pack supplies all approved models, textures, armor geometry, GUIs, NPCs, wagon visuals, Sentinel visuals, and sounds.
+Players use an unmodified Minecraft 26.2 client. The server resource pack supplies all approved models, textures, armor geometry, GUIs, NPCs, wagon visuals, Sentinel visuals, and sounds.
 
 ## Redstone
 

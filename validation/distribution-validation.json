@@ -1,0 +1,56 @@
+{
+  "result": "PASS",
+  "checks": [
+    "Only the Paper plugin descriptor is present",
+    "JAR semantic release metadata matches source",
+    "Descriptor contains the build version",
+    "Paper 26.3 bootstrapper is declared",
+    "Embedded datapack label matches semantic release",
+    "Bootstrap class is packaged",
+    "Station migration is packaged",
+    "Embedded datapack file inventory exactly matches source",
+    "Every embedded datapack byte matches validated source",
+    "Client pack stays outside the plugin JAR",
+    "Resource pack label matches semantic release, including commit-ID builds",
+    "Java pack and JAR identify the same release and clothing revision",
+    "Resource ZIP inventory matches source",
+    "Resource ZIP bytes match source",
+    "Legacy configured_feature directory is absent",
+    "Eight shard ore features use the 26.3 directory",
+    "PNG signature: resource-pack/assets/forager/textures/palettes/trim_base.png",
+    "PNG signature: resource-pack/assets/forager/textures/palettes/trim/flame.png",
+    "Trim palette dimensions match: flame",
+    "PNG signature: resource-pack/assets/forager/textures/palettes/trim/frost.png",
+    "Trim palette dimensions match: frost",
+    "PNG signature: resource-pack/assets/forager/textures/palettes/trim/wind.png",
+    "Trim palette dimensions match: wind",
+    "PNG signature: resource-pack/assets/forager/textures/palettes/trim/light.png",
+    "Trim palette dimensions match: light",
+    "PNG signature: resource-pack/assets/forager/textures/palettes/trim/defense.png",
+    "Trim palette dimensions match: defense",
+    "PNG signature: resource-pack/assets/forager/textures/palettes/trim/blast.png",
+    "Trim palette dimensions match: blast",
+    "PNG signature: resource-pack/assets/forager/textures/palettes/trim/strike.png",
+    "Trim palette dimensions match: strike",
+    "PNG signature: resource-pack/assets/forager/textures/palettes/trim/darkness.png",
+    "Trim palette dimensions match: darkness",
+    "26.3 palette metadata: trims/entity/humanoid_leggings/runebound.png",
+    "26.3 palette metadata: trims/entity/humanoid_leggings/stargazer.png",
+    "26.3 palette metadata: trims/entity/humanoid/runebound.png",
+    "26.3 palette metadata: trims/entity/humanoid/stargazer.png",
+    "Obsolete armor trim atlas is absent",
+    "Experimental Bedrock pack label matches release"
+  ],
+  "artifacts": {
+    "build/libs/forager-paper-0.16.0-alpha.9.jar": {
+      "sha256": "6dfb4835460dab5c52bce3a06d18fe95e3bd6a6df6bdf4807b675b063296ac99",
+      "sha1": "3b83ac717c795dd3e9ba8d0854fb25a4511e8293",
+      "size_bytes": 508741
+    },
+    "build/distributions/forager-resource-pack-0.16.0-alpha.9.zip": {
+      "sha256": "593c9c4a85535c7d91b80683b35e0cac9f667f7421f2e618f20ae62e18863aed",
+      "sha1": "98b40b40947197c9a05d47647ce976c58da74b20",
+      "size_bytes": 24142115
+    }
+  }
+}

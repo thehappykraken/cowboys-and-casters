@@ -46,3 +46,12 @@ events:
   enabled: true
   score-cap-per-player: 1024
   leader-knowledge: 3
+
+# Use on an isolated test server. Turning off does not reset earned progress.
+testing:
+  solo-progression: false
+
+# Meaningful contribution shares, independent of the finale party size.
+excavation:
+  minimum-contributors: 3
+  minimum-credit-percent: 10

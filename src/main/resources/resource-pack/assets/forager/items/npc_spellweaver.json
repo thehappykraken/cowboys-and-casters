@@ -1,1 +1,6 @@
-{"model":{"type":"minecraft:model","model":"forager:item/npc_spellweaver"}}
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "forager:item/npc_spellweaver"
+  }
+}

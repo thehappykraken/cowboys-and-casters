@@ -1,0 +1,29 @@
+{
+  "format_version": 2,
+  "header": {
+    "name": "FORAGER alpha.11 Clothing",
+    "description": "Experimental Geyser clothing companion. Requires matching item mappings.",
+    "uuid": "acbdddb7-d97f-5ef2-b1d2-74817f181c45",
+    "version": [
+      0,
+      16,
+      9
+    ],
+    "min_engine_version": [
+      1,
+      21,
+      80
+    ]
+  },
+  "modules": [
+    {
+      "type": "resources",
+      "uuid": "2c73ded8-7f18-504b-8eb9-798f9eb287f7",
+      "version": [
+        0,
+        16,
+        9
+      ]
+    }
+  ]
+}

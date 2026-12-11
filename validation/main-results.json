@@ -1,0 +1,221 @@
+{
+  "checks": [
+    {
+      "test": "plugin enabled",
+      "pass": true
+    },
+    {
+      "test": "alpha9 semantic release",
+      "pass": true
+    },
+    {
+      "test": "NPC no elevated passenger display",
+      "pass": true
+    },
+    {
+      "test": "NPC visual anchored at actor feet",
+      "pass": true
+    },
+    {
+      "test": "scroll mana and requirements visible",
+      "pass": true
+    },
+    {
+      "test": "study menu opens with scroll instead of focus",
+      "pass": true
+    },
+    {
+      "test": "duplicate scroll stacks do not hide another spell",
+      "pass": true
+    },
+    {
+      "test": "study first page contains 18 unique spells",
+      "pass": true
+    },
+    {
+      "test": "study second page contains other 18 spells",
+      "pass": true
+    },
+    {
+      "test": "all 36 owned spells reachable",
+      "pass": true
+    },
+    {
+      "test": "native villager merchant interface",
+      "pass": true
+    },
+    {
+      "test": "native merchant resolves vanilla recipe output",
+      "pass": true
+    },
+    {
+      "test": "native payment intercepted for journaled purchase",
+      "pass": true
+    },
+    {
+      "test": "merchant purchases one bundle",
+      "pass": true
+    },
+    {
+      "test": "escrow payment charged exactly once",
+      "pass": true
+    },
+    {
+      "test": "daily trade bundle 0",
+      "pass": true
+    },
+    {
+      "test": "daily trade bundle 1",
+      "pass": true
+    },
+    {
+      "test": "daily trade bundle 2",
+      "pass": true
+    },
+    {
+      "test": "daily trade bundle 3",
+      "pass": true
+    },
+    {
+      "test": "daily trade bundle 4",
+      "pass": true
+    },
+    {
+      "test": "daily trade bundle 5",
+      "pass": true
+    },
+    {
+      "test": "daily trade bundle 6",
+      "pass": true
+    },
+    {
+      "test": "daily trade bundle 7",
+      "pass": true
+    },
+    {
+      "test": "ninth purchase hits daily limit",
+      "pass": true
+    },
+    {
+      "test": "locked tier cannot be purchased",
+      "pass": true
+    },
+    {
+      "test": "villager boards rear seat",
+      "pass": true
+    },
+    {
+      "test": "already seated villager is not boarded again",
+      "pass": true
+    },
+    {
+      "test": "driver uses dedicated seat",
+      "pass": true
+    },
+    {
+      "test": "wagon travels over step",
+      "pass": true
+    },
+    {
+      "test": "wagon climbed single block",
+      "pass": true
+    },
+    {
+      "test": "wagon descended single block",
+      "pass": true
+    },
+    {
+      "test": "driver remains on raised seat",
+      "pass": true
+    },
+    {
+      "test": "villager remains aboard while moving",
+      "pass": true
+    },
+    {
+      "test": "passengers unload safely",
+      "pass": true
+    },
+    {
+      "test": "isolated boss can start",
+      "pass": true
+    },
+    {
+      "test": "boss visual follows actor feet",
+      "pass": true
+    },
+    {
+      "test": "boss collision body scaled",
+      "pass": true
+    },
+    {
+      "test": "villager can reboard for restart test",
+      "pass": true
+    },
+    {
+      "test": "missing driver seat recreated",
+      "pass": true
+    },
+    {
+      "test": "all wagon seats persistent",
+      "pass": true
+    },
+    {
+      "test": "missing wagon display recreated",
+      "pass": true
+    },
+    {
+      "test": "hitched horse refuses direct riding",
+      "pass": true
+    },
+    {
+      "test": "nonowner cannot unhitch horse",
+      "pass": true
+    },
+    {
+      "test": "unhitch button visible",
+      "pass": true
+    },
+    {
+      "test": "owner unhitch button removes link",
+      "pass": true
+    },
+    {
+      "test": "unhitched horse can be ridden",
+      "pass": true
+    },
+    {
+      "test": "unload fixture villager boards",
+      "pass": true
+    },
+    {
+      "test": "wagon area actually unloads",
+      "pass": true
+    },
+    {
+      "test": "saving unloaded wagon retains passenger record",
+      "pass": true
+    },
+    {
+      "test": "villager survives chunk reload",
+      "pass": true
+    },
+    {
+      "test": "villager stays seated after chunk reload",
+      "pass": true
+    },
+    {
+      "test": "eight seats survive chunk reload",
+      "pass": true
+    },
+    {
+      "test": "cargo survives chunk reload",
+      "pass": true
+    },
+    {
+      "test": "wagon unloads before server shutdown",
+      "pass": true
+    }
+  ],
+  "pass": true
+}

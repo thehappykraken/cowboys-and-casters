@@ -12,77 +12,85 @@
           "type": "minecraft:item",
           "name": "minecraft:paper",
           "weight": 5,
-          "modifier": {
-            "type": "minecraft:set_components",
-            "components": {
-              "minecraft:item_model": "forager:scroll_nightfall",
-              "minecraft:custom_data": {
-                "PublicBukkitValues": {
-                  "forager:item_id": "scroll_nightfall",
-                  "forager:item_revision": 0
+          "functions": [
+            {
+              "function": "minecraft:set_components",
+              "components": {
+                "minecraft:item_model": "forager:scroll_nightfall",
+                "minecraft:custom_data": {
+                  "PublicBukkitValues": {
+                    "forager:item_id": "scroll_nightfall",
+                    "forager:item_revision": 0
+                  }
                 }
               }
             }
-          }
+          ]
         },
         {
           "type": "minecraft:item",
           "name": "minecraft:paper",
           "weight": 7,
-          "modifier": {
-            "type": "minecraft:set_components",
-            "components": {
-              "minecraft:item_model": "forager:scroll_shockwave",
-              "minecraft:custom_data": {
-                "PublicBukkitValues": {
-                  "forager:item_id": "scroll_shockwave",
-                  "forager:item_revision": 0
+          "functions": [
+            {
+              "function": "minecraft:set_components",
+              "components": {
+                "minecraft:item_model": "forager:scroll_shockwave",
+                "minecraft:custom_data": {
+                  "PublicBukkitValues": {
+                    "forager:item_id": "scroll_shockwave",
+                    "forager:item_revision": 0
+                  }
                 }
               }
             }
-          }
+          ]
         },
         {
           "type": "minecraft:item",
           "name": "minecraft:paper",
           "weight": 7,
-          "modifier": {
-            "type": "minecraft:set_components",
-            "components": {
-              "minecraft:item_model": "forager:scroll_frost_nova",
-              "minecraft:custom_data": {
-                "PublicBukkitValues": {
-                  "forager:item_id": "scroll_frost_nova",
-                  "forager:item_revision": 0
+          "functions": [
+            {
+              "function": "minecraft:set_components",
+              "components": {
+                "minecraft:item_model": "forager:scroll_frost_nova",
+                "minecraft:custom_data": {
+                  "PublicBukkitValues": {
+                    "forager:item_id": "scroll_frost_nova",
+                    "forager:item_revision": 0
+                  }
                 }
               }
             }
-          }
+          ]
         },
         {
           "type": "minecraft:item",
           "name": "minecraft:paper",
           "weight": 7,
-          "modifier": {
-            "type": "minecraft:set_components",
-            "components": {
-              "minecraft:item_model": "forager:scroll_lightwell",
-              "minecraft:custom_data": {
-                "PublicBukkitValues": {
-                  "forager:item_id": "scroll_lightwell",
-                  "forager:item_revision": 0
+          "functions": [
+            {
+              "function": "minecraft:set_components",
+              "components": {
+                "minecraft:item_model": "forager:scroll_lightwell",
+                "minecraft:custom_data": {
+                  "PublicBukkitValues": {
+                    "forager:item_id": "scroll_lightwell",
+                    "forager:item_revision": 0
+                  }
                 }
               }
             }
-          }
+          ]
         },
         {
           "type": "minecraft:item",
           "name": "minecraft:paper",
           "weight": 18,
-          "modifier": [
+          "functions": [
             {
-              "type": "minecraft:set_count",
+              "function": "minecraft:set_count",
               "count": {
                 "type": "minecraft:uniform",
                 "min": 1,
@@ -90,7 +98,7 @@
               }
             },
             {
-              "type": "minecraft:set_components",
+              "function": "minecraft:set_components",
               "components": {
                 "minecraft:item_model": "forager:evertorch_ember",
                 "minecraft:custom_data": {
@@ -107,18 +115,20 @@
           "type": "minecraft:item",
           "name": "minecraft:ender_eye",
           "weight": 5,
-          "modifier": {
-            "type": "minecraft:set_components",
-            "components": {
-              "minecraft:item_model": "forager:wind_orb",
-              "minecraft:custom_data": {
-                "PublicBukkitValues": {
-                  "forager:item_id": "wind_orb",
-                  "forager:item_revision": 0
+          "functions": [
+            {
+              "function": "minecraft:set_components",
+              "components": {
+                "minecraft:item_model": "forager:wind_orb",
+                "minecraft:custom_data": {
+                  "PublicBukkitValues": {
+                    "forager:item_id": "wind_orb",
+                    "forager:item_revision": 0
+                  }
                 }
               }
             }
-          }
+          ]
         },
         {
           "type": "minecraft:item",

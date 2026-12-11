@@ -130,3 +130,14 @@ npc_arcanist
 npc_spellweaver
 npc_stable_keeper
 solar_fragment
+arcane_leggings
+surveyor_pick
+excavator_pick
+delver_pick
+delver_silk_pick
+ancient_forge_pick
+seal_of_the_first_expedition
+mine_found_pick
+scroll_force_lance
+scroll_umbral_snare
+cowboy_hat

@@ -12,7 +12,9 @@
           "location_predicate": {
             "predicate_type": "minecraft:always_true"
           },
-          "output_state": "minecraft:tuff_bricks"
+          "output_state": {
+            "id": "minecraft:tuff_bricks"
+          }
         },
         {
           "input_predicate": {
@@ -23,7 +25,9 @@
           "location_predicate": {
             "predicate_type": "minecraft:always_true"
           },
-          "output_state": "minecraft:oxidized_cut_copper"
+          "output_state": {
+            "id": "minecraft:oxidized_cut_copper"
+          }
         }
       ]
     }

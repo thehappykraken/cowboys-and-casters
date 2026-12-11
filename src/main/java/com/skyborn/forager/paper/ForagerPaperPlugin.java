@@ -28,6 +28,10 @@ public final class ForagerPaperPlugin extends JavaPlugin {
     private com.skyborn.forager.paper.progression.PassiveSkillService passiveSkills;
     private com.skyborn.forager.paper.data.DeliveryService deliveries;
     private com.skyborn.forager.paper.community.WeeklyEventService weeklyEvents;
+    private com.skyborn.forager.paper.story.OpenProgressionService openProgression;
+    public com.skyborn.forager.paper.story.OpenProgressionService openProgression(){return openProgression;}
+    private com.skyborn.forager.paper.data.InventoryTransactions transactions;
+    public com.skyborn.forager.paper.data.InventoryTransactions transactions(){return transactions;}
     private Keys keys;
     private ProfileRepository profiles;
     private ForagerItems items;
@@ -60,6 +64,7 @@ public final class ForagerPaperPlugin extends JavaPlugin {
         profiles = new ProfileRepository(this);
         deliveries = new com.skyborn.forager.paper.data.DeliveryService(this);
         items = new ForagerItems(this, keys);
+        transactions = new com.skyborn.forager.paper.data.InventoryTransactions(this);
         mana = new ManaService(this, profiles);
         magic = new MagicService(this, keys, items, profiles, mana, protection);
         progression = new ProgressionService(profiles);
@@ -74,12 +79,15 @@ public final class ForagerPaperPlugin extends JavaPlugin {
         wagons = new WagonService(this, keys, items, protection);
         finale = new FinaleService(this, keys, items, profiles, objects, campaign);
         npcs = new NpcService(this, keys, items, profiles, menus, campaign);
+        openProgression = new com.skyborn.forager.paper.story.OpenProgressionService(this);
         messenger = new MessengerService(this, keys, items,deliveries);
         dynamicLights = new DynamicLightService(this, items);
 
         var manager = getServer().getPluginManager();
         passiveSkills = new com.skyborn.forager.paper.progression.PassiveSkillService(this,profiles);
         manager.registerEvents(passiveSkills,this);
+        manager.registerEvents(openProgression,this);
+        getServer().getScheduler().runTaskTimer(this,openProgression::tick,40L,40L);
         manager.registerEvents(new GameplayListener(this), this);
         soulbound = new SoulboundService(this,keys,deliveries);
         manager.registerEvents(soulbound, this);
@@ -111,7 +119,9 @@ public final class ForagerPaperPlugin extends JavaPlugin {
         getServer().getScheduler().runTaskLater(this, placedVisuals::restoreLoaded, 2L);
         getServer().getScheduler().runTaskTimer(this, mana::tick, 1L, 1L);
         getServer().getScheduler().runTaskTimer(this, wagons::tick, 1L, 1L);
+        getServer().getScheduler().runTaskTimer(this, npcs::tick, 1L, 1L);
         getServer().getScheduler().runTaskTimer(this, finale::tick, 20L, 20L);
+        getServer().getScheduler().runTaskTimer(this, finale::tickVisuals, 1L, 1L);
         getServer().getScheduler().runTaskTimer(this, equipment::tick, 20L, 20L);
         getServer().getScheduler().runTaskTimer(this, passiveSkills::tick, 20L, 20L);
         getServer().getScheduler().runTaskTimer(this, wagons::save, 100L, 100L);
@@ -121,9 +131,9 @@ public final class ForagerPaperPlugin extends JavaPlugin {
         // Bukkit objects and the profile cache are owned by the main server thread.
         // Saving synchronously once per minute avoids racing player mutations against YAML serialization.
         getServer().getScheduler().runTaskTimer(this, profiles::saveAll, 1200L, 1200L);
-        getServer().getScheduler().runTaskTimer(this, () -> { for (var player : getServer().getOnlinePlayers()) deliveries.claim(player); },100L,100L);
-        getLogger().info("FORAGER Paper " + getPluginMeta().getVersion() + " enabled.");
-        if (!DeploymentDiagnostics.packConfigured(this)) getLogger().severe("FORAGER resource pack URL or SHA-1 is missing or invalid. Players will not see the intended models. Run /forager doctor.");
+        getServer().getScheduler().runTaskTimer(this, () -> { for (var player : getServer().getOnlinePlayers()) { transactions.recover(player); deliveries.claim(player); } },100L,100L);
+        getLogger().info("FORAGER Paper " + getPluginMeta().getVersion() + " enabled. No Fabric server runtime is required.");
+        if (!DeploymentDiagnostics.packConfigured(this)) getLogger().severe("FORAGER resource pack URL or SHA-1 is missing or invalid. Automatic delivery is unavailable; manually installed packs can still render. Run /forager doctor.");
         getServer().getScheduler().runTaskLater(this, () -> {
             for (String id : new String[]{"aurelian_sunroad_shrine", "aurelian_fallen_watchpost", "aurelian_burial_vault", "grand_arcanum_deepvault"}) {
                 if (org.bukkit.Registry.STRUCTURE.get(new org.bukkit.NamespacedKey("forager", id)) == null)
@@ -134,6 +144,8 @@ public final class ForagerPaperPlugin extends JavaPlugin {
 
     @Override
     public void onDisable() {
+        if(npcs!=null)npcs.close();
+        if (openProgression != null) openProgression.save();
         if (profiles != null) profiles.saveAll();
         if (wagons != null) { wagons.save(); wagons.removeVisuals(); }
         if (finale != null) finale.save();

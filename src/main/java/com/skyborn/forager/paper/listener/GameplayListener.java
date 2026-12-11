@@ -144,8 +144,8 @@ public final class GameplayListener implements Listener {
             return;
         }
         if (id.startsWith("scroll_") && nearObject(player.getLocation(), "arcane_workbench", 5)) {
-            if (!plugin.campaign().has("forge_restored") || !plugin.profiles().get(player.getUniqueId()).magicAwakened()) {
-                event.setCancelled(true); player.sendMessage(Component.text("The Arcanist must awaken your mana first.", NamedTextColor.GRAY)); return;
+            if (!plugin.campaign().has("magic_awakened")) {
+                event.setCancelled(true); player.sendMessage(Component.text("Discover a FORAGER structure to awaken world magic first.", NamedTextColor.GRAY)); return;
             }
             event.setCancelled(true); String spellId = id.substring("scroll_".length()); var spell = SpellCatalog.get(spellId);
             if (spell == null) return; var profile = plugin.profiles().get(player.getUniqueId());
@@ -165,17 +165,17 @@ public final class GameplayListener implements Listener {
             event.setCancelled(true); locateDeepvault(player); return;
         }
         if (plugin.magic().isFocus(held) && event.getAction().name().startsWith("RIGHT")) {
-            event.setCancelled(true); if (plugin.magic().cast(player, held)) plugin.campaign().record("cast", player.getUniqueId());
+            event.setCancelled(true); if (plugin.magic().cast(player, held)) { plugin.campaign().record("cast", player.getUniqueId()); plugin.openProgression().earn(player,"arcane/first_spell"); }
         }
     }
 
     private boolean handleObject(Player player, String object, Block block, ItemStack held) {
         return switch (object) {
-            case "arcane_workbench" -> { if (!plugin.campaign().has("forge_restored")) player.sendMessage(Component.text("The Arcane Workbench remains dormant until the town forge is restored.", NamedTextColor.GRAY)); else if (!plugin.profiles().get(player.getUniqueId()).magicAwakened()) player.sendMessage(Component.text("Speak with the Arcanist before using this workbench.", NamedTextColor.GRAY)); else plugin.menus().openArcane(player); yield true; }
-            case "equipment_forge" -> { if (!plugin.campaign().has("orin_arrives")) player.sendMessage(Component.text("The Equipment Forge is not operational yet.", NamedTextColor.GRAY)); else plugin.menus().openForge(player); yield true; }
-            case "excavation_ledger" -> { if (!plugin.campaign().has("frontier_expeditions")) player.sendMessage(Component.text("The Excavation Ledger is still sealed.", NamedTextColor.GRAY)); else openLedger(player); yield true; }
+            case "arcane_workbench" -> { if (!plugin.campaign().has("magic_awakened")) player.sendMessage("Magic is dormant. Discover a generated FORAGER structure to awaken it for everyone."); else plugin.menus().openArcane(player); yield true; }
+            case "equipment_forge" -> { plugin.menus().openForge(player); yield true; }
+            case "excavation_ledger" -> { plugin.openProgression().openStory(player); yield true; }
             case "sigil_beacon" -> plugin.finale().deposit(player, block.getLocation(), held);
-            case "breach_plinth" -> { if (!plugin.finale().active()) plugin.finale().start(); yield true; }
+            case "breach_plinth" -> { plugin.openProgression().readiness(player); yield true; }
             default -> false;
         };
     }
@@ -232,6 +232,10 @@ public final class GameplayListener implements Listener {
             else if (ThreadLocalRandom.current().nextDouble() < 0.35) event.getBlock().getWorld().dropItemNaturally(event.getBlock().getLocation(), plugin.items().create("evertorch_ember"));
             return;
         }
+        if(event.getBlock().getType().name().endsWith("_ORE") || event.getBlock().getType()==Material.ANCIENT_DEBRIS) {
+            var b=event.getBlock();var key=new NamespacedKey(plugin,"placed_ore_"+(b.getX()&15)+"_"+b.getY()+"_"+(b.getZ()&15));
+            if(!b.getChunk().getPersistentDataContainer().has(key))plugin.openProgression().ore(event.getPlayer());
+        }
         String shard = switch (event.getBlock().getType()) {
             case ORANGE_GLAZED_TERRACOTTA -> "flame_shard";
             case LIGHT_BLUE_GLAZED_TERRACOTTA -> "frost_shard";
@@ -246,15 +250,24 @@ public final class GameplayListener implements Listener {
         if (shard != null && plugin.oreTracker().take(event.getBlock())) {
             event.setDropItems(false); int fortune = event.getPlayer().getInventory().getItemInMainHand().getEnchantmentLevel(Enchantment.FORTUNE);
             int amount = 1 + (fortune > 0 ? ThreadLocalRandom.current().nextInt(fortune + 1) : 0);
-            event.getBlock().getWorld().dropItemNaturally(event.getBlock().getLocation(), plugin.items().create(shard, amount));
+            ItemStack mined=plugin.items().create(shard,amount);var metadata=mined.getItemMeta();metadata.getPersistentDataContainer().set(new NamespacedKey(plugin,"shard_miner"),PersistentDataType.STRING,event.getPlayer().getUniqueId().toString());mined.setItemMeta(metadata);
+            event.getBlock().getWorld().dropItemNaturally(event.getBlock().getLocation(),mined);
             plugin.progression().discover(event.getPlayer(), "chapter1:shard_" + shard, "arcanum", 1, 2, 0);
+
         }
     }
+
+    @EventHandler(priority=EventPriority.MONITOR,ignoreCancelled=true)
+    public void pistonExtend(org.bukkit.event.block.BlockPistonExtendEvent event){movedOres(event.getBlocks(),event.getDirection());}
+    @EventHandler(priority=EventPriority.MONITOR,ignoreCancelled=true)
+    public void pistonRetract(org.bukkit.event.block.BlockPistonRetractEvent event){movedOres(event.getBlocks(),event.getDirection().getOppositeFace());}
+    private void movedOres(java.util.List<org.bukkit.block.Block> blocks,org.bukkit.block.BlockFace direction){for(var block:blocks)if(block.getType().name().endsWith("_ORE")||block.getType()==Material.ANCIENT_DEBRIS){var moved=block.getRelative(direction);var key=new NamespacedKey(plugin,"placed_ore_"+(moved.getX()&15)+"_"+moved.getY()+"_"+(moved.getZ()&15));moved.getChunk().getPersistentDataContainer().set(key,PersistentDataType.BYTE,(byte)1);}}
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onVanillaPlace(BlockPlaceEvent event) {
         plugin.oreTracker().forget(event.getBlockPlaced());
         plugin.evertorchTorches().take(event.getBlockPlaced());
+        var b=event.getBlockPlaced();if(b.getType().name().endsWith("_ORE")||b.getType()==Material.ANCIENT_DEBRIS){var key=new NamespacedKey(plugin,"placed_ore_"+(b.getX()&15)+"_"+b.getY()+"_"+(b.getZ()&15));b.getChunk().getPersistentDataContainer().set(key,PersistentDataType.BYTE,(byte)1);}
         forgetLight(event.getBlockPlaced());
     }
 
@@ -340,8 +353,15 @@ public final class GameplayListener implements Listener {
             plugin.progression().discover(player, "chapter1:found_" + id, "aurelian", knowledge, id.equals("relic_shard") ? 5 : 3, 0);
         }
         var profile=plugin.profiles().get(player.getUniqueId());
-        if (java.util.List.of("aurelian_tablet","legion_insignia","cracked_solar_medallion","centurion_seal").stream().allMatch(relic -> profile.discoveries().contains("chapter1:found_"+relic))
-                && profile.discoveries().add("forager:collection/aurelian_antiquities")) plugin.profiles().save(profile);
+        if (java.util.List.of("aurelian_tablet","legion_insignia","cracked_solar_medallion","centurion_seal").stream().allMatch(relic -> profile.discoveries().contains("chapter1:found_"+relic))) {
+            profile.discoveries().add("forager:collection/aurelian_antiquities"); plugin.profiles().save(profile);
+        }
+        plugin.openProgression().recovered(player, id);
+        if(picked.hasItemMeta() && player.getUniqueId().toString().equals(picked.getItemMeta().getPersistentDataContainer().get(new NamespacedKey(plugin,"shard_miner"),PersistentDataType.STRING))){
+            plugin.getServer().getScheduler().runTask(plugin,()->{for(ItemStack stored:player.getInventory().getStorageContents())if(stored!=null&&plugin.items().is(stored,id)&&stored.hasItemMeta()){
+                var meta=stored.getItemMeta();var key=new NamespacedKey(plugin,"shard_miner");if(player.getUniqueId().toString().equals(meta.getPersistentDataContainer().get(key,PersistentDataType.STRING))){plugin.openProgression().mined(player,id);meta.getPersistentDataContainer().remove(key);stored.setItemMeta(meta);}
+            }});
+        }
         if (id.equals("sentinel_shard")) for (String recipe : List.of("sentinel_blade", "aurelian_sunrise", "staff_of_the_pact_keeper", "obsidian_messenger")) player.discoverRecipe(new NamespacedKey(plugin, recipe));
     }
 
@@ -383,6 +403,7 @@ public final class GameplayListener implements Listener {
             if (id.equals("aurelian_burial_vault")) changed |= profile.discoveries().add("forager:ruin/legion_burial_vault");
             if (changed) plugin.profiles().save(profile);
             plugin.campaign().record("ruin", player.getUniqueId());
+            plugin.openProgression().structure(player, id, discovery);
         }
     }
 
@@ -445,8 +466,9 @@ public final class GameplayListener implements Listener {
         else if (title.equals(MenuService.FORGE)) {
             if (slot == 18) { plugin.menus().openChapter(player); return; }
             String stat = switch (slot) { case 10 -> "damage"; case 11 -> "defense"; case 12 -> "spell_power"; case 13 -> "mana_efficiency"; case 14 -> "radius"; case 15 -> "duration"; case 16 -> "capacity"; default -> null; };
-            if (plugin.campaign().has("orin_arrives") && stat != null && plugin.equipment().upgradeHeld(player, stat)) {
+            if (stat != null && plugin.equipment().upgradeHeld(player, stat)) {
                 plugin.campaign().record("upgrade", player.getUniqueId());
+                plugin.openProgression().earn(player,"craft/first_upgrade");
                 player.sendMessage(Component.text("Forge upgrade applied: " + stat.replace('_', ' ') + ".", NamedTextColor.GREEN));
                 plugin.menus().openForge(player);
             }
@@ -471,6 +493,15 @@ public final class GameplayListener implements Listener {
     }
 
     private void clickArcane(Player player, int slot, String spellId, boolean remove) {
+        if(spellId!=null && spellId.startsWith("study:")) {
+            String id=spellId.substring(6);var profile=plugin.profiles().get(player.getUniqueId());
+            if(!plugin.campaign().has("magic_awakened")||SpellCatalog.get(id)==null)return;
+            if(profile.spells().contains(id)){player.sendMessage("You already know this spell. Scroll retained.");return;}
+            if(plugin.items().consume(player.getInventory(),"scroll_"+id,1)) {
+                profile.spells().add(id);plugin.progression().discover(player,"chapter1:learned_"+id,"arcanum",1,3,0);plugin.profiles().save(profile);
+                player.sendMessage("Learned "+SpellCatalog.get(id).name()+". Hold your focus and reopen the Workbench to equip it.");plugin.menus().openArcane(player);
+            } return;
+        }
         ItemStack stack = player.getInventory().getItemInMainHand(); if (!plugin.magic().isFocus(stack)) { player.closeInventory(); return; }
         if (!plugin.magic().canUse(player,stack)) {
             String skill = plugin.items().id(stack).orElse("").contains("staff") ? "Staff Initiate" : "Wand Initiate";
@@ -485,8 +516,11 @@ public final class GameplayListener implements Listener {
             if (plugin.items().count(player.getInventory(), shard) < cost) { player.sendMessage(Component.text("Requires " + cost + " " + shard + ".", NamedTextColor.RED)); return; }
             plugin.items().consume(player.getInventory(), shard, cost); focus.improve(affinity); plugin.magic().save(stack, focus); plugin.menus().openArcane(player); return;
         }
-        if (!plugin.campaign().has("forge_restored") || !plugin.profiles().get(player.getUniqueId()).magicAwakened()) return;
-        if (spellId == null || !plugin.profiles().get(player.getUniqueId()).spells().contains(spellId)) return; var spell = SpellCatalog.get(spellId); if (spell == null || !focus.qualifies(spell)) { player.sendMessage(Component.text("This focus does not meet the spell requirements.", NamedTextColor.RED)); return; }
+        if (!plugin.campaign().has("magic_awakened")) return;
+        if(spellId==null)return;
+        var spell=SpellCatalog.get(spellId);if(spell==null)return;
+        if(!plugin.profiles().get(player.getUniqueId()).spells().contains(spellId)){player.sendMessage("Study a "+spell.name()+" scroll first. Hold the scroll and open the Workbench.");return;}
+        if(!remove && !focus.qualifies(spell)){player.sendMessage("Missing focus affinity ranks: "+com.skyborn.forager.paper.magic.SpellPresentation.missing(focus,spell));return;}
         boolean staff = plugin.items().id(stack).orElse("").contains("staff"); if ((spell.focusType().name().equals("STAFF")) != staff) { player.sendMessage(Component.text("That spell belongs to the other focus tree.", NamedTextColor.RED)); return; }
         if (remove && focus.loadedSpells().remove(spellId)) {
             if (focus.selectedSpell().equals(spellId)) focus.selectedSpell("");
@@ -497,7 +531,7 @@ public final class GameplayListener implements Listener {
     }
 
     private void openLedger(Player player) {
-        if (!plugin.campaign().has("frontier_expeditions")) { player.sendMessage(Component.text("Ledger locked. Two explorers must cast a learned spell, then three must discover Aurelian ruins.", NamedTextColor.GRAY)); return; }
+        if (!plugin.campaign().has("mine_opened")) { player.sendMessage("Discover the marked mine to open contributions."); return; }
         var inventory = com.skyborn.forager.paper.ui.ForagerMenu.create("Excavation Ledger",54); var stage = plugin.community().current();
         if (stage == null) inventory.setItem(13, plugin.menus().icon(Material.LIME_DYE, "Sealed Depths Open", List.of("All four community stages are complete.")));
         else {
@@ -537,7 +571,7 @@ public final class GameplayListener implements Listener {
 
     private ItemStack normalizeLoot(ItemStack stack) { return plugin.items().normalizeLoot(stack); }
     private void discoverCoreRecipes(Player player) {
-        for (String recipe : List.of("arcane_hood", "arcane_robe", "freight_wagon", "horse_harness", "arcane_workbench", "equipment_forge", "evertorch", "solar_fragment", "antiquarians_bell", "runebound_trim", "stargazer_trim")) player.discoverRecipe(new NamespacedKey(plugin, recipe));
+        for (String recipe : List.of("cowboy_hat", "arcane_hood", "arcane_robe", "arcane_leggings", "arcane_fabric", "excavation_ledger", "sigil_beacon", "breach_plinth", "freight_wagon", "horse_harness", "arcane_workbench", "equipment_forge", "evertorch", "solar_fragment", "antiquarians_bell", "runebound_trim", "stargazer_trim")) player.discoverRecipe(new NamespacedKey(plugin, recipe));
         for (String affinity : List.of("flame", "frost", "wind", "light", "defense", "blast", "strike", "darkness")) for (String focus : List.of("_orb", "_wand", "_staff")) player.discoverRecipe(new NamespacedKey(plugin, affinity + focus));
     }
     private boolean nearObject(Location location, String type, int radius) { for (var entry : plugin.objects().all().entrySet()) if (entry.getValue().equals(type)) { String[] p = entry.getKey().split(":"); if (p.length == 4 && p[0].equals(location.getWorld().getName())) { double dx = Double.parseDouble(p[1]) - location.getX(), dy = Double.parseDouble(p[2]) - location.getY(), dz = Double.parseDouble(p[3]) - location.getZ(); if (dx * dx + dy * dy + dz * dz <= radius * radius) return true; } } return false; }

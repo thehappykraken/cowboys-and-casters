@@ -1,4 +1,4 @@
-# 0.16.0-alpha.6 — Minecraft/Paper 26.3
+# Unreleased — security hardening and repository cleanup
 
 ## Security hardening
 

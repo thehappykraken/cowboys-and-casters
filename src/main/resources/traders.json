@@ -1,0 +1,871 @@
+[
+  {
+    "id": "buy_coal",
+    "role": "mine_foreman",
+    "tier": 0,
+    "result": "minecraft:emerald",
+    "amount": 1,
+    "cost": {
+      "minecraft:coal": 32
+    },
+    "cap": 8
+  },
+  {
+    "id": "buy_iron_ingot",
+    "role": "mine_foreman",
+    "tier": 0,
+    "result": "minecraft:emerald",
+    "amount": 1,
+    "cost": {
+      "minecraft:iron_ingot": 16
+    },
+    "cap": 8
+  },
+  {
+    "id": "buy_copper_ingot",
+    "role": "mine_foreman",
+    "tier": 0,
+    "result": "minecraft:emerald",
+    "amount": 1,
+    "cost": {
+      "minecraft:copper_ingot": 32
+    },
+    "cap": 8
+  },
+  {
+    "id": "torches",
+    "role": "mine_foreman",
+    "tier": 0,
+    "result": "minecraft:torch",
+    "amount": 16,
+    "cost": {
+      "minecraft:emerald": 1
+    },
+    "cap": 0
+  },
+  {
+    "id": "surveyor",
+    "role": "mine_foreman",
+    "tier": 0,
+    "result": "surveyor_pick",
+    "amount": 1,
+    "cost": {
+      "minecraft:emerald": 8,
+      "relic_shard": 4
+    },
+    "cap": 0
+  },
+  {
+    "id": "field_contract",
+    "role": "mine_foreman",
+    "tier": 0,
+    "result": "relic_shard",
+    "amount": 4,
+    "cost": {
+      "minecraft:copper_ingot": 64,
+      "minecraft:iron_ingot": 16
+    },
+    "cap": 8
+  },
+  {
+    "id": "ember",
+    "role": "mine_foreman",
+    "tier": 1,
+    "result": "evertorch_ember",
+    "amount": 1,
+    "cost": {
+      "minecraft:emerald": 8,
+      "relic_shard": 4
+    },
+    "cap": 0
+  },
+  {
+    "id": "evertorch_assembly",
+    "role": "mine_foreman",
+    "tier": 1,
+    "result": "evertorch",
+    "amount": 1,
+    "cost": {
+      "evertorch_ember": 1,
+      "minecraft:blaze_rod": 1,
+      "minecraft:stick": 1
+    },
+    "cap": 0
+  },
+  {
+    "id": "ledger",
+    "role": "mine_foreman",
+    "tier": 1,
+    "result": "excavation_ledger",
+    "amount": 1,
+    "cost": {
+      "minecraft:emerald": 6,
+      "relic_shard": 2
+    },
+    "cap": 0
+  },
+  {
+    "id": "excavator",
+    "role": "mine_foreman",
+    "tier": 2,
+    "result": "excavator_pick",
+    "amount": 1,
+    "cost": {
+      "minecraft:emerald": 24,
+      "relic_shard": 12
+    },
+    "cap": 0
+  },
+  {
+    "id": "unbreaking",
+    "role": "mine_foreman",
+    "tier": 2,
+    "result": "minecraft:unbreaking_book",
+    "amount": 1,
+    "cost": {
+      "minecraft:emerald": 18,
+      "relic_shard": 8
+    },
+    "cap": 0
+  },
+  {
+    "id": "delver_pick",
+    "role": "mine_foreman",
+    "tier": 4,
+    "result": "delver_pick",
+    "amount": 1,
+    "cost": {
+      "minecraft:emerald": 40,
+      "relic_shard": 24
+    },
+    "cap": 0
+  },
+  {
+    "id": "delver_silk_pick",
+    "role": "mine_foreman",
+    "tier": 4,
+    "result": "delver_silk_pick",
+    "amount": 1,
+    "cost": {
+      "minecraft:emerald": 40,
+      "relic_shard": 24
+    },
+    "cap": 0
+  },
+  {
+    "id": "arrows",
+    "role": "blacksmith",
+    "tier": 0,
+    "result": "minecraft:arrow",
+    "amount": 16,
+    "cost": {
+      "minecraft:emerald": 1
+    },
+    "cap": 0
+  },
+  {
+    "id": "shield",
+    "role": "blacksmith",
+    "tier": 0,
+    "result": "minecraft:shield",
+    "amount": 1,
+    "cost": {
+      "minecraft:emerald": 3
+    },
+    "cap": 0
+  },
+  {
+    "id": "iron_sword",
+    "role": "blacksmith",
+    "tier": 0,
+    "result": "minecraft:iron_sword",
+    "amount": 1,
+    "cost": {
+      "minecraft:emerald": 6
+    },
+    "cap": 0
+  },
+  {
+    "id": "sunblade",
+    "role": "blacksmith",
+    "tier": 1,
+    "result": "sunforged_blade",
+    "amount": 1,
+    "cost": {
+      "minecraft:emerald": 16,
+      "relic_shard": 12
+    },
+    "cap": 0
+  },
+  {
+    "id": "fieldplate",
+    "role": "blacksmith",
+    "tier": 2,
+    "result": "aurelian_fieldplate",
+    "amount": 1,
+    "cost": {
+      "minecraft:emerald": 24,
+      "relic_shard": 16
+    },
+    "cap": 0
+  },
+  {
+    "id": "edge",
+    "role": "blacksmith",
+    "tier": 2,
+    "result": "honed_runic_edge",
+    "amount": 1,
+    "cost": {
+      "minecraft:emerald": 8,
+      "relic_shard": 5
+    },
+    "cap": 0
+  },
+  {
+    "id": "runebound",
+    "role": "blacksmith",
+    "tier": 3,
+    "result": "runebound_trim_template",
+    "amount": 1,
+    "cost": {
+      "minecraft:emerald": 12,
+      "relic_shard": 10
+    },
+    "cap": 0
+  },
+  {
+    "id": "apples",
+    "role": "blacksmith",
+    "tier": 4,
+    "result": "minecraft:golden_apple",
+    "amount": 4,
+    "cost": {
+      "minecraft:emerald": 16,
+      "relic_shard": 8
+    },
+    "cap": 0
+  },
+  {
+    "id": "antiquity_aurelian_tablet",
+    "role": "orin",
+    "tier": 0,
+    "result": "relic_shard",
+    "amount": 2,
+    "cost": {
+      "aurelian_tablet": 1
+    },
+    "cap": 0
+  },
+  {
+    "id": "antiquity_legion_insignia",
+    "role": "orin",
+    "tier": 0,
+    "result": "relic_shard",
+    "amount": 3,
+    "cost": {
+      "legion_insignia": 1
+    },
+    "cap": 0
+  },
+  {
+    "id": "antiquity_cracked_solar_medallion",
+    "role": "orin",
+    "tier": 0,
+    "result": "relic_shard",
+    "amount": 4,
+    "cost": {
+      "cracked_solar_medallion": 1
+    },
+    "cap": 0
+  },
+  {
+    "id": "antiquity_centurion_seal",
+    "role": "orin",
+    "tier": 0,
+    "result": "relic_shard",
+    "amount": 6,
+    "cost": {
+      "centurion_seal": 1
+    },
+    "cap": 0
+  },
+  {
+    "id": "crate",
+    "role": "orin",
+    "tier": 0,
+    "result": "expedition_supply_crate",
+    "amount": 1,
+    "cost": {
+      "minecraft:emerald": 3,
+      "relic_shard": 3
+    },
+    "cap": 0
+  },
+  {
+    "id": "harness",
+    "role": "orin",
+    "tier": 0,
+    "result": "horse_harness",
+    "amount": 1,
+    "cost": {
+      "minecraft:emerald": 6,
+      "relic_shard": 2
+    },
+    "cap": 0
+  },
+  {
+    "id": "bell",
+    "role": "orin",
+    "tier": 1,
+    "result": "antiquarians_bell",
+    "amount": 1,
+    "cost": {
+      "minecraft:emerald": 8,
+      "relic_shard": 6
+    },
+    "cap": 0
+  },
+  {
+    "id": "wagon",
+    "role": "orin",
+    "tier": 2,
+    "result": "freight_wagon",
+    "amount": 1,
+    "cost": {
+      "minecraft:emerald": 24,
+      "relic_shard": 12
+    },
+    "cap": 0
+  },
+  {
+    "id": "survey",
+    "role": "orin",
+    "tier": 3,
+    "result": "deepvault_survey",
+    "amount": 1,
+    "cost": {
+      "minecraft:emerald": 12,
+      "relic_shard": 24
+    },
+    "cap": 0
+  },
+  {
+    "id": "beacon",
+    "role": "orin",
+    "tier": 4,
+    "result": "sigil_beacon",
+    "amount": 1,
+    "cost": {
+      "minecraft:emerald": 8,
+      "relic_shard": 8
+    },
+    "cap": 0
+  },
+  {
+    "id": "plinth",
+    "role": "orin",
+    "tier": 4,
+    "result": "breach_plinth",
+    "amount": 1,
+    "cost": {
+      "minecraft:emerald": 12,
+      "relic_shard": 12
+    },
+    "cap": 0
+  },
+  {
+    "id": "fabric",
+    "role": "arcanist",
+    "tier": 0,
+    "result": "arcane_fabric",
+    "amount": 4,
+    "cost": {
+      "minecraft:emerald": 4,
+      "relic_shard": 6
+    },
+    "cap": 0
+  },
+  {
+    "id": "hood",
+    "role": "arcanist",
+    "tier": 1,
+    "result": "arcane_hood",
+    "amount": 1,
+    "cost": {
+      "minecraft:emerald": 8,
+      "arcane_fabric": 4
+    },
+    "cap": 0
+  },
+  {
+    "id": "robe",
+    "role": "arcanist",
+    "tier": 2,
+    "result": "arcane_robe",
+    "amount": 1,
+    "cost": {
+      "minecraft:emerald": 12,
+      "arcane_fabric": 8
+    },
+    "cap": 0
+  },
+  {
+    "id": "leggings",
+    "role": "arcanist",
+    "tier": 2,
+    "result": "arcane_leggings",
+    "amount": 1,
+    "cost": {
+      "minecraft:emerald": 10,
+      "arcane_fabric": 7
+    },
+    "cap": 0
+  },
+  {
+    "id": "stargazer",
+    "role": "arcanist",
+    "tier": 4,
+    "result": "stargazer_trim_template",
+    "amount": 1,
+    "cost": {
+      "minecraft:emerald": 16,
+      "relic_shard": 16
+    },
+    "cap": 0
+  },
+  {
+    "id": "flame_wand",
+    "role": "arcanist",
+    "tier": 0,
+    "result": "flame_wand",
+    "amount": 1,
+    "cost": {
+      "minecraft:emerald": 4,
+      "flame_shard": 2
+    },
+    "cap": 0
+  },
+  {
+    "id": "flame_scroll",
+    "role": "arcanist",
+    "tier": 0,
+    "result": "scroll_ember_spark",
+    "amount": 1,
+    "cost": {
+      "minecraft:emerald": 6,
+      "flame_shard": 4
+    },
+    "cap": 0
+  },
+  {
+    "id": "flame_tier2",
+    "role": "arcanist",
+    "tier": 3,
+    "result": "scroll_fire_bolt",
+    "amount": 1,
+    "cost": {
+      "minecraft:emerald": 16,
+      "flame_shard": 8,
+      "relic_shard": 8
+    },
+    "cap": 0
+  },
+  {
+    "id": "flame_staff",
+    "role": "arcanist",
+    "tier": 4,
+    "result": "flame_staff",
+    "amount": 1,
+    "cost": {
+      "minecraft:emerald": 20,
+      "flame_orb": 1,
+      "relic_shard": 12
+    },
+    "cap": 0
+  },
+  {
+    "id": "frost_wand",
+    "role": "arcanist",
+    "tier": 0,
+    "result": "frost_wand",
+    "amount": 1,
+    "cost": {
+      "minecraft:emerald": 4,
+      "frost_shard": 2
+    },
+    "cap": 0
+  },
+  {
+    "id": "frost_scroll",
+    "role": "arcanist",
+    "tier": 0,
+    "result": "scroll_frostbite",
+    "amount": 1,
+    "cost": {
+      "minecraft:emerald": 6,
+      "frost_shard": 4
+    },
+    "cap": 0
+  },
+  {
+    "id": "frost_tier2",
+    "role": "arcanist",
+    "tier": 3,
+    "result": "scroll_ice_shard",
+    "amount": 1,
+    "cost": {
+      "minecraft:emerald": 16,
+      "frost_shard": 8,
+      "relic_shard": 8
+    },
+    "cap": 0
+  },
+  {
+    "id": "frost_staff",
+    "role": "arcanist",
+    "tier": 4,
+    "result": "frost_staff",
+    "amount": 1,
+    "cost": {
+      "minecraft:emerald": 20,
+      "frost_orb": 1,
+      "relic_shard": 12
+    },
+    "cap": 0
+  },
+  {
+    "id": "wind_wand",
+    "role": "arcanist",
+    "tier": 0,
+    "result": "wind_wand",
+    "amount": 1,
+    "cost": {
+      "minecraft:emerald": 4,
+      "wind_shard": 2
+    },
+    "cap": 0
+  },
+  {
+    "id": "wind_scroll",
+    "role": "arcanist",
+    "tier": 0,
+    "result": "scroll_gust",
+    "amount": 1,
+    "cost": {
+      "minecraft:emerald": 6,
+      "wind_shard": 4
+    },
+    "cap": 0
+  },
+  {
+    "id": "wind_tier2",
+    "role": "arcanist",
+    "tier": 3,
+    "result": "scroll_gale_step",
+    "amount": 1,
+    "cost": {
+      "minecraft:emerald": 16,
+      "wind_shard": 8,
+      "relic_shard": 8
+    },
+    "cap": 0
+  },
+  {
+    "id": "wind_staff",
+    "role": "arcanist",
+    "tier": 4,
+    "result": "wind_staff",
+    "amount": 1,
+    "cost": {
+      "minecraft:emerald": 20,
+      "wind_orb": 1,
+      "relic_shard": 12
+    },
+    "cap": 0
+  },
+  {
+    "id": "light_wand",
+    "role": "arcanist",
+    "tier": 0,
+    "result": "light_wand",
+    "amount": 1,
+    "cost": {
+      "minecraft:emerald": 4,
+      "light_shard": 2
+    },
+    "cap": 0
+  },
+  {
+    "id": "light_scroll",
+    "role": "arcanist",
+    "tier": 0,
+    "result": "scroll_gleam",
+    "amount": 1,
+    "cost": {
+      "minecraft:emerald": 6,
+      "light_shard": 4
+    },
+    "cap": 0
+  },
+  {
+    "id": "light_tier2",
+    "role": "arcanist",
+    "tier": 3,
+    "result": "scroll_radiant_mend",
+    "amount": 1,
+    "cost": {
+      "minecraft:emerald": 16,
+      "light_shard": 8,
+      "relic_shard": 8
+    },
+    "cap": 0
+  },
+  {
+    "id": "light_staff",
+    "role": "arcanist",
+    "tier": 4,
+    "result": "light_staff",
+    "amount": 1,
+    "cost": {
+      "minecraft:emerald": 20,
+      "light_orb": 1,
+      "relic_shard": 12
+    },
+    "cap": 0
+  },
+  {
+    "id": "defense_wand",
+    "role": "arcanist",
+    "tier": 0,
+    "result": "defense_wand",
+    "amount": 1,
+    "cost": {
+      "minecraft:emerald": 4,
+      "defense_shard": 2
+    },
+    "cap": 0
+  },
+  {
+    "id": "defense_scroll",
+    "role": "arcanist",
+    "tier": 0,
+    "result": "scroll_lesser_ward",
+    "amount": 1,
+    "cost": {
+      "minecraft:emerald": 6,
+      "defense_shard": 4
+    },
+    "cap": 0
+  },
+  {
+    "id": "defense_tier2",
+    "role": "arcanist",
+    "tier": 3,
+    "result": "scroll_radiant_mend",
+    "amount": 1,
+    "cost": {
+      "minecraft:emerald": 16,
+      "defense_shard": 8,
+      "relic_shard": 8
+    },
+    "cap": 0
+  },
+  {
+    "id": "defense_staff",
+    "role": "arcanist",
+    "tier": 4,
+    "result": "defense_staff",
+    "amount": 1,
+    "cost": {
+      "minecraft:emerald": 20,
+      "defense_orb": 1,
+      "relic_shard": 12
+    },
+    "cap": 0
+  },
+  {
+    "id": "blast_wand",
+    "role": "arcanist",
+    "tier": 0,
+    "result": "blast_wand",
+    "amount": 1,
+    "cost": {
+      "minecraft:emerald": 4,
+      "blast_shard": 2
+    },
+    "cap": 0
+  },
+  {
+    "id": "blast_scroll",
+    "role": "arcanist",
+    "tier": 0,
+    "result": "scroll_force_tap",
+    "amount": 1,
+    "cost": {
+      "minecraft:emerald": 6,
+      "blast_shard": 4
+    },
+    "cap": 0
+  },
+  {
+    "id": "blast_tier2",
+    "role": "arcanist",
+    "tier": 3,
+    "result": "scroll_repulse",
+    "amount": 1,
+    "cost": {
+      "minecraft:emerald": 16,
+      "blast_shard": 8,
+      "relic_shard": 8
+    },
+    "cap": 0
+  },
+  {
+    "id": "blast_staff",
+    "role": "arcanist",
+    "tier": 4,
+    "result": "blast_staff",
+    "amount": 1,
+    "cost": {
+      "minecraft:emerald": 20,
+      "blast_orb": 1,
+      "relic_shard": 12
+    },
+    "cap": 0
+  },
+  {
+    "id": "strike_wand",
+    "role": "arcanist",
+    "tier": 0,
+    "result": "strike_wand",
+    "amount": 1,
+    "cost": {
+      "minecraft:emerald": 4,
+      "strike_shard": 2
+    },
+    "cap": 0
+  },
+  {
+    "id": "strike_scroll",
+    "role": "arcanist",
+    "tier": 0,
+    "result": "scroll_arcane_jab",
+    "amount": 1,
+    "cost": {
+      "minecraft:emerald": 6,
+      "strike_shard": 4
+    },
+    "cap": 0
+  },
+  {
+    "id": "strike_tier2",
+    "role": "arcanist",
+    "tier": 3,
+    "result": "scroll_fire_strike",
+    "amount": 1,
+    "cost": {
+      "minecraft:emerald": 16,
+      "strike_shard": 8,
+      "relic_shard": 8
+    },
+    "cap": 0
+  },
+  {
+    "id": "strike_staff",
+    "role": "arcanist",
+    "tier": 4,
+    "result": "strike_staff",
+    "amount": 1,
+    "cost": {
+      "minecraft:emerald": 20,
+      "strike_orb": 1,
+      "relic_shard": 12
+    },
+    "cap": 0
+  },
+  {
+    "id": "darkness_wand",
+    "role": "arcanist",
+    "tier": 0,
+    "result": "darkness_wand",
+    "amount": 1,
+    "cost": {
+      "minecraft:emerald": 4,
+      "darkness_shard": 2
+    },
+    "cap": 0
+  },
+  {
+    "id": "darkness_scroll",
+    "role": "arcanist",
+    "tier": 0,
+    "result": "scroll_shadow_veil",
+    "amount": 1,
+    "cost": {
+      "minecraft:emerald": 6,
+      "darkness_shard": 4
+    },
+    "cap": 0
+  },
+  {
+    "id": "darkness_tier2",
+    "role": "arcanist",
+    "tier": 3,
+    "result": "scroll_umbral_drain",
+    "amount": 1,
+    "cost": {
+      "minecraft:emerald": 16,
+      "darkness_shard": 8,
+      "relic_shard": 8
+    },
+    "cap": 0
+  },
+  {
+    "id": "darkness_staff",
+    "role": "arcanist",
+    "tier": 4,
+    "result": "darkness_staff",
+    "amount": 1,
+    "cost": {
+      "minecraft:emerald": 20,
+      "darkness_orb": 1,
+      "relic_shard": 12
+    },
+    "cap": 0
+  },
+  {
+    "id": "expedition_seal",
+    "role": "orin",
+    "tier": 5,
+    "result": "seal_of_the_first_expedition",
+    "amount": 1,
+    "cost": {
+      "minecraft:emerald": 16,
+      "relic_shard": 20
+    },
+    "cap": -1
+  },
+  {
+    "id": "stable_harness",
+    "role": "stable_keeper",
+    "tier": 0,
+    "result": "horse_harness",
+    "amount": 1,
+    "cost": {
+      "minecraft:emerald": 8,
+      "minecraft:leather": 4
+    },
+    "cap": 0
+  },
+  {
+    "id": "stable_lead",
+    "role": "stable_keeper",
+    "tier": 0,
+    "result": "minecraft:lead",
+    "amount": 1,
+    "cost": {
+      "minecraft:emerald": 3
+    },
+    "cap": 0
+  }
+]

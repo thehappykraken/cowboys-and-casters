@@ -8,9 +8,9 @@ class SpellCatalogTest {
     @Test
     void catalogContainsTheCompleteWandAndStaffTrees() {
         var spells = SpellCatalog.all();
-        assertEquals(42, spells.size());
+        assertEquals(44, spells.size());
         assertEquals(16, spells.values().stream().filter(spell -> spell.focusType() == FocusType.WAND).count());
-        assertEquals(26, spells.values().stream().filter(spell -> spell.focusType() == FocusType.STAFF).count());
+        assertEquals(28, spells.values().stream().filter(spell -> spell.focusType() == FocusType.STAFF).count());
     }
 
     @Test
@@ -23,6 +23,11 @@ class SpellCatalogTest {
             assertFalse(spell.requirements().isEmpty());
             assertFalse(SpellCatalog.summary(id).startsWith("Undocumented"), id);
         });
+    }
+
+    @Test
+    void everyAffinityHasAStaffRewardAtTierTwo() {
+        for(var affinity:MagicAffinity.values()) assertTrue(SpellCatalog.all().values().stream().anyMatch(spell->spell.focusType()==FocusType.STAFF && spell.tier()==2 && spell.requirements().containsKey(affinity)),affinity.name());
     }
 
     @Test

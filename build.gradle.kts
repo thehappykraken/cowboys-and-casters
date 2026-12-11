@@ -89,4 +89,23 @@ tasks.register<Exec>("validateStructures") {
     commandLine(python("tools/validate_structures.py"))
 }
 
-tasks.named("check") { dependsOn("validateForagerContent", "validateDistribution", "validateStructures") }
+tasks.register<Zip>("bedrockClothingPack") {
+    group = "distribution"
+    archiveFileName.set("forager-bedrock-clothing-${project.version}.mcpack")
+    destinationDirectory.set(layout.buildDirectory.dir("distributions"))
+    from("bedrock-clothing")
+}
+tasks.named("assemble") { dependsOn("bedrockClothingPack") }
+
+tasks.register<Exec>("validateOpenProgression") {
+    group = "verification"
+    commandLine(python("tools/validate_open_progression.py"))
+}
+
+// Guard the model origins and original artwork that server-only tests cannot render.
+tasks.register<Exec>("validateEntityPatch") {
+    group = "verification"
+    commandLine(python("tools/validate_entity_patch.py"))
+}
+
+tasks.named("check") { dependsOn("validateForagerContent", "validateDistribution", "validateStructures", "validateOpenProgression", "validateEntityPatch") }

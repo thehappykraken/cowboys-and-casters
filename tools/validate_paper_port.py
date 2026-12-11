@@ -5,7 +5,6 @@ from __future__ import annotations
 import gzip
 import json
 import re
-import struct
 import sys
 from pathlib import Path
 
@@ -43,38 +42,6 @@ def validate_pack(meta, expected, label):
         fail(f"{label} must use modern min_format/max_format metadata")
 validate_pack(resource_meta, [97, 1], "Resource pack")
 validate_pack(data_meta, [121, 0], "Data pack")
-
-
-def palette_file(identifier: str) -> Path:
-    namespace, _, path = identifier.rpartition(":")
-    return RES / "assets" / (namespace or "minecraft") / "textures/palettes" / f"{path}.png"
-
-
-def check_palette(identifier, owner: str, expected_pixels: int = 8) -> None:
-    # Vanilla palettes ship with the client; only forager: palettes live in this pack.
-    if not isinstance(identifier, str) or not identifier.startswith("forager:"):
-        return
-    file = palette_file(identifier)
-    if not file.is_file():
-        fail(f"{owner} references missing palette {identifier} ({file.relative_to(ROOT)})")
-        return
-    header = file.read_bytes()[:24]
-    width, height = struct.unpack(">II", header[16:24])
-    # The client maps palettes pixel for pixel and rejects a base/target size mismatch.
-    if width * height != expected_pixels:
-        fail(f"Palette {identifier} has {width * height} colors; trim palettes need {expected_pixels}")
-
-
-for material in (DATA / "data/forager/trim_material").glob("*.json"):
-    check_palette(read_json(material).get("palette_id"), str(material.relative_to(ROOT)))
-for meta in (RES / "assets/forager/textures/trims").rglob("*.png.mcmeta"):
-    check_palette(read_json(meta).get("palette", {}).get("base_palette"), str(meta.relative_to(ROOT)))
-for atlas in (RES / "assets/minecraft/atlases").glob("*.json"):
-    for source in read_json(atlas).get("sources", []):
-        if source.get("type") == "minecraft:paletted_permutations":
-            check_palette(source.get("palette_key"), str(atlas.relative_to(ROOT)))
-            for palette in source.get("permutations", {}).values():
-                check_palette(palette, str(atlas.relative_to(ROOT)))
 
 index = [line.strip() for line in (ROOT / "src/main/resources/paper-item-index.txt").read_text().splitlines() if line.strip() and not line.startswith("#")]
 index_set = set(index)
@@ -175,7 +142,7 @@ for spell in spells:
         fail(f"Spell has no scroll model: {spell}")
 
 magic_service = (JAVA / "com/skyborn/forager/paper/magic/MagicService.java").read_text(encoding="utf-8")
-implemented = set(re.findall(r'"([a-z_]+)"', magic_service[magic_service.index("switch (id)"):magic_service.index("private LivingEntity target")]))
+implemented = set(re.findall(r'"([a-z_]+)"', magic_service[magic_service.index("switch (id)"):magic_service.index("private static boolean requiresEntity")]))
 for spell in sorted(spells - implemented):
     fail(f"Spell has no runtime effect: {spell}")
 

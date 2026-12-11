@@ -19,5 +19,12 @@
   "trim_material.forager.defense": "Defense Shard",
   "trim_material.forager.blast": "Blast Shard",
   "trim_material.forager.strike": "Strike Shard",
-  "trim_material.forager.darkness": "Darkness Shard"
+  "trim_material.forager.darkness": "Darkness Shard",
+  "item.forager.seal_of_the_first_expedition": "Seal Of The First Expedition",
+  "item.forager.arcane_leggings": "Arcane Leggings",
+  "item.forager.surveyor_pick": "Surveyor Pick",
+  "item.forager.excavator_pick": "Excavator Pick",
+  "item.forager.delver_pick": "Delver Pick",
+  "item.forager.delver_silk_pick": "Delver Silk Pick",
+  "item.forager.ancient_forge_pick": "Ancient Forge Pick"
 }

@@ -61,14 +61,43 @@ public final class NpcService implements Listener {
             npc.customName(Component.text(displayName(type), NamedTextColor.GOLD)); npc.setCustomNameVisible(true);
             npc.getPersistentDataContainer().set(keys.npcType, PersistentDataType.STRING, type);
         });
-        ItemDisplay visual = location.getWorld().spawn(location, ItemDisplay.class, display -> {
-            String id = "npc_" + type;
-            ItemStack stack; try { stack = items.create(id); } catch (IllegalArgumentException ignored) { stack = new ItemStack(org.bukkit.Material.PLAYER_HEAD); }
-            display.setItemStack(stack); display.setPersistent(true); display.setTransformation(new Transformation(new Vector3f(0, -0.15f, 0), new Quaternionf(), new Vector3f(1, 1, 1), new Quaternionf()));
+        attachVisual(villager, type);
+        return villager;
+    }
+
+    private final java.util.Map<java.util.UUID, ItemDisplay> visuals = new java.util.HashMap<>();
+    private void attachVisual(Villager npc, String type) {
+        ItemDisplay visual = npc.getWorld().spawn(upright(npc.getLocation()), ItemDisplay.class, display -> {
+            display.setItemStack(items.create("npc_" + type));
+            display.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.NONE);
+            display.setTeleportDuration(1);
+            display.setTransformation(new Transformation(new Vector3f(),new Quaternionf(),new Vector3f(1.3f),new Quaternionf()));
+            display.setPersistent(false);
+            display.setInvulnerable(true);
             display.getPersistentDataContainer().set(keys.npcType, PersistentDataType.STRING, "visual:" + type);
         });
-        villager.addPassenger(visual); return villager;
+        visuals.put(npc.getUniqueId(), visual);
     }
+    private static Location upright(Location location) { location.setPitch(0); return location; }
+    private int scanTick;
+    public void tick() {
+        visuals.entrySet().removeIf(entry -> {
+            var npc=org.bukkit.Bukkit.getEntity(entry.getKey());
+            if(npc==null || !npc.isValid()) { entry.getValue().remove(); return true; }
+            if(!entry.getValue().isValid())return true;
+            entry.getValue().teleport(upright(npc.getLocation()));
+            return false;
+        });
+        if(scanTick++%20!=0)return;
+        for(var world:org.bukkit.Bukkit.getWorlds())for(Villager npc:world.getEntitiesByClass(Villager.class)) {
+            String type=npc.getPersistentDataContainer().get(keys.npcType,PersistentDataType.STRING);
+            if(type==null || !TYPES.contains(type))continue;
+            npc.setAdult(); npc.setInvisible(true); npc.setCollidable(false);
+            for(var passenger:new java.util.ArrayList<>(npc.getPassengers()))if(passenger instanceof ItemDisplay) { npc.removePassenger(passenger); passenger.remove(); }
+            if(!visuals.containsKey(npc.getUniqueId()))attachVisual(npc,type);
+        }
+    }
+    public void close() { visuals.values().forEach(ItemDisplay::remove); visuals.clear(); }
 
     @EventHandler(ignoreCancelled=true)
     public void onInteract(PlayerInteractEntityEvent event) {
@@ -76,52 +105,10 @@ public final class NpcService implements Listener {
         String type = event.getRightClicked().getPersistentDataContainer().get(keys.npcType, PersistentDataType.STRING);
         if (type == null || type.startsWith("visual:")) return;
         event.setCancelled(true); Player player = event.getPlayer(); var profile = profiles.get(player.getUniqueId());
-        switch (type) {
-            case "orin" -> openOrin(player);
-            case "blacksmith" -> { if (require(player, "orin_arrives", "The forge remains cold until Orin's work establishes the relic trade.")) menus.openForge(player); }
-            case "arcanist" -> { if (require(player, "forge_restored", "The Arcanist is still waiting for the town forge to stabilize the relic tools.")) { if (profile.discoveries().add("chapter1:magic_awakened")) { profile.grantKnowledge(4); profile.grantMastery("arcanum",10); }
-                profile.magicAwakened(true); profiles.save(profile); player.sendMessage(Component.text("The Arcanist awakens your mana.", NamedTextColor.LIGHT_PURPLE)); menus.openSkills(player); } }
-            case "spellweaver" -> {
-                if (!profile.magicAwakened()) {
-                    player.sendMessage(Component.text("Have the Arcanist awaken your mana first.", NamedTextColor.GRAY));
-                } else if (profile.discoveries().add("chapter1:spellweaver_first_scroll")) {
-                    var deliveries=((com.skyborn.forager.paper.ForagerPaperPlugin)plugin).deliveries();
-                    deliveries.enqueue("spellweaver-"+player.getUniqueId(),player.getUniqueId(),items.create("scroll_ember_spark"));
-                    profiles.save(profile);deliveries.claim(player);
-                    player.sendMessage(Component.text("Here is Ember Spark. Mine a Flame Shard, craft a wand with a stick, then study this scroll at the Arcane Workbench.", NamedTextColor.LIGHT_PURPLE));
-                } else player.sendMessage(Component.text("Study new scrolls at the Arcane Workbench, then load them into a matching focus.", NamedTextColor.LIGHT_PURPLE));
-            }
-            case "stable_keeper" -> player.sendMessage(Component.text("Place a wagon, then use a Horse Harness on a nearby horse. Right-click the wagon to choose Drive, Rear Seat, or Cargo.", NamedTextColor.GOLD));
-            case "mine_foreman" -> {
-                if (!campaign.has("mine_opened")) {
-                    player.sendMessage(Component.text("We need three explorers to inspect the marked breach before I can release a relic sample.", NamedTextColor.GOLD));
-                } else if (profile.discoveries().add("chapter1:foreman_relic_sample")) {
-                    var deliveries=((com.skyborn.forager.paper.ForagerPaperPlugin)plugin).deliveries();
-                    deliveries.enqueue("foreman-"+player.getUniqueId(),player.getUniqueId(),items.create("relic_shard",12));
-                    profiles.save(profile);deliveries.claim(player);
-                    player.sendMessage(Component.text("Take this relic sample back to the marked mine. The other explorers must do the same.", NamedTextColor.GOLD));
-                } else player.sendMessage(Component.text("Bring your relic sample to the marked breach in the mine.", NamedTextColor.GOLD));
-            }
-            default -> { }
-        }
+        ((com.skyborn.forager.paper.ForagerPaperPlugin)plugin).openProgression().openRole(player,type);
     }
 
-    public void openOrin(Player player) {
-        if (!require(player,"ancient_breach","Bring the Foreman’s relic shards back to the marked mine with three explorers first.")) return;
-        var inventory=com.skyborn.forager.paper.ui.ForagerMenu.create("Orin the Antiquarian",27);
-        var profile=profiles.get(player.getUniqueId());
-        for (Offer offer : offers.values()) {
-            if (!campaign.has(offer.stage()) || !offer.discovery().isEmpty() && !profile.discoveries().contains(offer.discovery())) continue;
-            ItemStack item=items.create(offer.result(),offer.resultCount()); var meta=item.getItemMeta();
-            meta.lore(java.util.List.of(Component.text("Cost: " + offer.costCount()+" "+offer.cost().replace('_',' '),NamedTextColor.GOLD),
-                    Component.text(offer.unique() ? "Once per explorer" : "Click to trade",NamedTextColor.GRAY)));
-            item.setItemMeta(meta); inventory.setItem(offer.slot(),item);
-            com.skyborn.forager.paper.ui.ForagerMenu.bind(inventory,offer.slot(),offer.id());
-        }
-        inventory.setItem(26, menus.icon(Material.ARROW, "Back to Chapter", List.of()));
-        ForagerMenu.bind(inventory, 26, "back");
-        player.openInventory(inventory);
-    }
+    public void openOrin(Player player) { ((com.skyborn.forager.paper.ForagerPaperPlugin)plugin).openProgression().openRole(player,"orin"); }
     public void trade(Player player,int slot) {
         Offer offer=offers.get(slot); if (offer==null || !campaign.has(offer.stage())) return;
         var profile=profiles.get(player.getUniqueId());
@@ -147,8 +134,8 @@ public final class NpcService implements Listener {
         return switch (type) {
             case "orin" -> "Orin the Antiquarian";
             case "mine_foreman" -> "Mine Foreman";
-            case "blacksmith" -> "Town Blacksmith";
-            case "arcanist" -> "Frontier Arcanist";
+            case "blacksmith" -> "Combat Quartermaster";
+            case "arcanist" -> "Arcane Scholar";
             case "spellweaver" -> "Spellweaver";
             case "stable_keeper" -> "Stable Keeper";
             default -> type;

@@ -1,5 +1,6 @@
 package com.skyborn.forager.paper;
 
+import com.skyborn.forager.paper.ForagerPaperPlugin;
 import com.skyborn.forager.paper.finale.FinaleService;
 import com.skyborn.forager.paper.npc.NpcService;
 import java.util.HashSet;
@@ -20,27 +21,31 @@ public final class DeploymentDiagnostics {
     private DeploymentDiagnostics() {
     }
 
-    public static void report(ForagerPaperPlugin plugin, CommandSender sender) {
-        sender.sendMessage("FORAGER " + plugin.getPluginMeta().getVersion() + " deployment check");
-        String url = plugin.getConfig().getString("resource-pack.url", "").trim();
-        String sha1 = plugin.getConfig().getString("resource-pack.sha1", "").trim();
-        boolean packReady = url.startsWith("https://") && sha1.matches("[0-9a-f]{40}");
-        sender.sendMessage((packReady ? "OK" : "MISSING") + " resource pack URL and SHA-1" + (packReady ? " | client response still needs verification" : " | visuals cannot be delivered"));
-        if (sender instanceof Player player) {
-            sender.sendMessage("Your last resource pack status: " + player.getResourcePackStatus());
+    public static void report(ForagerPaperPlugin foragerPaperPlugin, CommandSender commandSender) {
+        boolean bl;
+        commandSender.sendMessage("FORAGER " + foragerPaperPlugin.getPluginMeta().getVersion() + " deployment check");
+        String string = foragerPaperPlugin.getConfig().getString("resource-pack.url", "").trim();
+        String string2 = foragerPaperPlugin.getConfig().getString("resource-pack.sha1", "").trim();
+        boolean bl2 = string.startsWith("https://") && string2.matches("[0-9a-f]{40}");
+        commandSender.sendMessage((bl2 ? "OK" : "MISSING") + " resource pack URL and SHA-1" + (bl2 ? " | client response still needs verification" : " | automatic delivery unavailable; a local pack may still be active"));
+        if (commandSender instanceof Player) {
+            Player stringArray = (Player)commandSender;
+            commandSender.sendMessage("Your last resource pack status: " + String.valueOf(stringArray.getResourcePackStatus()));
         }
-        for (String id : new String[]{"aurelian_sunroad_shrine", "aurelian_fallen_watchpost", "aurelian_burial_vault", "grand_arcanum_deepvault"}) {
-            boolean present = Registry.STRUCTURE.get(new NamespacedKey("forager", id)) != null;
-            sender.sendMessage((present ? "OK" : "MISSING") + " structure registry forager:" + id);
+        for (String string3 : new String[]{"aurelian_sunroad_shrine", "aurelian_fallen_watchpost", "aurelian_burial_vault", "grand_arcanum_deepvault"}) {
+            bl = Registry.STRUCTURE.get(new NamespacedKey("forager", string3)) != null;
+            commandSender.sendMessage((bl ? "OK" : "MISSING") + " structure registry forager:" + string3);
         }
-        for (String id : new String[]{"runebound", "stargazer"}) {
-            boolean present = Registry.TRIM_PATTERN.get(new NamespacedKey("forager", id)) != null;
-            sender.sendMessage((present ? "OK" : "MISSING") + " trim pattern forager:" + id);
+        for (String string3 : new String[]{"runebound", "stargazer"}) {
+            bl = Registry.TRIM_PATTERN.get(new NamespacedKey("forager", string3)) != null;
+            commandSender.sendMessage((bl ? "OK" : "MISSING") + " trim pattern forager:" + string3);
         }
-        reportChapterSetup(plugin, sender);
-        sender.sendMessage("Loaded worlds: " + Bukkit.getWorlds().stream().map(world -> world.getName() + " [" + world.getEnvironment() + "]").toList());
-        sender.sendMessage("Structure registry presence does not prove terrain generation. Use /locate in new terrain.");
-        sender.sendMessage("Admins can run /forager doctor worldgen to search and inspect generated pieces.");
+        if (commandSender.hasPermission("forager.admin")) {
+            DeploymentDiagnostics.reportChapterSetup(foragerPaperPlugin, commandSender);
+        }
+        commandSender.sendMessage("Loaded worlds: " + String.valueOf(Bukkit.getWorlds().stream().map(world -> world.getName() + " [" + String.valueOf(world.getEnvironment()) + "]").toList()));
+        commandSender.sendMessage("Structure registry presence does not prove terrain generation. Use /locate in new terrain.");
+        commandSender.sendMessage("Admins can run /forager doctor worldgen to search and inspect generated pieces.");
     }
 
     private static void reportChapterSetup(ForagerPaperPlugin plugin, CommandSender sender) {
@@ -85,19 +90,19 @@ public final class DeploymentDiagnostics {
         }
     }
 
-    private static Location objectLocation(String encoded) {
-        String[] parts = encoded.split(":");
-        if (parts.length != 4) {
+    private static Location objectLocation(String string) {
+        String[] stringArray = string.split(":");
+        if (stringArray.length != 4) {
             return null;
         }
-        World world = Bukkit.getWorld(parts[0]);
+        World world = Bukkit.getWorld((String)stringArray[0]);
         if (world == null) {
             return null;
         }
         try {
-            return new Location(world, Integer.parseInt(parts[1]), Integer.parseInt(parts[2]), Integer.parseInt(parts[3]));
+            return new Location(world, (double)Integer.parseInt(stringArray[1]), (double)Integer.parseInt(stringArray[2]), (double)Integer.parseInt(stringArray[3]));
         }
-        catch (NumberFormatException e) {
+        catch (NumberFormatException numberFormatException) {
             return null;
         }
     }
@@ -122,13 +127,13 @@ public final class DeploymentDiagnostics {
         }
     }
 
-    public static boolean packConfigured(ForagerPaperPlugin plugin) {
-        return plugin.getConfig().getString("resource-pack.url", "").trim().startsWith("https://") && plugin.getConfig().getString("resource-pack.sha1", "").trim().matches("[0-9a-f]{40}");
+    public static boolean packConfigured(ForagerPaperPlugin foragerPaperPlugin) {
+        return foragerPaperPlugin.getConfig().getString("resource-pack.url", "").trim().startsWith("https://") && foragerPaperPlugin.getConfig().getString("resource-pack.sha1", "").trim().matches("[0-9a-f]{40}");
     }
 
     private record RegisteredObject(Location location, String type) {
         boolean loaded() {
-            return location.getWorld().isChunkLoaded(location.getBlockX() >> 4, location.getBlockZ() >> 4);
+            return this.location.getWorld().isChunkLoaded(this.location.getBlockX() >> 4, this.location.getBlockZ() >> 4);
         }
     }
 }

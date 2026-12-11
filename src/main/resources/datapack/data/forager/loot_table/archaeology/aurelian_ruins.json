@@ -8,103 +8,115 @@
           "type": "minecraft:item",
           "name": "minecraft:amethyst_shard",
           "weight": 30,
-          "modifier": {
-            "type": "minecraft:set_components",
-            "components": {
-              "minecraft:item_model": "forager:relic_shard",
-              "minecraft:custom_data": {
-                "PublicBukkitValues": {
-                  "forager:item_id": "relic_shard",
-                  "forager:item_revision": 0
+          "functions": [
+            {
+              "function": "minecraft:set_components",
+              "components": {
+                "minecraft:item_model": "forager:relic_shard",
+                "minecraft:custom_data": {
+                  "PublicBukkitValues": {
+                    "forager:item_id": "relic_shard",
+                    "forager:item_revision": 0
+                  }
                 }
               }
             }
-          }
+          ]
         },
         {
           "type": "minecraft:item",
           "name": "minecraft:paper",
           "weight": 24,
-          "modifier": {
-            "type": "minecraft:set_components",
-            "components": {
-              "minecraft:item_model": "forager:aurelian_coin_cache",
-              "minecraft:custom_data": {
-                "PublicBukkitValues": {
-                  "forager:item_id": "aurelian_coin_cache",
-                  "forager:item_revision": 0
+          "functions": [
+            {
+              "function": "minecraft:set_components",
+              "components": {
+                "minecraft:item_model": "forager:aurelian_coin_cache",
+                "minecraft:custom_data": {
+                  "PublicBukkitValues": {
+                    "forager:item_id": "aurelian_coin_cache",
+                    "forager:item_revision": 0
+                  }
                 }
               }
             }
-          }
+          ]
         },
         {
           "type": "minecraft:item",
           "name": "minecraft:paper",
           "weight": 10,
-          "modifier": {
-            "type": "minecraft:set_components",
-            "components": {
-              "minecraft:item_model": "forager:aurelian_tablet",
-              "minecraft:custom_data": {
-                "PublicBukkitValues": {
-                  "forager:item_id": "aurelian_tablet",
-                  "forager:item_revision": 0
+          "functions": [
+            {
+              "function": "minecraft:set_components",
+              "components": {
+                "minecraft:item_model": "forager:aurelian_tablet",
+                "minecraft:custom_data": {
+                  "PublicBukkitValues": {
+                    "forager:item_id": "aurelian_tablet",
+                    "forager:item_revision": 0
+                  }
                 }
               }
             }
-          }
+          ]
         },
         {
           "type": "minecraft:item",
           "name": "minecraft:paper",
           "weight": 8,
-          "modifier": {
-            "type": "minecraft:set_components",
-            "components": {
-              "minecraft:item_model": "forager:legion_insignia",
-              "minecraft:custom_data": {
-                "PublicBukkitValues": {
-                  "forager:item_id": "legion_insignia",
-                  "forager:item_revision": 0
+          "functions": [
+            {
+              "function": "minecraft:set_components",
+              "components": {
+                "minecraft:item_model": "forager:legion_insignia",
+                "minecraft:custom_data": {
+                  "PublicBukkitValues": {
+                    "forager:item_id": "legion_insignia",
+                    "forager:item_revision": 0
+                  }
                 }
               }
             }
-          }
+          ]
         },
         {
           "type": "minecraft:item",
           "name": "minecraft:paper",
           "weight": 5,
-          "modifier": {
-            "type": "minecraft:set_components",
-            "components": {
-              "minecraft:item_model": "forager:cracked_solar_medallion",
-              "minecraft:custom_data": {
-                "PublicBukkitValues": {
-                  "forager:item_id": "cracked_solar_medallion",
-                  "forager:item_revision": 0
+          "functions": [
+            {
+              "function": "minecraft:set_components",
+              "components": {
+                "minecraft:item_model": "forager:cracked_solar_medallion",
+                "minecraft:custom_data": {
+                  "PublicBukkitValues": {
+                    "forager:item_id": "cracked_solar_medallion",
+                    "forager:item_revision": 0
+                  }
                 }
               }
             }
-          }
+          ]
         },
         {
           "type": "minecraft:item",
           "name": "minecraft:paper",
           "weight": 2,
-          "modifier": {
-            "type": "minecraft:set_components",
-            "components": {
-              "minecraft:item_model": "forager:centurion_seal",
-              "minecraft:custom_data": {
-                "PublicBukkitValues": {
-                  "forager:item_id": "centurion_seal",
-                  "forager:item_revision": 0
+          "functions": [
+            {
+              "function": "minecraft:set_components",
+              "components": {
+                "minecraft:item_model": "forager:centurion_seal",
+                "minecraft:custom_data": {
+                  "PublicBukkitValues": {
+                    "forager:item_id": "centurion_seal",
+                    "forager:item_revision": 0
+                  }
                 }
               }
             }
-          }
+          ]
         },
         {
           "type": "minecraft:item",

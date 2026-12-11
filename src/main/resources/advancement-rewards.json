@@ -1,0 +1,265 @@
+[
+  {
+    "id": "frontier/arrival",
+    "knowledge": 0,
+    "artisan": 0,
+    "items": [
+      "expedition_supply_crate"
+    ],
+    "choices": [],
+    "mastery": {}
+  },
+  {
+    "id": "frontier/mine_found",
+    "knowledge": 10,
+    "artisan": 0,
+    "items": [
+      "mine_found_pick"
+    ],
+    "choices": [],
+    "mastery": {}
+  },
+  {
+    "id": "exploration/sunroad_shrine",
+    "knowledge": 10,
+    "artisan": 0,
+    "items": [
+      "runebound_trim_template"
+    ],
+    "choices": [],
+    "mastery": {
+      "aurelian": 10
+    }
+  },
+  {
+    "id": "exploration/fallen_watchpost",
+    "knowledge": 10,
+    "artisan": 0,
+    "items": [
+      "sunforged_blade"
+    ],
+    "choices": [],
+    "mastery": {
+      "aurelian": 10
+    }
+  },
+  {
+    "id": "exploration/burial_vault",
+    "knowledge": 15,
+    "artisan": 0,
+    "items": [
+      "aurelian_fieldplate"
+    ],
+    "choices": [],
+    "mastery": {
+      "aurelian": 15
+    }
+  },
+  {
+    "id": "exploration/grand_arcanum",
+    "knowledge": 20,
+    "artisan": 0,
+    "items": [
+      "stargazer_trim_template",
+      "evertorch_ember"
+    ],
+    "choices": [],
+    "mastery": {
+      "arcanum": 15
+    }
+  },
+  {
+    "id": "exploration/antiquities",
+    "knowledge": 20,
+    "artisan": 5,
+    "items": [
+      "solar_fragment"
+    ],
+    "choices": [],
+    "mastery": {}
+  },
+  {
+    "id": "mining/first_shard",
+    "knowledge": 5,
+    "artisan": 0,
+    "items": [
+      "surveyor_pick"
+    ],
+    "choices": [],
+    "mastery": {}
+  },
+  {
+    "id": "mining/eight_affinities",
+    "knowledge": 20,
+    "artisan": 0,
+    "items": [
+      "arcane_hood",
+      "arcane_fabric*4"
+    ],
+    "choices": [],
+    "mastery": {}
+  },
+  {
+    "id": "mining/ore_prospector",
+    "knowledge": 15,
+    "artisan": 0,
+    "items": [
+      "minecraft:efficiency_book"
+    ],
+    "choices": [],
+    "mastery": {
+      "forge": 10
+    }
+  },
+  {
+    "id": "mining/master_delver",
+    "knowledge": 30,
+    "artisan": 0,
+    "items": [],
+    "choices": [
+      "delver_pick",
+      "delver_silk_pick"
+    ],
+    "mastery": {
+      "forge": 20
+    }
+  },
+  {
+    "id": "arcane/awakening",
+    "knowledge": 10,
+    "artisan": 0,
+    "items": [],
+    "choices": [
+      "scroll_ember_spark",
+      "scroll_frostbite",
+      "scroll_gust",
+      "scroll_gleam"
+    ],
+    "mastery": {}
+  },
+  {
+    "id": "arcane/first_spell",
+    "knowledge": 10,
+    "artisan": 0,
+    "items": [
+      "arcane_fabric*4"
+    ],
+    "choices": [],
+    "mastery": {
+      "arcanum": 10
+    }
+  },
+  {
+    "id": "arcane/scroll_scholar",
+    "knowledge": 20,
+    "artisan": 0,
+    "items": [
+      "arcane_robe",
+      "arcane_leggings"
+    ],
+    "choices": [],
+    "mastery": {
+      "arcanum": 15
+    }
+  },
+  {
+    "id": "craft/first_upgrade",
+    "knowledge": 10,
+    "artisan": 0,
+    "items": [
+      "honed_runic_edge"
+    ],
+    "choices": [],
+    "mastery": {
+      "forge": 10
+    }
+  },
+  {
+    "id": "community/first_project",
+    "knowledge": 10,
+    "artisan": 0,
+    "items": [],
+    "choices": [],
+    "mastery": {}
+  },
+  {
+    "id": "community/four_projects",
+    "knowledge": 25,
+    "artisan": 15,
+    "items": [
+      "seal_of_the_first_expedition"
+    ],
+    "choices": [],
+    "mastery": {}
+  },
+  {
+    "id": "finale/breach_broken",
+    "knowledge": 0,
+    "artisan": 0,
+    "items": [],
+    "choices": [],
+    "mastery": {}
+  },
+  {
+    "id": "forge/first_relic",
+    "knowledge": 20,
+    "artisan": 0,
+    "items": [],
+    "choices": [],
+    "mastery": {
+      "forge": 10
+    }
+  },
+  {
+    "id": "project/survey",
+    "knowledge": 20,
+    "artisan": 5,
+    "items": [],
+    "choices": [
+      "surveyor_pick",
+      "expedition_supply_crate*2"
+    ],
+    "mastery": {}
+  },
+  {
+    "id": "project/supports",
+    "knowledge": 30,
+    "artisan": 10,
+    "items": [],
+    "choices": [
+      "excavator_pick",
+      "sunforged_blade"
+    ],
+    "mastery": {}
+  },
+  {
+    "id": "project/stabilize",
+    "knowledge": 40,
+    "artisan": 10,
+    "items": [],
+    "choices": [
+      "aurelian_fieldplate",
+      "arcane_set"
+    ],
+    "mastery": {}
+  },
+  {
+    "id": "project/depths",
+    "knowledge": 50,
+    "artisan": 15,
+    "items": [],
+    "choices": [
+      "delver_pick",
+      "delver_silk_pick",
+      "flame_kit",
+      "frost_kit",
+      "wind_kit",
+      "light_kit",
+      "defense_kit",
+      "blast_kit",
+      "strike_kit",
+      "darkness_kit"
+    ],
+    "mastery": {}
+  }
+]
