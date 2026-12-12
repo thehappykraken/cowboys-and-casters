@@ -2,16 +2,18 @@ package com.skyborn.forager.paper.finale;
 
 import com.skyborn.forager.paper.ForagerPaperPlugin;
 import com.skyborn.forager.paper.Keys;
-import com.skyborn.forager.paper.testing.SoloTestMode;
 import com.skyborn.forager.paper.campaign.CampaignService;
 import com.skyborn.forager.paper.data.DeliveryService;
 import com.skyborn.forager.paper.data.PlayerProfile;
 import com.skyborn.forager.paper.data.ProfileRepository;
+import com.skyborn.forager.paper.data.YamlFiles;
 import com.skyborn.forager.paper.item.ForagerItems;
 import com.skyborn.forager.paper.world.PlacedObjectService;
 import java.io.File;
-import java.io.IOException;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -22,7 +24,6 @@ import java.util.concurrent.ThreadLocalRandom;
 import java.util.logging.Level;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
-import net.kyori.adventure.text.format.TextColor;
 import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
 import org.bukkit.GameMode;
@@ -31,8 +32,6 @@ import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
-import org.bukkit.World;
-import org.bukkit.advancement.Advancement;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.attribute.AttributeInstance;
 import org.bukkit.boss.BarColor;
@@ -45,9 +44,11 @@ import org.bukkit.entity.Entity;
 import org.bukkit.entity.ItemDisplay;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
+import org.bukkit.entity.Projectile;
 import org.bukkit.entity.Ravager;
 import org.bukkit.entity.Shulker;
 import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
@@ -79,7 +80,7 @@ implements Listener {
     private final Set<UUID> conduitIds = new LinkedHashSet<UUID>();
     private Location arena;
     private UUID sentinelId;
-    private final java.util.Map<UUID,ItemDisplay> actorVisuals=new java.util.HashMap<>();
+    private final Map<UUID,ItemDisplay> actorVisuals=new HashMap<>();
     private boolean victory;
     private final Set<String> depositTransactions=new LinkedHashSet<>();
     private String roundId=UUID.randomUUID().toString();
@@ -91,7 +92,7 @@ implements Listener {
     private int countdown=-1;
     public boolean testing(){return testing;}
     public String readiness(){
-        var missing=new java.util.ArrayList<>(((ForagerPaperPlugin)plugin).openProgression().blockers());
+        var missing=new ArrayList<>(((ForagerPaperPlugin)plugin).openProgression().blockers());
         if(arena==null)missing.add("Arena not set");
         if(deposits.size()!=6)missing.add("Beacons "+deposits.size()+"/6");
         if(arena!=null && arena.getWorld()!=null){double r=plugin.getConfig().getDouble("finale.arena-radius",42);long nearby=arena.getWorld().getNearbyEntitiesByType(Player.class,arena,r,p->eligible(p)&&p.getLocation().distanceSquared(arena)<=r*r).size();int needed=plugin.getConfig().getInt("campaign.minimum-finale-players",6);if(needed<2)missing.add("Production requires at least two players; use the isolated admin test for solo testing");if(nearby<needed)missing.add("Living explorers "+nearby+"/"+needed);}
@@ -111,35 +112,35 @@ implements Listener {
     public static final double DEFAULT_SENTINEL_HEALTH = 1024.0;
     public static final double DEFAULT_CONDUIT_HEALTH = 100.0;
 
-    public FinaleService(Plugin plugin, Keys keys, ForagerItems foragerItems, ProfileRepository profileRepository, PlacedObjectService placedObjectService, CampaignService campaignService) {
+    public FinaleService(Plugin plugin, Keys keys, ForagerItems items, ProfileRepository profiles, PlacedObjectService objects, CampaignService campaign) {
         this.plugin = plugin;
         this.keys = keys;
-        this.items = foragerItems;
-        this.profiles = profileRepository;
-        this.objects = placedObjectService;
-        this.campaign = campaignService;
+        this.items = items;
+        this.profiles = profiles;
+        this.objects = objects;
+        this.campaign = campaign;
         this.file = new File(plugin.getDataFolder(), "finale.yml");
-        this.load();
+        load();
         ((ForagerPaperPlugin)plugin).transactions().register("beacon",(tx,payload)->{
             String[] parts=payload.split(";",2);String location=parts[1];UUID owner=UUID.fromString(parts[0]);
             if(!depositTransactions.contains(tx)){beaconLocations.add(location);deposits.put(location,owner);depositTransactions.add(tx);save();}
         });
-        if (this.arena != null && this.arena.getWorld() != null) {
-            this.arena.getChunk().load();
+        if (arena != null && arena.getWorld() != null) {
+            arena.getChunk().load();
         }
-        for (String string : this.beaconLocations) {
-            Location location = this.parse(string);
+        for (String beaconKey : beaconLocations) {
+            Location location = parse(beaconKey);
             if (location == null) continue;
             location.getChunk().load();
         }
-        this.recoverStaleActors();
-        if (this.victory) {
-            this.openForgeDoors();
+        recoverStaleActors();
+        if (victory) {
+            openForgeDoors();
         }
     }
 
     public boolean isFilledBeacon(Location location) {
-        return this.deposits.containsKey(this.key(location));
+        return deposits.containsKey(key(location));
     }
 
     private boolean eligible(Player player) {
@@ -147,211 +148,211 @@ implements Listener {
     }
 
     public boolean validBeacon(Location location) {
-        return this.arena != null && this.arena.getWorld() != null && location != null && this.arena.getWorld().equals(location.getWorld()) && location.distanceSquared(this.arena) <= Math.pow(this.plugin.getConfig().getDouble("finale.arena-radius", 42.0), 2.0) && "sigil_beacon".equals(this.objects.get(location));
+        return arena != null && arena.getWorld() != null && location != null && arena.getWorld().equals(location.getWorld()) && location.distanceSquared(arena) <= Math.pow(plugin.getConfig().getDouble("finale.arena-radius", 42.0), 2.0) && "sigil_beacon".equals(objects.get(location));
     }
 
     public void setArena(Location location) {
-        if (this.active() || !this.deposits.isEmpty()) {
+        if (active() || !deposits.isEmpty()) {
             throw new IllegalArgumentException("Use /forager finale clear to refund deposits before moving the arena.");
         }
-        this.beaconLocations.clear();
-        this.arena = location.getBlock().getLocation().add(0.5, 0.0, 0.5);
-        this.save();
+        beaconLocations.clear();
+        arena = location.getBlock().getLocation().add(0.5, 0.0, 0.5);
+        save();
     }
 
     public Location arena() {
-        return this.arena;
+        return arena;
     }
 
     public boolean victory() {
-        return this.victory;
+        return victory;
     }
 
     public int deposits() {
-        return this.deposits.size();
+        return deposits.size();
     }
 
     public int conduitsRemaining() {
-        return (int)this.conduitIds.stream().map(Bukkit::getEntity).filter(entity -> {
-            LivingEntity livingEntity;
-            return entity instanceof LivingEntity && (livingEntity = (LivingEntity)entity).isValid() && !livingEntity.isDead();
+        return (int)conduitIds.stream().map(Bukkit::getEntity).filter(entity -> {
+            LivingEntity living;
+            return entity instanceof LivingEntity && (living = (LivingEntity)entity).isValid() && !living.isDead();
         }).count();
     }
 
     public boolean active() {
-        LivingEntity livingEntity;
-        Entity entity = this.sentinelId == null ? null : Bukkit.getEntity((UUID)this.sentinelId);
-        return entity instanceof LivingEntity && (livingEntity = (LivingEntity)entity).isValid() && !livingEntity.isDead();
+        LivingEntity living;
+        Entity entity = sentinelId == null ? null : Bukkit.getEntity(sentinelId);
+        return entity instanceof LivingEntity && (living = (LivingEntity)entity).isValid() && !living.isDead();
     }
 
-    public boolean deposit(Player player, Location location, ItemStack itemStack) {
-        String string = this.key(location);
-        if (!"sigil_beacon".equals(this.objects.get(location))) {
+    public boolean deposit(Player player, Location location, ItemStack stack) {
+        String beaconKey = key(location);
+        if (!"sigil_beacon".equals(objects.get(location))) {
             return false;
         }
-        if (!this.campaign.has("sealed_depths")) {
-            player.sendMessage((Component)Component.text((String)"The Sigil Beacons remain dormant until the excavation opens the sealed depths.", (TextColor)NamedTextColor.GRAY));
+        if (!campaign.has("sealed_depths")) {
+            player.sendMessage(Component.text("The Sigil Beacons remain dormant until the excavation opens the sealed depths.", NamedTextColor.GRAY));
             return true;
         }
-        if (!this.validBeacon(location)) {
-            player.sendMessage((Component)Component.text((String)"Place this Beacon inside the configured finale arena.", (TextColor)NamedTextColor.RED));
+        if (!validBeacon(location)) {
+            player.sendMessage(Component.text("Place this Beacon inside the configured finale arena.", NamedTextColor.RED));
             return true;
         }
-        if (this.deposits.size() >= 6) { player.sendMessage("Six Beacons are prepared. Activate the Breach Plinth when ready.");return true; }
-        if (this.testing || this.active()) {
-            player.sendMessage((Component)Component.text((String)"The Beacons are already spent.", (TextColor)NamedTextColor.GRAY));
+        if (deposits.size() >= 6) { player.sendMessage("Six Beacons are prepared. Activate the Breach Plinth when ready.");return true; }
+        if (testing || active()) {
+            player.sendMessage(Component.text("The Beacons are already spent.", NamedTextColor.GRAY));
             return true;
         }
-        if (!this.eligible(player)) {
-            player.sendMessage((Component)Component.text((String)"Only living Survival or Adventure explorers may offer Sigils.", (TextColor)NamedTextColor.RED));
+        if (!eligible(player)) {
+            player.sendMessage(Component.text("Only living Survival or Adventure explorers may offer Sigils.", NamedTextColor.RED));
             return true;
         }
-        if (!this.items.is(itemStack, "deepvault_sigil")) {
-            player.sendMessage((Component)Component.text((String)"Insert one Deepvault Sigil.", (TextColor)NamedTextColor.LIGHT_PURPLE));
+        if (!items.is(stack, "deepvault_sigil")) {
+            player.sendMessage(Component.text("Insert one Deepvault Sigil.", NamedTextColor.LIGHT_PURPLE));
             return true;
         }
-        if (this.deposits.containsKey(string)) {
-            player.sendMessage((Component)Component.text((String)"This Beacon is already filled.", (TextColor)NamedTextColor.RED));
+        if (deposits.containsKey(beaconKey)) {
+            player.sendMessage(Component.text("This Beacon is already filled.", NamedTextColor.RED));
             return true;
         }
-        if(!((ForagerPaperPlugin)plugin).transactions().execute(player,Map.of("deepvault_sigil",1),List.of(),"beacon",player.getUniqueId()+";"+string))return true;
+        if(!((ForagerPaperPlugin)plugin).transactions().execute(player,Map.of("deepvault_sigil",1),List.of(),"beacon",player.getUniqueId()+";"+beaconKey))return true;
         player.getWorld().playSound(location, Sound.BLOCK_BEACON_ACTIVATE, 1.0f, 1.25f);
         player.getWorld().spawnParticle(Particle.REVERSE_PORTAL, location.clone().add(0.5, 1.2, 0.5), 90, 0.4, 0.8, 0.4, 0.02);
-        this.announce("A Sigil Beacon awakens: " + this.deposits.size() + "/6. " + "Any explorer may prepare remaining Beacons. Activate the Plinth when ready.");
-        this.save();
-        ((ForagerPaperPlugin)this.plugin).placedVisuals().ensure(location, "sigil_beacon");
+        announce("A Sigil Beacon awakens: " + deposits.size() + "/6. " + "Any explorer may prepare remaining Beacons. Activate the Plinth when ready.");
+        save();
+        ((ForagerPaperPlugin)plugin).placedVisuals().ensure(location, "sigil_beacon");
 
         return true;
     }
 
     public static double serverHealthCap() {
-        double d = Bukkit.spigot().getSpigotConfig().getDouble("settings.attribute.maxHealth.max", 1024.0);
-        return Double.isFinite(d) && d >= 1.0 ? d : 1024.0;
+        double cap = Bukkit.spigot().getSpigotConfig().getDouble("settings.attribute.maxHealth.max", 1024.0);
+        return Double.isFinite(cap) && cap >= 1.0 ? cap : 1024.0;
     }
 
-    public static double effectiveHealth(double d, double d2, double d3) {
-        return Math.min(Double.isFinite(d) && d >= 1.0 ? d : d2, d3);
+    public static double effectiveHealth(double configured, double fallback, double cap) {
+        return Math.min(Double.isFinite(configured) && configured >= 1.0 ? configured : fallback, cap);
     }
 
-    private double healthSetting(String string, double d, double d2) {
-        double d3;
-        double d4 = this.plugin.getConfig().getDouble(string, d);
-        if (d4 != (d3 = FinaleService.effectiveHealth(d4, d, d2))) {
-            this.plugin.getLogger().warning(string + "=" + d4 + " is outside the server's health range; using " + d3 + ".");
+    private double healthSetting(String path, double fallback, double cap) {
+        double effective;
+        double configured = plugin.getConfig().getDouble(path, fallback);
+        if (configured != (effective = effectiveHealth(configured, fallback, cap))) {
+            plugin.getLogger().warning(path + "=" + configured + " is outside the server's health range; using " + effective + ".");
         }
-        return d3;
+        return effective;
     }
 
     public boolean start() {
-        if (this.startFailed || this.active() || this.arena==null || this.arena.getWorld()==null) return false;
+        if (startFailed || active() || arena==null || arena.getWorld()==null) return false;
         if (!testing && !readiness().equals("READY")) return false;
-        List<Location> list;
-        if(testing){list=new ArrayList<>();for(int i=0;i<6;i++){double angle=i*Math.PI/3;list.add(arena.clone().add(Math.cos(angle)*8,0,Math.sin(angle)*8));}}
-        else{list=this.deposits.keySet().stream().map(this::parse).toList();if(list.stream().anyMatch(location->!validBeacon(location)))return false;}
-        double d2 = FinaleService.serverHealthCap();
-        double d3 = this.healthSetting("finale.sentinel-health", 1024.0, d2);
-        double d4 = this.healthSetting("finale.conduit-health", 100.0, d2);
-        ArrayList<Entity> arrayList = new ArrayList<Entity>();
-        this.participants.clear();combatCredit.clear();supportCredit.clear();combatTouched.clear();
-        this.conduitIds.clear();
-        this.abilityClock = 0;
+        List<Location> beaconPoints;
+        if(testing){beaconPoints=new ArrayList<>();for(int i=0;i<6;i++){double angle=i*Math.PI/3;beaconPoints.add(arena.clone().add(Math.cos(angle)*8,0,Math.sin(angle)*8));}}
+        else{beaconPoints=deposits.keySet().stream().map(this::parse).toList();if(beaconPoints.stream().anyMatch(location->!validBeacon(location)))return false;}
+        double healthCap = serverHealthCap();
+        double sentinelHealth = healthSetting("finale.sentinel-health", 1024.0, healthCap);
+        double conduitHealth = healthSetting("finale.conduit-health", 100.0, healthCap);
+        ArrayList<Entity> spawned = new ArrayList<Entity>();
+        participants.clear();combatCredit.clear();supportCredit.clear();combatTouched.clear();
+        conduitIds.clear();
+        abilityClock = 0;
         try {
             for (int i = -3; i <= 3; ++i) {
                 for (int j = -3; j <= 3; ++j) {
-                    Chunk chunk = this.arena.getWorld().getChunkAt((this.arena.getBlockX() >> 4) + i, (this.arena.getBlockZ() >> 4) + j);
-                    if (!chunk.addPluginChunkTicket(this.plugin)) continue;
-                    this.arenaTickets.add(chunk);
+                    Chunk chunk = arena.getWorld().getChunkAt((arena.getBlockX() >> 4) + i, (arena.getBlockZ() >> 4) + j);
+                    if (!chunk.addPluginChunkTicket(plugin)) continue;
+                    arenaTickets.add(chunk);
                 }
             }
-            for (Location location2 : list) {
-                this.spawnConduit(location2.clone().add(0.5, 1.0, 0.5), d4, arrayList);
+            for (Location beaconPoint : beaconPoints) {
+                spawnConduit(beaconPoint.clone().add(0.5, 1.0, 0.5), conduitHealth, spawned);
             }
-            Ravager ravager2 = (Ravager)this.arena.getWorld().spawn(this.arena, Ravager.class, ravager -> {
-                arrayList.add((Entity)ravager);
-                ravager.getPersistentDataContainer().set(this.keys.finaleActor, PersistentDataType.STRING, "sentinel");
-                ravager.customName((Component)Component.text((String)"Breach Sentinel", (TextColor)NamedTextColor.DARK_PURPLE));
+            Ravager ravagerEntity = arena.getWorld().spawn(arena, Ravager.class, ravager -> {
+                spawned.add(ravager);
+                ravager.getPersistentDataContainer().set(keys.finaleActor, PersistentDataType.STRING, "sentinel");
+                ravager.customName(Component.text("Breach Sentinel", NamedTextColor.DARK_PURPLE));
                 ravager.setCustomNameVisible(false);
                 ravager.setPersistent(true);
-                this.applyHealth((LivingEntity)ravager, d3);
+                applyHealth(ravager, sentinelHealth);
                 ravager.setRemoveWhenFarAway(false);
                 ravager.setInvisible(true);
-                var size=ravager.getAttribute(org.bukkit.attribute.Attribute.SCALE);if(size!=null)size.setBaseValue(1.45);
+                var size=ravager.getAttribute(Attribute.SCALE);if(size!=null)size.setBaseValue(1.45);
             });
-            if (!ravager2.isValid()) {
+            if (!ravagerEntity.isValid()) {
                 throw new IllegalStateException("Sentinel spawn was cancelled");
             }
-            this.sentinelId = ravager2.getUniqueId();
-            this.spawnVisual((LivingEntity)ravager2, "sentinel_entity", new Vector3f(3.2f/1.5f), arrayList);
-            this.bar = Bukkit.createBossBar((String)"Breach Sentinel | Conduits 6/6", (BarColor)BarColor.PURPLE, (BarStyle)BarStyle.SEGMENTED_6, (BarFlag[])new BarFlag[0]);
-            if(!testing)this.campaign.advance("finale");
-            this.save();
+            sentinelId = ravagerEntity.getUniqueId();
+            spawnVisual(ravagerEntity, "sentinel_entity", new Vector3f(3.2f/1.5f), spawned);
+            bar = Bukkit.createBossBar("Breach Sentinel | Conduits 6/6", BarColor.PURPLE, BarStyle.SEGMENTED_6, new BarFlag[0]);
+            if(!testing)campaign.advance("finale");
+            save();
         }
-        catch (RuntimeException runtimeException) {
-            this.startFailed = true;
-            for (Entity entity : arrayList.reversed()) {
+        catch (RuntimeException failure) {
+            startFailed = true;
+            for (Entity entity : spawned.reversed()) {
                 entity.remove();
             }
-            this.sentinelId = null;
-            this.conduitIds.clear();
-            this.participants.clear();
-            this.releaseTickets();
-            if (this.bar != null) {
-                this.bar.removeAll();
-                this.bar = null;
+            sentinelId = null;
+            conduitIds.clear();
+            participants.clear();
+            releaseTickets();
+            if (bar != null) {
+                bar.removeAll();
+                bar = null;
             }
-            this.plugin.getLogger().log(Level.SEVERE, "Finale start failed. Removed encounter actors and retained Sigils. Fix the cause, then run /forager finale reset.", runtimeException);
-            this.announce("The Breach could not open. An admin can inspect the server log and reset the encounter.");
+            plugin.getLogger().log(Level.SEVERE, "Finale start failed. Removed encounter actors and retained Sigils. Fix the cause, then run /forager finale reset.", failure);
+            announce("The Breach could not open. An admin can inspect the server log and reset the encounter.");
             return false;
         }
-        this.announce("The Breach Sentinel rises. Destroy all six conduits before striking its core!");
+        announce("The Breach Sentinel rises. Destroy all six conduits before striking its core!");
         return true;
     }
 
-    private void applyHealth(LivingEntity livingEntity, double d) {
-        AttributeInstance attributeInstance = livingEntity.getAttribute(Attribute.MAX_HEALTH);
-        if (attributeInstance == null) {
+    private void applyHealth(LivingEntity entity, double health) {
+        AttributeInstance maxHealth = entity.getAttribute(Attribute.MAX_HEALTH);
+        if (maxHealth == null) {
             throw new IllegalStateException("Encounter actor is missing its maximum health attribute");
         }
-        attributeInstance.setBaseValue(d);
-        livingEntity.setHealth(Math.min(d, attributeInstance.getValue()));
+        maxHealth.setBaseValue(health);
+        entity.setHealth(Math.min(health, maxHealth.getValue()));
     }
 
-    private void spawnConduit(Location location, double d, List<Entity> list) {
-        Shulker shulker2 = (Shulker)location.getWorld().spawn(location, Shulker.class, shulker -> {
-            list.add((Entity)shulker);
-            shulker.getPersistentDataContainer().set(this.keys.finaleActor, PersistentDataType.STRING, "conduit");
+    private void spawnConduit(Location location, double health, List<Entity> spawned) {
+        Shulker conduit = location.getWorld().spawn(location, Shulker.class, shulker -> {
+            spawned.add(shulker);
+            shulker.getPersistentDataContainer().set(keys.finaleActor, PersistentDataType.STRING, "conduit");
             shulker.setAI(false);
             shulker.setInvisible(true);
             shulker.setPersistent(true);
-            this.applyHealth((LivingEntity)shulker, d);
+            applyHealth(shulker, health);
         });
-        if (!shulker2.isValid()) {
+        if (!conduit.isValid()) {
             throw new IllegalStateException("Conduit spawn was cancelled");
         }
-        this.conduitIds.add(shulker2.getUniqueId());
-        this.spawnVisual((LivingEntity)shulker2, "conduit_entity", new Vector3f(1.25f, 1.25f, 1.25f), list);
+        conduitIds.add(conduit.getUniqueId());
+        spawnVisual(conduit, "conduit_entity", new Vector3f(1.25f, 1.25f, 1.25f), spawned);
     }
 
-    private void spawnVisual(LivingEntity livingEntity, String string, Vector3f vector3f, List<Entity> list) {
-        ItemDisplay itemDisplay2 = (ItemDisplay)livingEntity.getWorld().spawn(upright(livingEntity.getLocation()), ItemDisplay.class, itemDisplay -> {
+    private void spawnVisual(LivingEntity owner, String itemId, Vector3f scale, List<Entity> spawned) {
+        ItemDisplay visual = owner.getWorld().spawn(upright(owner.getLocation()), ItemDisplay.class, itemDisplay -> {
             ItemStack itemStack;
-            list.add((Entity)itemDisplay);
+            spawned.add(itemDisplay);
             try {
-                itemStack = this.items.create(string);
+                itemStack = items.create(itemId);
             }
             catch (IllegalArgumentException illegalArgumentException) {
-                itemStack = this.items.create(string.equals("sentinel_entity") ? "sentinel_shard" : "sigil_beacon");
+                itemStack = items.create(itemId.equals("sentinel_entity") ? "sentinel_shard" : "sigil_beacon");
             }
             itemDisplay.setItemStack(itemStack);
             itemDisplay.setTeleportDuration(1);
             itemDisplay.setPersistent(false);
             itemDisplay.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.NONE);
-            itemDisplay.setTransformation(new Transformation(new Vector3f(), new Quaternionf(), vector3f, new Quaternionf()));
-            itemDisplay.getPersistentDataContainer().set(this.keys.finaleActor, PersistentDataType.STRING, ("visual:" + String.valueOf(livingEntity.getUniqueId())));
+            itemDisplay.setTransformation(new Transformation(new Vector3f(), new Quaternionf(), scale, new Quaternionf()));
+            itemDisplay.getPersistentDataContainer().set(keys.finaleActor, PersistentDataType.STRING, ("visual:" + String.valueOf(owner.getUniqueId())));
         });
-        actorVisuals.put(livingEntity.getUniqueId(),itemDisplay2);
-        if (!itemDisplay2.isValid()) {
-            throw new IllegalStateException("Could not attach " + string + " display");
+        actorVisuals.put(owner.getUniqueId(),visual);
+        if (!visual.isValid()) {
+            throw new IllegalStateException("Could not attach " + itemId + " display");
         }
     }
 
@@ -364,98 +365,94 @@ implements Listener {
         });
     }
     public void tick() {
-        int n;
-        if (!this.active()) {
+        if (!active()) {
             if(countdown>=0){if(!readiness().equals("READY")){countdown=-1;announce("Breach countdown cancelled: "+readiness());}else if(--countdown==0){countdown=-1;start();if(active())return;}else{for(Player p:arena.getWorld().getNearbyEntitiesByType(Player.class,arena,plugin.getConfig().getDouble("finale.arena-radius",42)))p.sendActionBar(Component.text("Breach activation: "+countdown+" seconds"));}}
-            if (this.bar != null) {
-                this.bar.removeAll();
-                this.bar = null;
+            if (bar != null) {
+                bar.removeAll();
+                bar = null;
             }
             return;
         }
-        LivingEntity livingEntity = (LivingEntity)Bukkit.getEntity((UUID)this.sentinelId);
-        int n2 = this.conduitsRemaining();
-        if (this.bar == null) {
-            this.bar = Bukkit.createBossBar((String)"Breach Sentinel", (BarColor)BarColor.PURPLE, (BarStyle)BarStyle.SEGMENTED_6, (BarFlag[])new BarFlag[0]);
+        LivingEntity sentinel = (LivingEntity)Bukkit.getEntity(sentinelId);
+        int conduits = conduitsRemaining();
+        if (bar == null) {
+            bar = Bukkit.createBossBar("Breach Sentinel", BarColor.PURPLE, BarStyle.SEGMENTED_6, new BarFlag[0]);
         }
-        this.bar.setTitle((String)((testing?"TEST | ":"") + (n2 > 0 ? "Breach Sentinel | Conduits " + n2 + "/6" : "Breach Sentinel | Core exposed")));
-        this.bar.setProgress(Math.max(0.0, Math.min(1.0, livingEntity.getHealth() / livingEntity.getMaxHealth())));
-        double d = this.plugin.getConfig().getDouble("finale.arena-radius", 42.0);
+        bar.setTitle(((testing?"TEST | ":"") + (conduits > 0 ? "Breach Sentinel | Conduits " + conduits + "/6" : "Breach Sentinel | Core exposed")));
+        bar.setProgress(Math.max(0.0, Math.min(1.0, sentinel.getHealth() / sentinel.getMaxHealth())));
+        double radius = plugin.getConfig().getDouble("finale.arena-radius", 42.0);
         for (Player player : Bukkit.getOnlinePlayers()) {
-            boolean bl;
-            boolean bl2 = bl = this.eligible(player) && player.getWorld().equals(this.arena.getWorld()) && player.getLocation().distanceSquared(this.arena) <= d * d;
-            if (bl) {
-                this.bar.addPlayer(player);
+            boolean inArena = eligible(player) && player.getWorld().equals(arena.getWorld()) && player.getLocation().distanceSquared(arena) <= radius * radius;
+            if (inArena) {
+                bar.addPlayer(player);
                 // Presence shows the bar; damage/support events establish reward participation.
                 continue;
             }
-            this.bar.removePlayer(player);
+            bar.removePlayer(player);
         }
-        int n3 = n = livingEntity.getHealth() <= livingEntity.getMaxHealth() * 0.5 ? this.plugin.getConfig().getInt("finale.enraged-ability-interval-seconds", 4) : this.plugin.getConfig().getInt("finale.ability-interval-seconds", 6);
-        if (++this.abilityClock % Math.max(1, n) == 0) {
-            this.castSentinelAbility(livingEntity);
+        int intervalSeconds = sentinel.getHealth() <= sentinel.getMaxHealth() * 0.5 ? plugin.getConfig().getInt("finale.enraged-ability-interval-seconds", 4) : plugin.getConfig().getInt("finale.ability-interval-seconds", 6);
+        if (++abilityClock % Math.max(1, intervalSeconds) == 0) {
+            castSentinelAbility(sentinel);
         }
     }
 
-    private void castSentinelAbility(LivingEntity livingEntity) {
-        List<Player> list = livingEntity.getWorld().getNearbyEntitiesByType(Player.class, livingEntity.getLocation(), 32.0).stream().filter(this::eligible).toList();
-        if (list.isEmpty()) {
+    private void castSentinelAbility(LivingEntity sentinel) {
+        List<Player> targets = sentinel.getWorld().getNearbyEntitiesByType(Player.class, sentinel.getLocation(), 32.0).stream().filter(this::eligible).toList();
+        if (targets.isEmpty()) {
             return;
         }
-        Player player = list.get(ThreadLocalRandom.current().nextInt(list.size()));
+        Player target = targets.get(ThreadLocalRandom.current().nextInt(targets.size()));
         switch (ThreadLocalRandom.current().nextInt(4)) {
             case 0: {
-                livingEntity.getWorld().strikeLightningEffect(player.getLocation());
-                player.damage(9.0, (Entity)livingEntity);
+                sentinel.getWorld().strikeLightningEffect(target.getLocation());
+                target.damage(9.0, sentinel);
                 break;
             }
             case 1: {
-                for (Player player2 : list) {
-                    if (!(player2.getLocation().distanceSquared(livingEntity.getLocation()) < 64.0)) continue;
-                    player2.damage(7.0, (Entity)livingEntity);
-                    player2.setVelocity(player2.getLocation().toVector().subtract(livingEntity.getLocation().toVector()).normalize().multiply(2).setY(0.65));
+                for (Player nearby : targets) {
+                    if (!(nearby.getLocation().distanceSquared(sentinel.getLocation()) < 64.0)) continue;
+                    nearby.damage(7.0, sentinel);
+                    nearby.setVelocity(nearby.getLocation().toVector().subtract(sentinel.getLocation().toVector()).normalize().multiply(2).setY(0.65));
                 }
                 break;
             }
             case 2: {
-                player.setFireTicks(100);
-                player.getWorld().spawnParticle(Particle.FLAME, player.getLocation(), 100, 1.0, 1.0, 1.0, 0.03);
+                target.setFireTicks(100);
+                target.getWorld().spawnParticle(Particle.FLAME, target.getLocation(), 100, 1.0, 1.0, 1.0, 0.03);
                 break;
             }
             default: {
-                for (Player player3 : list) {
-                    player3.getWorld().spawnParticle(Particle.SONIC_BOOM, player3.getLocation().add(0.0, 1.0, 0.0), 1);
+                for (Player listener : targets) {
+                    listener.getWorld().spawnParticle(Particle.SONIC_BOOM, listener.getLocation().add(0.0, 1.0, 0.0), 1);
                 }
-                player.damage(12.0, (Entity)livingEntity);
+                target.damage(12.0, sentinel);
             }
         }
     }
 
     @EventHandler
-    public void onDamage(EntityDamageByEntityEvent entityDamageByEntityEvent) {
-        Player player;
-        Player player2;
-        String string = (String)entityDamageByEntityEvent.getEntity().getPersistentDataContainer().get(this.keys.finaleActor, PersistentDataType.STRING);
-        if (string == null) {
+    public void onDamage(EntityDamageByEntityEvent event) {
+        String actorType = event.getEntity().getPersistentDataContainer().get(keys.finaleActor, PersistentDataType.STRING);
+        if (actorType == null) {
             return;
         }
-        Entity entity = entityDamageByEntityEvent.getDamager();
-        if(entity instanceof org.bukkit.entity.Projectile projectile && projectile.getShooter() instanceof Player shooter)entity=shooter;
-        Player player3 = player2 = entity instanceof Player ? (player = (Player)entity) : null;
+        Entity entity = event.getDamager();
+        if(entity instanceof Projectile projectile && projectile.getShooter() instanceof Player shooter)entity=shooter;
+        Player attacker = entity instanceof Player ? (Player)entity : null;
 
-        if (string.equals("sentinel") && this.conduitsRemaining() > 0) {
-            entityDamageByEntityEvent.setCancelled(true);
-            if (player2 != null) {
-                player2.sendActionBar((Component)Component.text((String)"The conduits shield the Sentinel.", (TextColor)NamedTextColor.LIGHT_PURPLE));
+        if (actorType.equals("sentinel") && conduitsRemaining() > 0) {
+            event.setCancelled(true);
+            if (attacker != null) {
+                attacker.sendActionBar(Component.text("The conduits shield the Sentinel.", NamedTextColor.LIGHT_PURPLE));
             }
         }
     }
 
-    @EventHandler(priority=org.bukkit.event.EventPriority.MONITOR,ignoreCancelled=true)
+    @EventHandler(priority=EventPriority.MONITOR,ignoreCancelled=true)
     public void recordCombat(EntityDamageByEntityEvent event){
         if(!active()||event.getFinalDamage()<=0)return;
         String actor=event.getEntity().getPersistentDataContainer().get(keys.finaleActor,PersistentDataType.STRING);
-        Entity source=event.getDamager();if(source instanceof org.bukkit.entity.Projectile projectile && projectile.getShooter() instanceof Entity shooter)source=shooter;
+        Entity source=event.getDamager();if(source instanceof Projectile projectile && projectile.getShooter() instanceof Entity shooter)source=shooter;
         if(("sentinel".equals(actor)||"conduit".equals(actor))&&source instanceof Player p && eligible(p)){
             double health=event.getEntity() instanceof LivingEntity living?living.getHealth():event.getFinalDamage();
             combatCredit.merge(p.getUniqueId(),Math.min(health,event.getFinalDamage()),Double::sum);combatTouched.put(p.getUniqueId(),System.currentTimeMillis());
@@ -471,67 +468,67 @@ implements Listener {
     }
 
     @EventHandler
-    public void onAnyDamage(EntityDamageEvent entityDamageEvent) {
-        String string = (String)entityDamageEvent.getEntity().getPersistentDataContainer().get(this.keys.finaleActor, PersistentDataType.STRING);
-        if ("sentinel".equals(string) && this.conduitsRemaining() > 0) {
-            entityDamageEvent.setCancelled(true);
+    public void onAnyDamage(EntityDamageEvent event) {
+        String actorType = event.getEntity().getPersistentDataContainer().get(keys.finaleActor, PersistentDataType.STRING);
+        if ("sentinel".equals(actorType) && conduitsRemaining() > 0) {
+            event.setCancelled(true);
         }
     }
 
     @EventHandler
-    public void onDeath(EntityDeathEvent entityDeathEvent) {
-        String string = (String)entityDeathEvent.getEntity().getPersistentDataContainer().get(this.keys.finaleActor, PersistentDataType.STRING);
-        if (string == null) {
+    public void onDeath(EntityDeathEvent event) {
+        String actorType = event.getEntity().getPersistentDataContainer().get(keys.finaleActor, PersistentDataType.STRING);
+        if (actorType == null) {
             return;
         }
-        entityDeathEvent.getEntity().getPassengers().forEach(Entity::remove);
-        entityDeathEvent.getDrops().clear();
-        entityDeathEvent.setDroppedExp(0);
-        if (string.equals("conduit")) {
-            this.conduitIds.remove(entityDeathEvent.getEntity().getUniqueId());
-            this.announce((String)(this.conduitsRemaining() == 0 ? "The shield shatters. Strike the Sentinel!" : "Conduit shattered. " + this.conduitsRemaining() + " remain."));
-            this.save();
+        event.getEntity().getPassengers().forEach(Entity::remove);
+        event.getDrops().clear();
+        event.setDroppedExp(0);
+        if (actorType.equals("conduit")) {
+            conduitIds.remove(event.getEntity().getUniqueId());
+            announce((conduitsRemaining() == 0 ? "The shield shatters. Strike the Sentinel!" : "Conduit shattered. " + conduitsRemaining() + " remain."));
+            save();
         }
-        if (string.equals("sentinel")) {
-            this.complete();
+        if (actorType.equals("sentinel")) {
+            complete();
         }
     }
 
     private void complete() {
         if(testing){announce("TEST encounter completed. No production progress or rewards changed.");stopTest();return;}
-        this.releaseTickets();
-        boolean repeat=this.victory;
-        this.victory = true;
-        if (this.bar != null) {
-            this.bar.removeAll();
-            this.bar = null;
+        releaseTickets();
+        boolean repeat=victory;
+        victory = true;
+        if (bar != null) {
+            bar.removeAll();
+            bar = null;
         }
-        LinkedHashSet<UUID> linkedHashSet = new LinkedHashSet<UUID>(this.participants);
+        LinkedHashSet<UUID> credited = new LinkedHashSet<UUID>(participants);
         // Depositing alone is not combat participation.
-        this.deposits.clear();this.beaconLocations.clear();roundId=UUID.randomUUID().toString();
-        for(UUID id:linkedHashSet){var player=Bukkit.getPlayer(id);if(player!=null)((ForagerPaperPlugin)plugin).openProgression().earn(player,"finale/breach_broken");}
-        if(repeat){String day=java.time.LocalDate.now(java.time.ZoneOffset.UTC).toString();for(UUID id:linkedHashSet){var profile=profiles.get(id);String receipt="finale-repeat:"+day;if(profile.rewards().contains("chapter1:awaken_the_forge") && profile.rewards().add(receipt)){((ForagerPaperPlugin)plugin).deliveries().enqueue("finale-repeat-"+id+"-"+day,id,items.create("sentinel_shard"));profiles.save(profile);}}}
-        this.rewardEligible.addAll(linkedHashSet);
-        this.save();
-        this.queueRewards();
-        this.campaign.advance("complete");
-        for (UUID uUID : linkedHashSet) {
-            Player player = Bukkit.getPlayer((UUID)uUID);
+        deposits.clear();beaconLocations.clear();roundId=UUID.randomUUID().toString();
+        for(UUID id:credited){var player=Bukkit.getPlayer(id);if(player!=null)((ForagerPaperPlugin)plugin).openProgression().earn(player,"finale/breach_broken");}
+        if(repeat){String day=LocalDate.now(ZoneOffset.UTC).toString();for(UUID id:credited){var profile=profiles.get(id);String receipt="finale-repeat:"+day;if(profile.rewards().contains("chapter1:awaken_the_forge") && profile.rewards().add(receipt)){((ForagerPaperPlugin)plugin).deliveries().enqueue("finale-repeat-"+id+"-"+day,id,items.create("sentinel_shard"));profiles.save(profile);}}}
+        rewardEligible.addAll(credited);
+        save();
+        queueRewards();
+        campaign.advance("complete");
+        for (UUID participantId : credited) {
+            Player player = Bukkit.getPlayer(participantId);
             if (player == null) continue;
-            this.claimReward(player);
+            claimReward(player);
         }
-        this.openForgeDoors();
-        this.announce("AWAKEN THE FORGE. The Breach Sentinel falls, and the ancient forge opens forever.");
-        this.save();
+        openForgeDoors();
+        announce("AWAKEN THE FORGE. The Breach Sentinel falls, and the ancient forge opens forever.");
+        save();
     }
 
     private void queueRewards() {
-        DeliveryService deliveryService = ((ForagerPaperPlugin)this.plugin).deliveries();
-        for (UUID uUID : this.rewardEligible) {
-            PlayerProfile playerProfile = this.profiles.get(uUID);
-            if (playerProfile.rewards().contains("chapter1:awaken_the_forge")) continue;
-            deliveryService.enqueue("finale-" + String.valueOf(uUID) + "-diamonds", uUID, new ItemStack(Material.DIAMOND, Math.min(64, Math.max(1, this.plugin.getConfig().getInt("campaign.diamond-reward", 25)))));
-            deliveryService.enqueue("finale-" + String.valueOf(uUID) + "-shard", uUID, this.items.create("sentinel_shard"));
+        DeliveryService deliveries = ((ForagerPaperPlugin)plugin).deliveries();
+        for (UUID id : rewardEligible) {
+            PlayerProfile profile = profiles.get(id);
+            if (profile.rewards().contains("chapter1:awaken_the_forge")) continue;
+            deliveries.enqueue("finale-" + String.valueOf(id) + "-diamonds", id, new ItemStack(Material.DIAMOND, Math.min(64, Math.max(1, plugin.getConfig().getInt("campaign.diamond-reward", 25)))));
+            deliveries.enqueue("finale-" + String.valueOf(id) + "-shard", id, items.create("sentinel_shard"));
         }
     }
 
@@ -542,10 +539,10 @@ implements Listener {
         if (!profile.rewards().add("chapter1:awaken_the_forge")) return false;
         profile.grantKnowledge(plugin.getConfig().getInt("campaign.knowledge-reward", 50));
         profiles.save(profile);
-        var deliveries=((com.skyborn.forager.paper.ForagerPaperPlugin)plugin).deliveries();
+        var deliveries=((ForagerPaperPlugin)plugin).deliveries();
         deliveries.claim(player);
-        for (String recipe : List.of("sentinel_blade", "aurelian_sunrise", "staff_of_the_pact_keeper", "obsidian_messenger")) player.discoverRecipe(new org.bukkit.NamespacedKey(plugin, recipe));
-        var advancement = Bukkit.getAdvancement(new org.bukkit.NamespacedKey("forager", "chapter1/awaken_the_forge"));
+        for (String recipe : List.of("sentinel_blade", "aurelian_sunrise", "staff_of_the_pact_keeper", "obsidian_messenger")) player.discoverRecipe(new NamespacedKey(plugin, recipe));
+        var advancement = Bukkit.getAdvancement(new NamespacedKey("forager", "chapter1/awaken_the_forge"));
         if (advancement != null) {
             var progress = player.getAdvancementProgress(advancement);
             for (String criterion : progress.getRemainingCriteria()) progress.awardCriteria(criterion);
@@ -554,23 +551,23 @@ implements Listener {
         return true;
     }
 
-    private void giveOrDrop(Player player, ItemStack itemStack2) {
-        player.getInventory().addItem(new ItemStack[]{itemStack2}).values().forEach(itemStack -> player.getWorld().dropItemNaturally(player.getLocation(), itemStack));
+    private void giveOrDrop(Player player, ItemStack stack) {
+        player.getInventory().addItem(new ItemStack[]{stack}).values().forEach(leftover -> player.getWorld().dropItemNaturally(player.getLocation(), leftover));
     }
 
     public void openForgeDoors() {
-        for (Map.Entry<String, String> entry : this.objects.all().entrySet()) {
+        for (Map.Entry<String, String> entry : objects.all().entrySet()) {
             Location location;
-            if (!entry.getValue().equals("forge_doors") || (location = this.parse(entry.getKey())) == null) continue;
+            if (!entry.getValue().equals("forge_doors") || (location = parse(entry.getKey())) == null) continue;
             location.getChunk().load();
             for (int i = -2; i <= 1; ++i) {
                 for (int j = 0; j < 6; ++j) {
-                    if (location.clone().add((double)i, (double)j, 0.0).getBlock().getType() != Material.BARRIER) continue;
-                    location.clone().add((double)i, (double)j, 0.0).getBlock().setType(Material.AIR);
+                    if (location.clone().add(i, j, 0.0).getBlock().getType() != Material.BARRIER) continue;
+                    location.clone().add(i, j, 0.0).getBlock().setType(Material.AIR);
                 }
             }
-            for (ItemDisplay itemDisplay2 : location.getWorld().getNearbyEntitiesByType(ItemDisplay.class, location, 8.0, itemDisplay -> "forge_doors".equals(itemDisplay.getPersistentDataContainer().get(this.keys.placedObject, PersistentDataType.STRING)))) {
-                itemDisplay2.remove();
+            for (ItemDisplay doorDisplay : location.getWorld().getNearbyEntitiesByType(ItemDisplay.class, location, 8.0, itemDisplay -> "forge_doors".equals(itemDisplay.getPersistentDataContainer().get(keys.placedObject, PersistentDataType.STRING)))) {
+                doorDisplay.remove();
             }
             location.getWorld().playSound(location, Sound.BLOCK_IRON_DOOR_OPEN, 1.5f, 0.8f);
         }
@@ -584,91 +581,91 @@ implements Listener {
     }
 
     @EventHandler
-    public void onChunkLoad(ChunkLoadEvent chunkLoadEvent) {
-        for (Entity entity : chunkLoadEvent.getChunk().getEntities()) {
-            if (!entity.getPersistentDataContainer().has(this.keys.finaleActor, PersistentDataType.STRING)) continue;
-            String string = (String)entity.getPersistentDataContainer().get(this.keys.finaleActor, PersistentDataType.STRING);
-            if (entity.getUniqueId().equals(this.sentinelId) || this.conduitIds.contains(entity.getUniqueId()) || string.startsWith("visual:") && this.active()) continue;
+    public void onChunkLoad(ChunkLoadEvent event) {
+        for (Entity entity : event.getChunk().getEntities()) {
+            if (!entity.getPersistentDataContainer().has(keys.finaleActor, PersistentDataType.STRING)) continue;
+            String actorType = entity.getPersistentDataContainer().get(keys.finaleActor, PersistentDataType.STRING);
+            if (entity.getUniqueId().equals(sentinelId) || conduitIds.contains(entity.getUniqueId()) || actorType.startsWith("visual:") && active()) continue;
             entity.remove();
         }
     }
 
     private void releaseTickets() {
-        for (Chunk chunk : this.arenaTickets) {
-            chunk.removePluginChunkTicket(this.plugin);
+        for (Chunk chunk : arenaTickets) {
+            chunk.removePluginChunkTicket(plugin);
         }
-        this.arenaTickets.clear();
+        arenaTickets.clear();
     }
 
     public void clearDeposits() {
         if(testing)throw new IllegalArgumentException("Stop the test encounter first");
-        this.reset();
-        DeliveryService deliveryService = ((ForagerPaperPlugin)this.plugin).deliveries();
-        for (Map.Entry<String, UUID> entry : this.deposits.entrySet()) {
-            deliveryService.enqueue("sigil-refund-" + roundId + "-" + entry.getKey().replace(':','_'), entry.getValue(), this.items.create("deepvault_sigil"));
+        reset();
+        DeliveryService deliveries = ((ForagerPaperPlugin)plugin).deliveries();
+        for (Map.Entry<String, UUID> entry : deposits.entrySet()) {
+            deliveries.enqueue("sigil-refund-" + roundId + "-" + entry.getKey().replace(':','_'), entry.getValue(), items.create("deepvault_sigil"));
         }
-        this.deposits.clear();
-        this.beaconLocations.clear();
+        deposits.clear();
+        beaconLocations.clear();
         roundId=UUID.randomUUID().toString();
-        this.save();
-        ((ForagerPaperPlugin)this.plugin).placedVisuals().restoreLoaded();
+        save();
+        ((ForagerPaperPlugin)plugin).placedVisuals().restoreLoaded();
     }
 
     public void reset() {
         countdown=-1;
-        this.releaseTickets();
-        this.recoverStaleActors();
-        this.participants.clear();
-        if (this.bar != null) {
-            this.bar.removeAll();
-            this.bar = null;
+        releaseTickets();
+        recoverStaleActors();
+        participants.clear();
+        if (bar != null) {
+            bar.removeAll();
+            bar = null;
         }
-        this.startFailed = false;
-        this.abilityClock = 0;
-        this.save();
+        startFailed = false;
+        abilityClock = 0;
+        save();
     }
 
     public String status() {
-        return (testing?"TEST | ":"") + "Arena " + (this.arena == null ? "not set" : this.key(this.arena)) + " | Sigils " + this.deposits.size() + "/6 | Conduits " + this.conduitsRemaining() + "/6 | " + (this.victory ? "victory" : (this.active() ? "active" : (this.startFailed ? "start failed; inspect the log and reset" : "dormant")));
+        return (testing?"TEST | ":"") + "Arena " + (arena == null ? "not set" : key(arena)) + " | Sigils " + deposits.size() + "/6 | Conduits " + conduitsRemaining() + "/6 | " + (victory ? "victory" : (active() ? "active" : (startFailed ? "start failed; inspect the log and reset" : "dormant")));
     }
 
-    private void announce(String string) {
-        Bukkit.broadcast((Component)Component.text((String)string, (TextColor)NamedTextColor.LIGHT_PURPLE));
+    private void announce(String message) {
+        Bukkit.broadcast(Component.text(message, NamedTextColor.LIGHT_PURPLE));
     }
 
     private String key(Location location) {
         return location.getWorld().getName() + ":" + location.getBlockX() + ":" + location.getBlockY() + ":" + location.getBlockZ();
     }
 
-    private Location parse(String string) {
-        String[] stringArray = string.split(":");
-        if (stringArray.length != 4 || Bukkit.getWorld((String)stringArray[0]) == null) {
+    private Location parse(String text) {
+        String[] parts = text.split(":");
+        if (parts.length != 4 || Bukkit.getWorld(parts[0]) == null) {
             return null;
         }
-        return new Location(Bukkit.getWorld((String)stringArray[0]), Double.parseDouble(stringArray[1]), Double.parseDouble(stringArray[2]), Double.parseDouble(stringArray[3]));
+        return new Location(Bukkit.getWorld(parts[0]), Double.parseDouble(parts[1]), Double.parseDouble(parts[2]), Double.parseDouble(parts[3]));
     }
 
     private void load() {
-        if (!this.file.isFile()) {
+        if (!file.isFile()) {
             return;
         }
-        YamlConfiguration yamlConfiguration = YamlConfiguration.loadConfiguration((File)this.file);
-        this.arena = yamlConfiguration.getLocation("arena");
-        this.victory = yamlConfiguration.getBoolean("victory");
-        this.roundId=yamlConfiguration.getString("round-id",roundId);
-        this.depositTransactions.addAll(yamlConfiguration.getStringList("deposit-transactions"));
-        this.beaconLocations.addAll(yamlConfiguration.getStringList("beacons"));
-        for (Object object : yamlConfiguration.getStringList("reward-eligible")) {
+        YamlConfiguration yaml = YamlConfiguration.loadConfiguration(file);
+        arena = yaml.getLocation("arena");
+        victory = yaml.getBoolean("victory");
+        roundId=yaml.getString("round-id",roundId);
+        depositTransactions.addAll(yaml.getStringList("deposit-transactions"));
+        beaconLocations.addAll(yaml.getStringList("beacons"));
+        for (Object id : yaml.getStringList("reward-eligible")) {
             try {
-                this.rewardEligible.add(UUID.fromString((String)object));
+                rewardEligible.add(UUID.fromString((String)id));
             }
             catch (IllegalArgumentException illegalArgumentException) {}
         }
-        ConfigurationSection configurationSection = yamlConfiguration.getConfigurationSection("deposits");
-        if (configurationSection != null) {
-            for (String string : configurationSection.getKeys(false)) {
+        ConfigurationSection depositSection = yaml.getConfigurationSection("deposits");
+        if (depositSection != null) {
+            for (String locationKey : depositSection.getKeys(false)) {
                 try {
-                    this.deposits.put(string.replace('|', ':'), UUID.fromString(configurationSection.getString(string, "")));
+                    deposits.put(locationKey.replace('|', ':'), UUID.fromString(depositSection.getString(locationKey, "")));
                 }
                 catch (IllegalArgumentException illegalArgumentException) {}
             }
@@ -677,15 +674,15 @@ implements Listener {
 
     public void save() {
         if(testing)return;
-        YamlConfiguration yamlConfiguration = new YamlConfiguration();
-        yamlConfiguration.set("schema", 3);
-        yamlConfiguration.set("round-id",roundId);
-        yamlConfiguration.set("deposit-transactions",new ArrayList<>(depositTransactions));
-        yamlConfiguration.set("arena", testing?productionArena:this.arena);
-        yamlConfiguration.set("victory", this.victory);
-        yamlConfiguration.set("beacons", new ArrayList<String>(this.beaconLocations));
-        yamlConfiguration.set("reward-eligible", this.rewardEligible.stream().map(UUID::toString).toList());
-        this.deposits.forEach((string, uUID) -> yamlConfiguration.set("deposits." + string.replace(':', '|'), uUID.toString()));
-        com.skyborn.forager.paper.data.YamlFiles.save(yamlConfiguration,file);
+        YamlConfiguration yaml = new YamlConfiguration();
+        yaml.set("schema", 3);
+        yaml.set("round-id",roundId);
+        yaml.set("deposit-transactions",new ArrayList<>(depositTransactions));
+        yaml.set("arena", testing?productionArena:arena);
+        yaml.set("victory", victory);
+        yaml.set("beacons", new ArrayList<String>(beaconLocations));
+        yaml.set("reward-eligible", rewardEligible.stream().map(UUID::toString).toList());
+        deposits.forEach((locationKey, depositor) -> yaml.set("deposits." + locationKey.replace(':', '|'), depositor.toString()));
+        YamlFiles.save(yaml,file);
     }
 }

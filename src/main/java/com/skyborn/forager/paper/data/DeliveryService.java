@@ -1,5 +1,12 @@
 package com.skyborn.forager.paper.data;
 
+import java.io.IOException;
+import java.nio.file.AtomicMoveNotSupportedException;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashSet;
+import java.util.LinkedHashSet;
+import java.util.Set;
 import org.bukkit.NamespacedKey;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
@@ -17,10 +24,10 @@ import java.util.UUID;
 public final class DeliveryService {
     private record Delivery(UUID owner, ItemStack item) { }
     private final Map<String, Delivery> pending = new LinkedHashMap<>();
-    private final java.util.Set<String> held = new java.util.HashSet<>();
+    private final Set<String> held = new HashSet<>();
     public void hold(String id) { held.add(id); }
     public void release(String id) { held.remove(id); }
-    private final java.util.Set<String> completed = new java.util.LinkedHashSet<>();
+    private final Set<String> completed = new LinkedHashSet<>();
     private final File file;
     private final NamespacedKey receipt;
     public DeliveryService(Plugin plugin) {
@@ -45,7 +52,7 @@ public final class DeliveryService {
             if (held.contains(entry.getKey())) continue;
             if (!entry.getValue().owner().equals(player.getUniqueId())) continue;
             String id = entry.getKey();
-            boolean delivered = java.util.Arrays.stream(player.getInventory().getStorageContents())
+            boolean delivered = Arrays.stream(player.getInventory().getStorageContents())
                     .anyMatch(item -> item != null && item.hasItemMeta() && id.equals(item.getItemMeta().getPersistentDataContainer().get(receipt, PersistentDataType.STRING)));
             if (!delivered) {
                 // Keep a whole delivery queued instead of scattering overflow on the ground.
@@ -68,12 +75,12 @@ public final class DeliveryService {
     }
     private void save() {
         var yaml = new YamlConfiguration();
-        yaml.set("completed", new java.util.ArrayList<>(completed));
+        yaml.set("completed", new ArrayList<>(completed));
         pending.forEach((id, delivery) -> { yaml.set("pending." + id + ".owner", delivery.owner().toString()); yaml.set("pending." + id + ".item", delivery.item()); });
         try {
             File temp = new File(file.getParentFile(), file.getName() + ".tmp"); yaml.save(temp);
             try { Files.move(temp.toPath(), file.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING); }
-            catch (java.nio.file.AtomicMoveNotSupportedException ignored) { Files.move(temp.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING); }
-        } catch (java.io.IOException exception) { throw new IllegalStateException("Could not persist item delivery", exception); }
+            catch (AtomicMoveNotSupportedException ignored) { Files.move(temp.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING); }
+        } catch (IOException exception) { throw new IllegalStateException("Could not persist item delivery", exception); }
     }
 }

@@ -1,9 +1,14 @@
 package com.skyborn.forager.paper.campaign;
 
+import com.skyborn.forager.paper.data.YamlFiles;
+import com.skyborn.forager.paper.testing.SoloTestMode;
+import java.util.Arrays;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
+import org.bukkit.GameMode;
 import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.Location;
 
@@ -16,7 +21,7 @@ import java.util.Set;
 import java.util.UUID;
 
 public final class CampaignService {
-    private int requiredPlayers(int normal) { return com.skyborn.forager.paper.testing.SoloTestMode.requiredPlayers(plugin, normal); }
+    private int requiredPlayers(int normal) { return SoloTestMode.requiredPlayers(plugin, normal); }
     public void reevaluate() { evaluate(); save(); }
     private final Plugin plugin;
     private final File file;
@@ -39,10 +44,10 @@ public final class CampaignService {
 
     public void tick() {
         if (mine == null || mine.getWorld() == null) return;
-        for (var player : mine.getWorld().getNearbyEntitiesByType(org.bukkit.entity.Player.class, mine, 18)) {
-            if(player.isDead() || player.getGameMode()==org.bukkit.GameMode.SPECTATOR)continue;
+        for (var player : mine.getWorld().getNearbyEntitiesByType(Player.class, mine, 18)) {
+            if(player.isDead() || player.getGameMode()==GameMode.SPECTATOR)continue;
             record("mine_visit", player.getUniqueId());
-            boolean carryingRelic = java.util.Arrays.stream(player.getInventory().getStorageContents()).anyMatch(stack -> {
+            boolean carryingRelic = Arrays.stream(player.getInventory().getStorageContents()).anyMatch(stack -> {
                 if (stack == null || !stack.hasItemMeta()) return false;
                 String model = stack.getItemMeta().getItemModel() == null ? "" : stack.getItemMeta().getItemModel().toString();
                 return model.equals("forager:relic_shard") || model.equals("forager:aurelian_tablet");
@@ -91,6 +96,6 @@ public final class CampaignService {
     public void save() {
         var yaml = new YamlConfiguration(); yaml.set("schema", 2); yaml.set("milestones", milestones.stream().toList()); yaml.set("mine", mine);
         accomplishments.forEach((key, value) -> yaml.set("accomplishments." + key, value.stream().map(UUID::toString).toList()));
-        com.skyborn.forager.paper.data.YamlFiles.save(yaml,file);
+        YamlFiles.save(yaml,file);
     }
 }

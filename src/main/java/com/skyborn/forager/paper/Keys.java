@@ -8,7 +8,6 @@ public final class Keys {
     public final NamespacedKey itemRevision;
     public final NamespacedKey equipmentStats;
     public final NamespacedKey focusData;
-    public final NamespacedKey spellId;
     public final NamespacedKey enchantments;
     public final NamespacedKey soulbound;
     public final NamespacedKey npcType;
@@ -25,7 +24,6 @@ public final class Keys {
         itemRevision = new NamespacedKey(plugin, "item_revision");
         equipmentStats = new NamespacedKey(plugin, "equipment_stats");
         focusData = new NamespacedKey(plugin, "focus_data");
-        spellId = new NamespacedKey(plugin, "spell_id");
         enchantments = new NamespacedKey(plugin, "enchantments");
         soulbound = new NamespacedKey(plugin, "soulbound");
         npcType = new NamespacedKey(plugin, "npc_type");

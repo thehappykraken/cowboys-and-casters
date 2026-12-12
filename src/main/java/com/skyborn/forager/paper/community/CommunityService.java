@@ -1,6 +1,10 @@
 package com.skyborn.forager.paper.community;
+import com.skyborn.forager.paper.ForagerPaperPlugin;
 import com.skyborn.forager.paper.campaign.CampaignService;
+import com.skyborn.forager.paper.data.YamlFiles;
 import com.skyborn.forager.paper.item.ForagerItems;
+import java.util.Arrays;
+import java.util.Locale;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
@@ -42,9 +46,9 @@ public final class CommunityService {
         return current()==null || migrationBlocked ? 0 : ContributionPolicy.accepted(current().requirements(),totals,credited.getOrDefault(player,Map.of()),contributors.size(),requiredContributors(),minimumPercent(),id,amount);
     }
     /** Deliberate admin repair returns recorded totals, never fabricates old per-player shares. */
-    public void returnLegacy(org.bukkit.entity.Player recipient) {
+    public void returnLegacy(Player recipient) {
         if (!migrationBlocked) throw new IllegalArgumentException("No unattributed legacy deposits to repair");
-        var main=(com.skyborn.forager.paper.ForagerPaperPlugin)plugin;
+        var main=(ForagerPaperPlugin)plugin;
         for (var e:totals.entrySet()) for(int offset=0;offset<e.getValue();offset+=64) {
             int n=Math.min(64,e.getValue()-offset);
             main.deliveries().enqueue("legacy-excavation-"+stageIndex+"-"+e.getKey().replace(':','_')+"-"+offset,recipient.getUniqueId(),e.getKey().startsWith("forager:")?items.create(e.getKey(),n):new ItemStack(Material.matchMaterial(e.getKey()),n));
@@ -81,7 +85,7 @@ public final class CommunityService {
         stages.add(new Stage("depths", "Open the Sealed Depths", Map.of("forager:relic_shard", 512, "forager:flame_shard", 64, "forager:frost_shard", 64, "forager:wind_shard", 64, "forager:light_shard", 64, "forager:defense_shard", 64, "forager:blast_shard", 64, "forager:strike_shard", 64, "forager:darkness_shard", 64)));
         if (requiredContributors()<1 || minimumPercent()<1 || requiredContributors()*minimumPercent()>100) throw new IllegalArgumentException("Invalid excavation participant/credit configuration");
         load();
-        ((com.skyborn.forager.paper.ForagerPaperPlugin)plugin).transactions().register("excavation",(tx,payload)-> {
+        ((ForagerPaperPlugin)plugin).transactions().register("excavation",(tx,payload)-> {
             if(applied.contains(tx))return;
             String[] parts=payload.split(";",4);
             UUID owner=UUID.fromString(parts[0]);
@@ -120,7 +124,7 @@ public final class CommunityService {
             player.sendMessage(Component.text("The sealed depths are already open.", NamedTextColor.GOLD));
             return false;
         }
-        String normalized = rawId.toLowerCase(java.util.Locale.ROOT).trim();
+        String normalized = rawId.toLowerCase(Locale.ROOT).trim();
         String id = normalized.contains(":") ? normalized : items.hasModel(normalized) ? "forager:" + normalized : "minecraft:" + normalized;
         if (id.equals("minecraft:chain")) id = "minecraft:iron_chain";
         int required = stage.requirements().getOrDefault(id, 0);
@@ -144,7 +148,7 @@ public final class CommunityService {
             return false;
         }
         campaign.advance("excavation_begins");
-        boolean paid=((com.skyborn.forager.paper.ForagerPaperPlugin)plugin).transactions().execute(player,Map.of(id,amount),List.of(),"excavation",player.getUniqueId()+";"+stage.id()+";"+id+";"+amount);
+        boolean paid=((ForagerPaperPlugin)plugin).transactions().execute(player,Map.of(id,amount),List.of(),"excavation",player.getUniqueId()+";"+stage.id()+";"+id+";"+amount);
         if(paid)player.sendMessage("Accepted "+amount+" "+id+". "+status());
         return paid;
     }
@@ -155,7 +159,7 @@ public final class CommunityService {
     private void complete() {
         Stage completed = current();
         Bukkit.broadcast(Component.text("Community objective complete: " + completed.title() + ".", NamedTextColor.GOLD));
-        for(UUID owner:contributors) ((com.skyborn.forager.paper.ForagerPaperPlugin)plugin).openProgression().project(owner, completed.id());
+        for(UUID owner:contributors) ((ForagerPaperPlugin)plugin).openProgression().project(owner, completed.id());
         campaign.advance("project_"+completed.id());
         Map<String,Map<String,Integer>> archived=new LinkedHashMap<>();
         credited.forEach((owner,amounts)->archived.put(owner.toString(),new LinkedHashMap<>(amounts)));
@@ -170,7 +174,7 @@ public final class CommunityService {
         if (id.startsWith("forager:")) return items.count(player.getInventory(), id.substring(8));
         Material material = Material.matchMaterial(id);
         if (material == null) return 0;
-        return java.util.Arrays.stream(player.getInventory().getStorageContents()).filter(stack -> stack != null && items.id(stack).isEmpty() && stack.getType() == material).mapToInt(ItemStack::getAmount).sum();
+        return Arrays.stream(player.getInventory().getStorageContents()).filter(stack -> stack != null && items.id(stack).isEmpty() && stack.getType() == material).mapToInt(ItemStack::getAmount).sum();
     }
     private void consume(Player player, String id, int amount) {
         if (id.startsWith("forager:")) {
@@ -239,6 +243,6 @@ public final class CommunityService {
         yaml.set("migration-blocked",migrationBlocked);
         credited.forEach((owner,amounts)->amounts.forEach((material,amount)->yaml.set("credit."+owner+"."+material.replace(':','|'),amount)));
         history.forEach((project,players)->players.forEach((owner,amounts)->amounts.forEach((material,n)->yaml.set("history."+project+"."+owner+"."+material.replace(':','|'),n))));
-        com.skyborn.forager.paper.data.YamlFiles.save(yaml,file);
+        YamlFiles.save(yaml,file);
     }
 }

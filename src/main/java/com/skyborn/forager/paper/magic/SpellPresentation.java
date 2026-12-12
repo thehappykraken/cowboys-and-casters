@@ -1,5 +1,6 @@
 package com.skyborn.forager.paper.magic;
 import java.util.*;
+import java.util.stream.Collectors;
 /** Shared scroll and workbench descriptions, from the actual casting requirements. */
 public final class SpellPresentation {
     private SpellPresentation() {}
@@ -13,6 +14,6 @@ public final class SpellPresentation {
         return lines;
     }
     public static String missing(FocusData data,SpellDefinition spell) {
-        return spell.requirements().entrySet().stream().filter(e->data.level(e.getKey())<e.getValue()).sorted(Map.Entry.comparingByKey()).map(e->e.getKey().id()+" "+data.level(e.getKey())+"/"+e.getValue()).collect(java.util.stream.Collectors.joining(", "));
+        return spell.requirements().entrySet().stream().filter(e->data.level(e.getKey())<e.getValue()).sorted(Map.Entry.comparingByKey()).map(e->e.getKey().id()+" "+data.level(e.getKey())+"/"+e.getValue()).collect(Collectors.joining(", "));
     }
 }

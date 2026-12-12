@@ -1,15 +1,19 @@
 package com.skyborn.forager.paper.equipment;
 
 import com.skyborn.forager.paper.Keys;
+import com.skyborn.forager.paper.data.DeliveryService;
 import com.skyborn.forager.paper.item.ForagerItems;
+import java.util.ArrayList;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Particle;
 import org.bukkit.entity.LivingEntity;
+import org.bukkit.entity.Monster;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Snowball;
+import org.bukkit.event.Event;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.ProjectileHitEvent;
@@ -32,15 +36,16 @@ public final class MessengerService implements Listener {
     private final Plugin plugin;
     private final Keys keys;
     private final ForagerItems items;
-    private final com.skyborn.forager.paper.data.DeliveryService deliveries;
+    private final DeliveryService deliveries;
     private record Escrow(UUID ownerId, ItemStack hammer) { }
     private final Map<UUID, Escrow> escrow = new HashMap<>();
 
-    public MessengerService(Plugin plugin, Keys keys, ForagerItems items,com.skyborn.forager.paper.data.DeliveryService deliveries) { this.plugin = plugin; this.keys = keys; this.items = items; this.deliveries=deliveries; }
+    public MessengerService(Plugin plugin, Keys keys, ForagerItems items,DeliveryService deliveries) { this.plugin = plugin; this.keys = keys; this.items = items; this.deliveries=deliveries; }
 
     @EventHandler
     public void onThrow(PlayerInteractEvent event) {
         if (event.getHand() != EquipmentSlot.HAND || !event.getAction().name().startsWith("RIGHT") || !items.is(event.getItem(), "obsidian_messenger")) return;
+        if (event.useItemInHand() == Event.Result.DENY) return;
         event.setCancelled(true); Player player = event.getPlayer(); ItemStack hammer = event.getItem().clone(); hammer.setAmount(1);
 
         Snowball projectile = player.launchProjectile(Snowball.class); projectile.setItem(items.create("obsidian_messenger")); projectile.setVelocity(player.getEyeLocation().getDirection().multiply(1.8));
@@ -62,8 +67,8 @@ public final class MessengerService implements Listener {
         event.setCancelled(true);
         String ownerId = projectile.getPersistentDataContainer().get(keys.wagonOwner, PersistentDataType.STRING); if (ownerId == null) return;
         Player owner = Bukkit.getPlayer(UUID.fromString(ownerId)); Escrow held = escrow.get(projectile.getUniqueId());
-        if (event.getHitEntity() instanceof LivingEntity target && target instanceof org.bukkit.entity.Monster && !target.getPersistentDataContainer().has(keys.summonOwner,PersistentDataType.STRING) && owner != null) {
-            target.damage(11, owner); if (ThreadLocalRandom.current().nextDouble() < 0.30) target.getWorld().strikeLightning(target.getLocation());
+        if (event.getHitEntity() instanceof LivingEntity target && target instanceof Monster && !target.getPersistentDataContainer().has(keys.summonOwner,PersistentDataType.STRING) && owner != null) {
+            target.damage(11, owner); if (ThreadLocalRandom.current().nextDouble() < 0.30) { target.getWorld().strikeLightningEffect(target.getLocation()); target.damage(5, owner); }
         }
         if (held == null) { projectile.remove(); return; }
         if (owner == null) { deliver(projectile.getUniqueId(), projectile.getLocation()); projectile.remove(); return; }
@@ -80,7 +85,7 @@ public final class MessengerService implements Listener {
                 if (direction.lengthSquared() < 2.2) { deliver(projectile.getUniqueId(), owner.getLocation()); projectile.remove(); cancel(); return; }
                 projectile.teleport(projectile.getLocation().add(direction.normalize().multiply(0.9)));
                 projectile.getWorld().spawnParticle(Particle.ELECTRIC_SPARK, projectile.getLocation(), 4, 0.1, 0.1, 0.1, 0.01);
-                for (LivingEntity entity : projectile.getWorld().getNearbyEntitiesByType(LivingEntity.class, projectile.getLocation(), 1.1, entity -> entity instanceof org.bukkit.entity.Monster && !entity.getPersistentDataContainer().has(keys.summonOwner,PersistentDataType.STRING) && hit.add(entity.getUniqueId()))) entity.damage(8, owner);
+                for (LivingEntity entity : projectile.getWorld().getNearbyEntitiesByType(LivingEntity.class, projectile.getLocation(), 1.1, entity -> entity instanceof Monster && !entity.getPersistentDataContainer().has(keys.summonOwner,PersistentDataType.STRING) && hit.add(entity.getUniqueId()))) entity.damage(8, owner);
             }
         }.runTaskTimer(plugin, 1L, 1L);
     }
@@ -102,7 +107,7 @@ public final class MessengerService implements Listener {
     }
 
     public void recoverAll() {
-        for (UUID projectileId : new java.util.ArrayList<>(escrow.keySet())) {
+        for (UUID projectileId : new ArrayList<>(escrow.keySet())) {
             var entity = Bukkit.getEntity(projectileId);
             Location fallback = entity == null ? null : entity.getLocation();
             deliver(projectileId, fallback);

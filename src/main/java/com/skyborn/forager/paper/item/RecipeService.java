@@ -43,7 +43,7 @@ public final class RecipeService {
     private void registerTrim(String patternId) {
         var pattern = Registry.TRIM_PATTERN.get(new NamespacedKey("forager", patternId));
         if (pattern == null) { plugin.getLogger().warning("Trim pattern is unavailable: forager:" + patternId); return; }
-        var template = new RecipeChoice.ExactChoice(java.util.List.of(items.create(patternId + "_trim_template")));
+        var template = RecipeChoice.exactChoice(items.create(patternId + "_trim_template"));
         var base = new RecipeChoice.MaterialChoice(Material.LEATHER_HELMET, Material.LEATHER_CHESTPLATE, Material.LEATHER_LEGGINGS, Material.LEATHER_BOOTS,
                 Material.CHAINMAIL_HELMET, Material.CHAINMAIL_CHESTPLATE, Material.CHAINMAIL_LEGGINGS, Material.CHAINMAIL_BOOTS,
                 Material.IRON_HELMET, Material.IRON_CHESTPLATE, Material.IRON_LEGGINGS, Material.IRON_BOOTS,
@@ -60,7 +60,7 @@ public final class RecipeService {
         for (int i = 0; i < ingredients.length; i += 2) {
             char key = (Character) ingredients[i]; Object value = ingredients[i + 1];
             if (value instanceof Material material) recipe.setIngredient(key, material);
-            else recipe.setIngredient(key, new RecipeChoice.ExactChoice(java.util.List.of(items.create((String) value))));
+            else recipe.setIngredient(key, RecipeChoice.exactChoice(items.create((String) value)));
         }
         Bukkit.addRecipe(recipe);
     }
