@@ -27,6 +27,7 @@ Newest first. Version numbers come from `gradle.properties` and `src/main/resour
 - Summon Undead works everywhere again; the GriefPrevention PvP gate is gone because Bound Dead can never target players. Damage from Bound Dead and their arrows is cancelled unless it hits a hostile, so stray skeleton arrows no longer hurt players, villagers, animals or NPCs.
 - Focuses no longer show a dead Wand/Staff Initiate lock. Open progression already lets every wand and staff cast without those skills, so the "Unlock … Initiate" messages and locked menu text are gone, and the skill descriptions now say they open the advanced wand or staff skills.
 - Spell recasts respect vanilla hit protection: no cast recovers faster than the 10-tick hurt cooldown, so a recast never lands inside a target's protection window and wastes mana. The default `magic.spell-cooldown-ticks` rises from 8 to 16 so Quickcasting, Quick Channel and Stable Channel still shorten casts down to that floor. Existing configs keep their value; the 10-tick floor applies regardless.
+- Spell descriptions match what the spells do: Ice Wall and Wind Wall describe their projectile-stopping barrier instead of a Resistance buff, Tempest is a damaging, slowing storm rather than a ward, Frostbind no longer promises Weakness, the healing fields no longer promise Regeneration, and Cataclysm no longer promises knockback.
 
 ### Packaging
 
