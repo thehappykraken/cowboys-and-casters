@@ -259,8 +259,9 @@ public final class MagicService implements Listener {
                 if (hostile(entity) && hit.add(entity.getUniqueId())) deal(entity,damage*castPower,caster);
         }
     }
-    /** Every Enemy (slimes, phantoms, ghasts, hoglins and shulkers included) except Bound Dead and NPCs; neutral endermen and piglins only once they hunt a player. */
+    /** Every Enemy (slimes, phantoms, ghasts, hoglins and shulkers included) and every finale actor, except Bound Dead and NPCs; neutral endermen and piglins only once they hunt a player. */
     public boolean hostile(LivingEntity entity) {
+        if (entity.getPersistentDataContainer().has(keys.finaleActor,PersistentDataType.STRING)) return true; // Sentinel and conduits, whatever entity type carries them
         if (!(entity instanceof Enemy) || entity.getPersistentDataContainer().has(keys.summonOwner,PersistentDataType.STRING)
                 || entity.getPersistentDataContainer().has(keys.npcType,PersistentDataType.STRING)) return false;
         if (entity instanceof Enderman || entity instanceof PigZombie || entity instanceof Piglin) return ((Mob) entity).getTarget() instanceof Player;
