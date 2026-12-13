@@ -26,7 +26,10 @@ import org.bukkit.entity.Entity;
 import org.bukkit.entity.Fireball;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.LlamaSpit;
-import org.bukkit.entity.Monster;
+import org.bukkit.entity.Enderman;
+import org.bukkit.entity.Enemy;
+import org.bukkit.entity.PigZombie;
+import org.bukkit.entity.Piglin;
 import org.bukkit.entity.Mob;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Projectile;
@@ -256,9 +259,12 @@ public final class MagicService implements Listener {
                 if (hostile(entity) && hit.add(entity.getUniqueId())) deal(entity,damage*castPower,caster);
         }
     }
-    private boolean hostile(LivingEntity entity) {
-        return entity instanceof Monster && !entity.getPersistentDataContainer().has(keys.summonOwner,PersistentDataType.STRING)
-                && !entity.getPersistentDataContainer().has(keys.npcType,PersistentDataType.STRING);
+    /** Every Enemy (slimes, phantoms, ghasts, hoglins and shulkers included) except Bound Dead and NPCs; neutral endermen and piglins only once they hunt a player. */
+    public boolean hostile(LivingEntity entity) {
+        if (!(entity instanceof Enemy) || entity.getPersistentDataContainer().has(keys.summonOwner,PersistentDataType.STRING)
+                || entity.getPersistentDataContainer().has(keys.npcType,PersistentDataType.STRING)) return false;
+        if (entity instanceof Enderman || entity instanceof PigZombie || entity instanceof Piglin) return ((Mob) entity).getTarget() instanceof Player;
+        return true;
     }
     private void field(Player caster,double radius,double amount,Particle visual,boolean ignite,PotionEffectType effect,boolean healing) {
         Location center=caster.getLocation().clone(); double power=castPower,r=radius+castRadius;
@@ -326,7 +332,7 @@ public final class MagicService implements Listener {
                     : caster.getWorld().spawn(where, Skeleton.class, mob -> bindSummon(mob, caster));
             if (!summon.isValid()) continue; // another plugin cancelled the spawn
             if (summon instanceof Mob mob) {
-                Monster enemy = caster.getWorld().getNearbyEntitiesByType(Monster.class, caster.getLocation(), 16, candidate -> candidate != summon && !candidate.getPersistentDataContainer().has(keys.summonOwner, PersistentDataType.STRING)).stream().findFirst().orElse(null);
+                LivingEntity enemy = caster.getWorld().getNearbyEntitiesByType(LivingEntity.class, caster.getLocation(), 16, candidate -> candidate != summon && hostile(candidate)).stream().findFirst().orElse(null);
                 if (enemy != null) mob.setTarget(enemy);
             }
             plugin.getServer().getScheduler().runTaskLater(plugin, summon::remove, 20L * 45);
