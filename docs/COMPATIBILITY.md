@@ -36,7 +36,7 @@ Protection, inventory, custom-item, anti-cheat, vehicle, death-inventory, and re
 
 GriefPrevention is an optional soft dependency (`compatibility.griefprevention`, default `true`; inert when GriefPrevention is not installed). When active:
 
-- Freight wagon cargo follows chest rules: openable outside claims, container trust inside claims. Without GriefPrevention, `wagons.public-storage` decides.
+- Freight wagon cargo ignores claims and follows wagon ownership: the owner and admins can always open it; others only when `wagons.public-storage` is `true`.
 - Loading villagers into a wagon and spell knockback (Repulse, Gust, Updraft, Ice/Wind Wall, Frost Nova, Shockwave) need container trust over named, persistent or otherwise kept mobs. Wild, despawnable mobs are always affected.
 - Summon Undead only works outside claims, or inside claims where PvP is enabled (world PvP on and the claim not a PvP safe zone, or an addon such as GPFlags cancels `PreventPvPEvent`).
 - Wagon placement asks every protection plugin through a synthetic `BlockPlaceEvent`, so GriefPrevention, WorldGuard and similar plugins can deny it.

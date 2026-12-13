@@ -26,16 +26,12 @@ public final class ProtectionService {
             && Bukkit.getPluginManager().isPluginEnabled("GriefPrevention") ? new GriefPreventionHook() : null;
     }
 
-    public boolean griefPreventionActive() { return hook != null; }
-
     /** Asks every protection plugin whether the player could place this item at target, without changing the block. */
     public boolean canPlace(Player player, Block target, Block against, ItemStack item) {
         BlockPlaceEvent event = new BlockPlaceEvent(target, target.getState(), against, item.clone(), player, true, EquipmentSlot.HAND);
         Bukkit.getPluginManager().callEvent(event);
         return !event.isCancelled() && event.canBuild();
     }
-
-    public boolean canOpenContainer(Player player, Location location) { return hook == null || hook.hasContainerTrust(player, location); }
 
     public boolean canHandleEntity(Player player, Entity entity) { return hook == null || hook.hasContainerTrust(player, entity.getLocation()); }
 

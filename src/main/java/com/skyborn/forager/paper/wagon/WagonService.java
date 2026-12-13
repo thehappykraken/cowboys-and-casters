@@ -689,8 +689,6 @@ implements Listener {
     }
 
     private boolean canOpenCargo(Player player, Wagon wagon) {
-        if (player.hasPermission("forager.admin")) return true;
-        if (protection.griefPreventionActive()) return protection.canOpenContainer(player, wagon.root().getLocation());
         return plugin.getConfig().getBoolean("wagons.public-storage", true) || owns(player, wagon);
     }
 
