@@ -90,7 +90,6 @@ public final class MagicService implements Listener {
         if (!isFocus(focusStack)) return false;
         var profile = profiles.get(caster.getUniqueId());
         if (!((ForagerPaperPlugin)plugin).campaign().has("magic_awakened")) { caster.sendMessage(Component.text("The focus is silent. Your magic has not awakened.", NamedTextColor.GRAY)); return false; }
-        if (!canUse(caster,focusStack)) { caster.sendMessage(Component.text("Unlock the matching Wand Initiate or Staff Initiate skill first.",NamedTextColor.RED)); return false; }
         var data = focus(focusStack);
         var spell = SpellCatalog.get(data.selectedSpell());
         if (spell == null || !data.loadedSpells().contains(spell.id())) { caster.sendMessage(Component.text("This focus has no selected spell.", NamedTextColor.RED)); return false; }
@@ -140,7 +139,6 @@ public final class MagicService implements Listener {
         else { for (String node : List.of("third_inscription","fourth_inscription")) if (has(player,node)) slots++; }
         return slots + equipmentRank(stack,"capacity");
     }
-    public boolean canUse(Player player,ItemStack stack) { return items.id(stack).map(id -> id.endsWith("_wand") || id.endsWith("_staff") || id.equals("staff_of_the_pact_keeper")).orElse(false); }
     private void perform(Player caster, String id, int tier, LivingEntity target, Location lightningPoint) {
         switch (id) {
             case "ember_spark", "fire_bolt", "fire_strike" -> single(caster, target, 3 + tier * 3, Particle.FLAME, 50 + tier * 30, PotionEffectType.WEAKNESS);

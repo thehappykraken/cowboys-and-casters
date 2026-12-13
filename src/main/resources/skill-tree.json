@@ -238,7 +238,7 @@
   {
     "id": "forager:arcanum/staff_initiate",
     "name": "Staff Initiate",
-    "description": "Use staffs and inscribe three spells.",
+    "description": "Opens the advanced staff skills. Staffs work without it.",
     "knowledge_cost": 2,
     "mastery_requirements": {
       "forager:arcanum": 10
@@ -262,7 +262,7 @@
   {
     "id": "forager:arcanum/wand_initiate",
     "name": "Wand Initiate",
-    "description": "Use wands and inscribe two spells.",
+    "description": "Opens the advanced wand skills. Wands work without it.",
     "knowledge_cost": 2,
     "mastery_requirements": {
       "forager:arcanum": 10
