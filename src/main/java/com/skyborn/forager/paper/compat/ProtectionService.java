@@ -3,7 +3,6 @@ package com.skyborn.forager.paper.compat;
 import com.skyborn.forager.paper.ForagerPaperPlugin;
 import org.bukkit.Bukkit;
 import org.bukkit.GameRules;
-import org.bukkit.Location;
 import org.bukkit.block.Block;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
@@ -54,6 +53,4 @@ public final class ProtectionService {
         Team team = player.getScoreboard().getEntryTeam(player.getName());
         return team != null && team.hasEntry(other.getName()) || !allowsPvP(player, other);
     }
-
-    public boolean allowsHostileSummons(Player caster, Location location) { return hook == null || hook.allowsHostileSummons(caster, location); }
 }

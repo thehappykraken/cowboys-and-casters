@@ -21,16 +21,6 @@ final class GriefPreventionHook {
         return claim == null || claim.checkPermission(player, ClaimPermission.Container, null) == null;
     }
 
-    boolean allowsHostileSummons(Player caster, Location location) {
-        Claim claim = claimAt(location);
-        if (claim == null) return true; // wilderness
-        if (!gp.pvpRulesApply(location.getWorld())) return false; // world PvP off => claim PvP off
-        if (!gp.claimIsPvPSafeZone(claim)) return true;
-        PreventPvPEvent event = new PreventPvPEvent(claim, caster, caster); // addons such as GPFlags AllowPvP cancel this to permit PvP
-        Bukkit.getPluginManager().callEvent(event);
-        return event.isCancelled();
-    }
-
     /** GriefPrevention's own PvP rules: fresh-spawn immunity, then PvP safe-zone claims at either player (addons such as GPFlags AllowPvP cancel PreventPvPEvent to permit PvP). */
     boolean allowsPvP(Player attacker, Player defender) {
         if (!gp.pvpRulesApply(defender.getWorld())) return true; // GriefPrevention leaves PvP in this world to vanilla

@@ -14,7 +14,7 @@ Newest first. Version numbers come from `gradle.properties` and `src/main/resour
 - Item-stored enchantment levels (max 3), equipment ranks (damage 3, others 5), focus affinities (max 8), loaded spells and Evertorch charges (max 64) are clamped on read; forged items cannot exceed them.
 - Resurrection no longer intercepts `/kill`. Soulbound handles deaths at `MONITOR`, after other plugins decide keepInventory.
 - Obsidian Messenger respects denied item use and uses visual lightning plus 5 direct damage instead of real lightning.
-- Summon Undead: blocked where PvP is disabled (GriefPrevention), spawned through the spawn event, only targets hostile monsters, and drops no items or XP. Wall spells no longer delete arrows or tridents; they stop them. Spell knockback respects claims.
+- Summon Undead: spawned through the spawn event, only targets hostile monsters, and drops no items or XP. Wall spells no longer delete arrows or tridents; they stop them. Spell knockback respects claims.
 - Aurelian discovery and collection saves only write the profile when something new was discovered.
 - New optional soft dependency on GriefPrevention (`compatibility.griefprevention`, default `true`).
 
@@ -24,6 +24,7 @@ Newest first. Version numbers come from `gradle.properties` and `src/main/resour
 - Area, beam, wall and field spells, Bound Dead and the Obsidian Messenger now treat every hostile mob as an enemy, including slimes, magma cubes, phantoms, ghasts, hoglins, shulkers and the Ender Dragon. Neutral endermen, zombified piglins and piglins are only hit once they are targeting a player, so spells no longer anger a peaceful piglin group.
 - Breach Sentinel conduits are valid targets for area, beam, wall and field spells and for Bound Dead, so staff casters can help break the shield. Every finale actor counts as hostile regardless of the entity type that carries it.
 - Lightwell, Healing Circle, Sanctuary and the Aurelian Sunrise aura heal only allies: the caster, scoreboard teammates, and players the caster could not fight under the PvP rules. With PvP off, everyone nearby is still healed; with PvP on, opponents are not.
+- Summon Undead works everywhere again; the GriefPrevention PvP gate is gone because Bound Dead can never target players. Damage from Bound Dead and their arrows is cancelled unless it hits a hostile, so stray skeleton arrows no longer hurt players, villagers, animals or NPCs.
 
 ### Packaging
 

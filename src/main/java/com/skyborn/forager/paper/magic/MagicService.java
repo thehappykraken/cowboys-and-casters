@@ -42,6 +42,7 @@ import org.bukkit.plugin.Plugin;
 import org.bukkit.event.Listener;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
+import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.EntityTargetLivingEntityEvent;
 import org.bukkit.event.entity.EntityDeathEvent;
@@ -94,9 +95,6 @@ public final class MagicService implements Listener {
         var spell = SpellCatalog.get(data.selectedSpell());
         if (spell == null || !data.loadedSpells().contains(spell.id())) { caster.sendMessage(Component.text("This focus has no selected spell.", NamedTextColor.RED)); return false; }
         if (!profile.spells().contains(spell.id()) || !data.qualifies(spell) || (spell.focusType().name().equals("STAFF") != items.id(focusStack).orElse("").contains("staff"))) { caster.sendMessage(Component.text("This focus lacks the required shard affinities.", NamedTextColor.RED)); return false; }
-        if (spell.id().equals("summon_undead") && !protection.allowsHostileSummons(caster, caster.getLocation())) {
-            caster.sendMessage(Component.text("Bound Dead cannot be summoned where PvP is disabled.", NamedTextColor.RED)); return false;
-        }
         int range = has(caster,"fine_focus") ? 44 : 36;
         var aim = caster.getWorld().rayTrace(caster.getEyeLocation(),caster.getEyeLocation().getDirection(),range,
                 FluidCollisionMode.NEVER,true,has(caster,"fine_focus") ? 0.65 : 0.3,
@@ -374,6 +372,14 @@ public final class MagicService implements Listener {
         String owner = event.getEntity().getPersistentDataContainer().get(keys.summonOwner, PersistentDataType.STRING);
         // Bound Dead fight only hostile monsters: never players, villagers, golems, animals, NPCs or other summons.
         if (owner != null && event.getTarget() != null && !(event.getTarget() instanceof LivingEntity living && hostile(living))) event.setCancelled(true);
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onSummonDamage(EntityDamageByEntityEvent event) {
+        Entity source = event.getDamager() instanceof Projectile projectile && projectile.getShooter() instanceof Entity shooter ? shooter : event.getDamager();
+        // Bound Dead and their arrows hurt only hostiles: stray shots never hit players, villagers, animals or NPCs.
+        if (source.getPersistentDataContainer().has(keys.summonOwner, PersistentDataType.STRING)
+                && !(event.getEntity() instanceof LivingEntity living && hostile(living))) event.setCancelled(true);
     }
 
     @EventHandler

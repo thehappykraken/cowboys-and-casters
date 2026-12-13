@@ -41,7 +41,7 @@ finale:
 compatibility:
   disable-automatic-world-edits: false
   # When GriefPrevention is installed: wagon villager loading and spell knockback need container trust,
-  # and Summon Undead only works outside claims or inside claims where PvP is enabled. No effect without GriefPrevention.
+  # and aimed spells hit players only where GriefPrevention allows PvP. No effect without GriefPrevention.
   griefprevention: true
 ui:
   # Set false for vanilla inventory titles if a client rejects the themed font.
