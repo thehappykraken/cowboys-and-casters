@@ -68,6 +68,8 @@ public final class MagicService implements Listener {
     private final Map<UUID, Long> castCooldown = new LinkedHashMap<>();
     private boolean spellDamage;
     public boolean isSpellDamage() { return spellDamage; }
+    /** Vanilla hurt cooldown: a hit within 10 ticks of the last one only deals the excess, so no cast recovers faster than this. */
+    private static final long VANILLA_HURT_COOLDOWN_MS = 10 * 50L;
     private void deal(LivingEntity target,double amount,Player caster) {
         boolean previous=spellDamage; spellDamage=true;
         try { target.damage(amount,caster); } finally { spellDamage=previous; }
@@ -114,7 +116,7 @@ public final class MagicService implements Listener {
         double cost = Math.max(0,spell.manaCost() - (!staff && has(caster,"efficient_casting") ? 2 : 0)) * reduction;
         boolean channeled = Math.random() < enchantment(focusStack,"channeling") * 0.08 || !staff && has(caster,"spell_echo") && Math.random() < 0.2;
         if (!channeled && !mana.spend(caster, cost)) return false;
-        castCooldown.put(caster.getUniqueId(), now + Math.max(120, plugin.getConfig().getInt("magic.spell-cooldown-ticks", 8) * 50L - quickcasting * 70L - (staff && has(caster,"stable_channel") ? 200 : !staff && has(caster,"quick_channel") ? 100 : 0)));
+        castCooldown.put(caster.getUniqueId(), now + Math.max(VANILLA_HURT_COOLDOWN_MS, plugin.getConfig().getInt("magic.spell-cooldown-ticks", 16) * 50L - quickcasting * 70L - (staff && has(caster,"stable_channel") ? 200 : !staff && has(caster,"quick_channel") ? 100 : 0)));
         castPower = 1.0 + enchantment(focusStack, "potency") * 0.12 + equipmentRanks(caster, focusStack, "spell_power") * 0.05;
         if (staff) castPower *= 1 + (has(caster,"charged_casting") ? 0.10 : 0) + (has(caster,"overchannel") ? 0.20 : 0);
         else if (has(caster,"master_wandcraft")) castPower *= 1.20;

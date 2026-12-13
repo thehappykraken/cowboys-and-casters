@@ -12,7 +12,8 @@ campaign:
   diamond-reward: 25
 magic:
   regeneration-per-second: 2.0
-  spell-cooldown-ticks: 8
+  # Ticks before a focus can cast again. Quickcasting, Quick Channel and Stable Channel shorten it, never below the 10-tick vanilla hurt cooldown.
+  spell-cooldown-ticks: 16
 wagons:
   max-speed: 0.28
   require-horse: true
