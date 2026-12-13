@@ -37,7 +37,7 @@ Protection, inventory, custom-item, anti-cheat, vehicle, death-inventory, and re
 GriefPrevention is an optional soft dependency (`compatibility.griefprevention`, default `true`; inert when GriefPrevention is not installed). When active:
 
 - Freight wagon cargo ignores claims and follows wagon ownership: the owner and admins can always open it; others only when `wagons.public-storage` is `true`.
-- Loading villagers into a wagon needs container trust where they stand.
+- Loading villagers into a wagon needs container trust where they stand; unloading them needs container trust where they would be dropped.
 - Spell knockback (Repulse, Gust, Force Tap, Updraft, Ice/Wind Wall, Frost Nova, Shockwave) moves a mob only where the caster could attack it: the plugin fires a synthetic attack, so GriefPrevention applies its normal attack rules with the caster's claim trust (hostile mobs are always fair game; animals and villagers in a claim need container trust), and other protection plugins can deny it too. Spell damage is a normal player attack and follows the same rules. The Breach Sentinel and its conduits are never moved.
 - Aimed spells hit players only where GriefPrevention would allow PvP: neither player is fresh-spawn immune and neither stands in a PvP safe-zone claim (unless an addon such as GPFlags cancels `PreventPvPEvent`). Without GriefPrevention, world PvP alone decides.
 - Wagon placement asks every protection plugin through a synthetic `BlockPlaceEvent`, so GriefPrevention, WorldGuard and similar plugins can deny it.

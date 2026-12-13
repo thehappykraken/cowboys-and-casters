@@ -4,6 +4,7 @@ import com.skyborn.forager.paper.ForagerPaperPlugin;
 import com.google.common.base.Function;
 import org.bukkit.Bukkit;
 import org.bukkit.GameRules;
+import org.bukkit.Location;
 import org.bukkit.damage.DamageSource;
 import org.bukkit.damage.DamageType;
 import org.bukkit.block.Block;
@@ -42,7 +43,9 @@ public final class ProtectionService {
         return !event.isCancelled() && event.canBuild();
     }
 
-    public boolean canHandleEntity(Player player, Entity entity) { return hook == null || hook.hasContainerTrust(player, entity.getLocation()); }
+    public boolean canHandleEntity(Player player, Entity entity) { return canHandleAt(player, entity.getLocation()); }
+
+    public boolean canHandleAt(Player player, Location location) { return hook == null || hook.hasContainerTrust(player, location); }
 
     /** Players follow PvP rules and finale actors never move; any other entity moves only where the player could attack it. */
     public boolean canDisplace(Player player, LivingEntity entity) {
