@@ -153,7 +153,7 @@ public final class MagicService implements Listener {
             case "shadow_veil", "gloom" -> { caster.addPotionEffect(new PotionEffect(PotionEffectType.INVISIBILITY, duration(100 + tier * 60), 0)); caster.addPotionEffect(new PotionEffect(PotionEffectType.SPEED, 100, tier - 1)); }
             case "gale_step" -> caster.setVelocity(caster.getLocation().getDirection().multiply(1.5).setY(0.55));
             case "radiant_mend" -> heal(caster, 7);
-            case "umbral_drain" -> { if (target != null) { deal(target,9,caster); heal(caster, 5); particle(target.getLocation(), Particle.SOUL, 35); } }
+            case "umbral_drain" -> { if (target != null) { deal(target,9 * castPower,caster); heal(caster, 5); particle(target.getLocation(), Particle.SOUL, 35); } }
             case "ember_field" -> field(caster,5,5,Particle.FLAME,true,PotionEffectType.WEAKNESS,false);
             case "detonation", "meteor", "cataclysm" -> area(caster, 5 + tier, 4 + tier * 2, Particle.FLAME, true, PotionEffectType.WEAKNESS);
             case "flame_wave" -> cone(caster, 8 + castRadius, 8, Particle.FLAME, true, PotionEffectType.WEAKNESS);
