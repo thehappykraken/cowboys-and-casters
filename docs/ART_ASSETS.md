@@ -1,4 +1,4 @@
-# Alpha.7 clothing assets
+# Clothing assets
 
 Created with the built-in image generation tool, followed by nearest-neighbor resizing to Minecraft UV dimensions and an exact transparent-face safety mask. No screenshots or mock character renders are represented as client validation.
 
@@ -20,3 +20,14 @@ Leggings: create a matching flat humanoid_leggings layer-2 UV atlas on the stand
 Icon: a centered pixel-art pair of purple arcane trousers with separate legs, brown belt, gold buckle/piping and violet knee runes on transparency. No character, label, shadow or border.
 
 The finished Java atlas is 256x128. The complete face rectangle x32..63, y32..63 is alpha zero, verified by the build validator. The old opaque overlay is replaced with a transparent layer. The new cloth is fixed-color artwork so the existing leather dye cannot turn the details into a dark solid covering. Metadata dyes and user enchantments are preserved during the component migration. Client testing is still required for final UV alignment and armor trim appearance.
+
+## NPC and cowboy hat generator
+
+`tools/prepare_player_npcs.py` regenerates the six NPC item models, their texture atlases, the item definitions, the items-atlas entries and the cowboy hat. Its output is committed and it is not part of the Gradle build.
+
+```sh
+pip install -r tools/requirements-assets.txt
+python3 tools/prepare_player_npcs.py [--preview out.png]
+```
+
+`--preview` writes a contact sheet of the generated characters for review.

@@ -4,7 +4,7 @@ if [[ $# -lt 1 ]]; then echo "Usage: $0 /path/to/server [world-name]"; exit 2; f
 server_root="$(cd "$1" && pwd)"
 world_name="${2:-world}"
 project_root="$(cd "$(dirname "$0")/.." && pwd)"
-jar_file="$(find "$project_root/build/libs" -maxdepth 1 -name 'forager-paper-*.jar' ! -name '*-sources.jar' -type f | sort | tail -n 1)"
+jar_file="$(find "$project_root/build/libs" -maxdepth 1 -name 'forager-paper-*.jar' -type f | sort | tail -n 1)"
 [[ -n "$jar_file" ]] || { echo "Build artifacts are missing. Run ./gradlew build first."; exit 1; }
 mkdir -p "$server_root/plugins"
 backup="$server_root/backups/forager-plugin-$(date +%Y%m%d-%H%M%S)"

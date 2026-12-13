@@ -3,6 +3,7 @@ package com.skyborn.forager.paper.progression;
 import com.skyborn.forager.paper.data.PlayerProfile;
 import com.skyborn.forager.paper.data.ProfileRepository;
 import com.skyborn.forager.paper.ForagerPaperPlugin;
+import java.util.Arrays;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
@@ -36,7 +37,7 @@ public final class PassiveSkillService implements Listener {
             var profile = profiles.get(player.getUniqueId());
             var hand = player.getInventory().getItemInMainHand();
             boolean sky = player.getWorld().getHighestBlockYAt(player.getLocation()) <= player.getLocation().getBlockY();
-            boolean heavy = java.util.Arrays.stream(player.getInventory().getArmorContents()).filter(this::heavy).count() >= 3;
+            boolean heavy = Arrays.stream(player.getInventory().getArmorContents()).filter(this::heavy).count() >= 3;
             double speed = (has(profile, "tideborn", "fleetfoot") ? 0.03 : 0)
                     + (has(profile, "verdant", "trailborn") && sky ? 0.05 : 0)
                     + (has(profile, "tideborn", "wayfinder") && (player.isInWater() || sky && player.getWorld().hasStorm()) ? 0.10 : 0);

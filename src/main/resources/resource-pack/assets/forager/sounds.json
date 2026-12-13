@@ -1,7 +1,0 @@
-{
-  "orin_arrival": {"sounds":["forager:orin/arrival"]},
-  "orin_greeting": {"sounds":["forager:orin/greeting"]},
-  "orin_trade": {"sounds":["forager:orin/trade"]},
-  "orin_refusal": {"sounds":["forager:orin/refusal"]},
-  "journal_entry": {"sounds":["forager:journal/entry"]}
-}

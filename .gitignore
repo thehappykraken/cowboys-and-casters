@@ -5,7 +5,6 @@ run/
 *.iml
 *.log
 *.zip
-server/plugins/FORAGER/
 
 
 # Java / IDE build output (Eclipse, VS Code Java)
@@ -20,3 +19,6 @@ hs_err_pid*
 
 __pycache__/
 *.pyc
+
+.vscode/
+artifacts/

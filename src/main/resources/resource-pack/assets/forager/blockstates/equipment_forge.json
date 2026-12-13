@@ -1,8 +1,0 @@
-{
-  "variants": {
-    "facing=north": {"model":"forager:block/equipment_forge"},
-    "facing=east": {"model":"forager:block/equipment_forge","y":90},
-    "facing=south": {"model":"forager:block/equipment_forge","y":180},
-    "facing=west": {"model":"forager:block/equipment_forge","y":270}
-  }
-}

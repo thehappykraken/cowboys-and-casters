@@ -9,10 +9,10 @@
 
 ## Progression and interfaces
 
-- Three distinct players trigger the marked mine milestone.
-- Returning relic carriers advance the mine path.
+- One player reaching the marked mine opens it for everyone; no relic delivery is needed.
+- Basic equipment upgrades, exploration, crafting and the four village service roles work without a fixed Orin, forge or casting sequence.
 - Orin trades work and take the correct Relic Shard cost.
-- Orin, the Equipment Forge, the Arcanist, the Ledger, and Sigil Beacons remain gated until their preceding milestone.
+- The first verified generated FORAGER structure discovery awakens magic for everyone. Trade tiers follow completed excavation projects, and Sigil Beacons stay dormant until the four excavation projects are complete.
 - Knowledge, Artisan Points, Mastery, skills, Mana, and discoveries survive a restart.
 - Relics, shards, Deepvault exploration, frontier provisions, swimming, and Orin's forge lesson award their one-time progression rewards.
 - Each of the six launch skills produces its described gameplay effect.
@@ -24,10 +24,10 @@
 - Affinity ranks consume 1, 2, 4, 8, then 16 shards.
 - Wand and staff spell capacities and prerequisites are enforced.
 - Crafted focuses begin with rank 1 in their crafting affinity, maxed affinities reject extra shards, and right-click unloads a spell.
-- All 42 spells produce a gameplay effect. Resurrection prevents one lethal event within its armed radius.
+- All 44 spells produce a gameplay effect. Resurrection prevents one lethal event within its armed radius.
 - Physical, defensive, spell-power, mana-efficiency, radius, duration, and capacity ranks change their corresponding mechanics.
 - Combo, Charging Leap, Soul Bound, and all magic equipment enchantments work from found enchantment books.
-- Robes are dyeable and accept vanilla plus Runebound/Stargazer trims.
+- Robes are fixed-colour (see `DYE_AND_CAMERA.md`) and accept vanilla plus Runebound/Stargazer trims.
 - Shard trim materials grant their documented passive effects.
 
 ## World content
@@ -52,8 +52,8 @@
 
 ## Finale
 
-- Six Beacons require six distinct players.
-- Finale waits for six nearby living players.
+- Any eligible explorer can prepare Beacons once the four excavation projects are complete, including more than one per player. The sixth Beacon does not auto-start the encounter.
+- The Breach Plinth lists missing requirements, then starts a ten-second countdown that cancels if readiness is lost. Readiness waits for the configured number of nearby living players (default six).
 - Six conduits have independent health and block Sentinel damage.
 - Sentinel abilities, health bar, visuals, and victory trigger work.
 - Each eligible player receives the reward once.

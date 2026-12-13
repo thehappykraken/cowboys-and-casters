@@ -45,10 +45,10 @@ public final class FocusData {
         if (sections.length > 0) for (String score : sections[0].split(",")) {
             String[] pair = score.split("=", 2);
             if (pair.length != 2) continue;
-            try { result.affinities.put(MagicAffinity.parse(pair[0]), Integer.parseInt(pair[1])); }
+            try { result.affinities.put(MagicAffinity.parse(pair[0]), Math.max(0, Math.min(8, Integer.parseInt(pair[1])))); }
             catch (RuntimeException ignored) { }
         }
-        if (sections.length > 1 && !sections[1].isBlank()) result.loadedSpells.addAll(List.of(sections[1].split(",")));
+        if (sections.length > 1 && !sections[1].isBlank()) for (String id : sections[1].split(",")) if (SpellCatalog.get(id) != null) result.loadedSpells.add(id);
         if (sections.length > 2) result.selectedSpell(sections[2]);
         return result;
     }

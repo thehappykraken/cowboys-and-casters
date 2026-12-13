@@ -1,46 +1,49 @@
-schema-version: 1
 resource-pack:
-  # Host build/distributions/forager-resource-pack-0.16.0-alpha.6.zip and put its direct HTTPS URL here.
+  # Host build/distributions/forager-resource-pack-<version>.zip and put its direct HTTPS URL here.
   url: ''
   sha1: ''
   required: true
   prompt: 'FORAGER requires its visual resource pack.'
 campaign:
-  chapter: 1
   automatic-progression: true
   minimum-finale-players: 6
   sigils-required: 6
   knowledge-reward: 50
   diamond-reward: 25
 magic:
-  base-mana: 100
   regeneration-per-second: 2.0
   spell-cooldown-ticks: 8
 wagons:
   max-speed: 0.28
-  step-height: 1
   require-horse: true
   inventory-size: 108
-  # Cooperative cargo remains shared; set false to restrict it to the owner.
+  # Highest number of freight wagons one player may own. Admins (forager.admin) are exempt.
+  max-per-player: 10
+  # Used only when GriefPrevention compatibility is inactive: true lets anyone near a wagon open its cargo, false limits cargo to the owner.
+  # With GriefPrevention active, cargo follows chest rules: open outside claims, container trust inside claims.
   public-storage: true
 deepvault:
-  enabled: true
-  discovery-radius: 48
-  survey-radius-chunks: 192
-  # Unexplored searches are useful but may briefly pause the server, just like vanilla /locate.
-  survey-find-unexplored: true
-  sigils-per-vault: 3
+  # Capped at 100 chunks (vanilla /locate range).
+  survey-radius-chunks: 100
+  # true makes every search walk unexplored chunks and can pause the server; keep false on public servers.
+  survey-find-unexplored: false
+  # Minimum seconds between any two Deepvault Survey searches on the whole server.
+  survey-global-cooldown-seconds: 10
 finale:
   sentinel-health: 1024.0
   conduit-health: 100.0
   arena-radius: 42
   ability-interval-seconds: 6
   enraged-ability-interval-seconds: 4
-  forge-door-open-on-first-victory: true
+  # Minimum damage a player must deal to count as a finale participant.
+  minimum-participation-damage: 10
+  # Minimum healing a player must provide to count as a finale participant.
+  minimum-participation-healing: 5
 compatibility:
-  preserve-vanilla-redstone: true
   disable-automatic-world-edits: false
-
+  # When GriefPrevention is installed: wagon cargo follows chest rules, wagon villager loading and spell knockback need container trust,
+  # and Summon Undead only works outside claims or inside claims where PvP is enabled. No effect without GriefPrevention.
+  griefprevention: true
 ui:
   # Set false for vanilla inventory titles if a client rejects the themed font.
   themed-menus: true

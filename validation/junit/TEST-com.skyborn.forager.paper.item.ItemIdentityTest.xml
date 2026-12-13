@@ -1,9 +1,0 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="com.skyborn.forager.paper.item.ItemIdentityTest" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-12-06T20:26:30.747Z" hostname="116556d64299" time="0.07">
-  <properties/>
-  <testcase name="rejectsUnknownIdsEvenWhenTheirTagUsesAnAcceptedNamespace()" classname="com.skyborn.forager.paper.item.ItemIdentityTest" time="0.027"/>
-  <testcase name="acceptsDatapackLootNamespaceAndCanonicalRuntimeNamespace()" classname="com.skyborn.forager.paper.item.ItemIdentityTest" time="0.0"/>
-  <testcase name="failedPurchaseDoesNotPartiallyConsumeCurrency()" classname="com.skyborn.forager.paper.item.ItemIdentityTest" time="0.019"/>
-  <system-out><![CDATA[]]></system-out>
-  <system-err><![CDATA[]]></system-err>
-</testsuite>

@@ -1,5 +1,6 @@
 package com.skyborn.forager.paper.magic;
 
+import com.skyborn.forager.paper.ForagerPaperPlugin;
 import com.skyborn.forager.paper.data.ProfileRepository;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
@@ -24,7 +25,7 @@ public final class ManaService {
         double regeneration = plugin.getConfig().getDouble("magic.regeneration-per-second", 2) / 20.0;
         for (Player player : Bukkit.getOnlinePlayers()) {
             var profile = profiles.get(player.getUniqueId());
-            if (!((com.skyborn.forager.paper.ForagerPaperPlugin)plugin).campaign().has("magic_awakened")) continue;
+            if (!((ForagerPaperPlugin)plugin).campaign().has("magic_awakened")) continue;
             profile.mana(profile.mana() + regeneration);
             var bar = bars.computeIfAbsent(player.getUniqueId(), ignored -> {
                 BossBar created = Bukkit.createBossBar("Mana", BarColor.PURPLE, BarStyle.SOLID);

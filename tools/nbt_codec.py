@@ -1,4 +1,4 @@
-"""Small typed NBT codec used by structure verification and repair tools."""
+"""Small typed NBT codec used by tools/validate_structures.py."""
 from dataclasses import dataclass
 import struct,gzip
 @dataclass
@@ -37,7 +37,6 @@ def payload(tag):
     if t in (11,12):return struct.pack('>i',len(v))+b''.join(struct.pack('>i' if t==11 else '>q',x) for x in v)
     raise ValueError(t)
 def read(path):return Reader(gzip.decompress(path.read_bytes())).root()
-def write(path,name,root):path.write_bytes(gzip.compress(bytes([root.type])+text(name)+payload(root),mtime=0))
 def plain(tag):
     if tag.type==10:return {k:plain(v) for k,v in tag.value.items()}
     if tag.type==9:return [plain(v) for v in tag.value[1]]

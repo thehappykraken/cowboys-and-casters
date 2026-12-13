@@ -10,7 +10,7 @@ Stand near the intended discovery point inside the mine:
 /forager campaign setmine
 ```
 
-Three different players entering the 18-block radius unlock the first shared milestone. Returning with relics advances the next stage.
+The first player who enters the 18-block radius opens the mine for everyone. No further visitors or relic deliveries are required.
 
 ## 2. Place the town NPCs
 
@@ -55,7 +55,7 @@ Place six Sigil Beacons around the chamber:
 /forager give @s sigil_beacon 6
 ```
 
-Each beacon accepts one Deepvault Sigil. A single player may fill only one beacon. When all six are filled and six living players are in the chamber, the finale starts automatically.
+Each beacon accepts one Deepvault Sigil, and only after the four excavation projects are complete. Any eligible explorer may fill any Beacon, including several. Filling the sixth does not start the encounter: players activate the Breach Plinth, which lists what is still missing (mine, excavation, the four structure types and four antiquities discovered, arena, six Beacons, and `campaign.minimum-finale-players` living explorers in the arena, default six) and then starts a ten-second countdown. The countdown is cancelled if readiness is lost.
 
 ## 5. Smoke-test admin state
 

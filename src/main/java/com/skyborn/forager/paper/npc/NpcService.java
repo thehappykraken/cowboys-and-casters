@@ -1,5 +1,16 @@
 package com.skyborn.forager.paper.npc;
 
+import com.google.gson.JsonParser;
+import com.skyborn.forager.paper.ForagerPaperPlugin;
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.UUID;
+import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import java.util.List;
 import com.skyborn.forager.paper.ui.ForagerMenu;
@@ -18,6 +29,7 @@ import org.bukkit.entity.Villager;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
+import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.Plugin;
@@ -38,11 +50,11 @@ public final class NpcService implements Listener {
     private final CampaignService campaign;
 
     private record Offer(String id,String stage,int slot,String result,int resultCount,String cost,int costCount,boolean unique,String discovery) { }
-    private final java.util.Map<Integer,Offer> offers=new java.util.LinkedHashMap<>();
+    private final Map<Integer,Offer> offers=new LinkedHashMap<>();
     public NpcService(Plugin plugin, Keys keys, ForagerItems items, ProfileRepository profiles, MenuService menus, CampaignService campaign) { this.plugin = plugin; this.keys = keys; this.items = items; this.profiles = profiles; this.menus = menus; this.campaign = campaign;
         try (var stream = getClass().getResourceAsStream("/orin-trades.json")) {
             if (stream==null) throw new IllegalStateException("Missing merchant catalog");
-            for (var element : com.google.gson.JsonParser.parseReader(new java.io.InputStreamReader(stream,java.nio.charset.StandardCharsets.UTF_8)).getAsJsonArray()) {
+            for (var element : JsonParser.parseReader(new InputStreamReader(stream,StandardCharsets.UTF_8)).getAsJsonArray()) {
                 var stage=element.getAsJsonObject();
                 for (var entry : stage.getAsJsonArray("offers")) {
                     var o=entry.getAsJsonObject(); var offer=new Offer(o.get("id").getAsString(),stage.get("stage").getAsString(),o.get("slot").getAsInt(),
@@ -50,7 +62,7 @@ public final class NpcService implements Listener {
                     if (offers.putIfAbsent(offer.slot(),offer)!=null || !items.hasModel(offer.result()) || !items.hasModel(offer.cost()) || offer.resultCount()<1 || offer.costCount()<1) throw new IllegalStateException("Invalid merchant offer " + offer.id());
                 }
             }
-        } catch (java.io.IOException e) { throw new IllegalStateException(e); }
+        } catch (IOException e) { throw new IllegalStateException(e); }
     }
 
     public Villager spawn(Location location, String rawType) {
@@ -65,7 +77,7 @@ public final class NpcService implements Listener {
         return villager;
     }
 
-    private final java.util.Map<java.util.UUID, ItemDisplay> visuals = new java.util.HashMap<>();
+    private final Map<UUID, ItemDisplay> visuals = new HashMap<>();
     private void attachVisual(Villager npc, String type) {
         ItemDisplay visual = npc.getWorld().spawn(upright(npc.getLocation()), ItemDisplay.class, display -> {
             display.setItemStack(items.create("npc_" + type));
@@ -82,18 +94,18 @@ public final class NpcService implements Listener {
     private int scanTick;
     public void tick() {
         visuals.entrySet().removeIf(entry -> {
-            var npc=org.bukkit.Bukkit.getEntity(entry.getKey());
+            var npc=Bukkit.getEntity(entry.getKey());
             if(npc==null || !npc.isValid()) { entry.getValue().remove(); return true; }
             if(!entry.getValue().isValid())return true;
             entry.getValue().teleport(upright(npc.getLocation()));
             return false;
         });
         if(scanTick++%20!=0)return;
-        for(var world:org.bukkit.Bukkit.getWorlds())for(Villager npc:world.getEntitiesByClass(Villager.class)) {
+        for(var world:Bukkit.getWorlds())for(Villager npc:world.getEntitiesByClass(Villager.class)) {
             String type=npc.getPersistentDataContainer().get(keys.npcType,PersistentDataType.STRING);
             if(type==null || !TYPES.contains(type))continue;
             npc.setAdult(); npc.setInvisible(true); npc.setCollidable(false);
-            for(var passenger:new java.util.ArrayList<>(npc.getPassengers()))if(passenger instanceof ItemDisplay) { npc.removePassenger(passenger); passenger.remove(); }
+            for(var passenger:new ArrayList<>(npc.getPassengers()))if(passenger instanceof ItemDisplay) { npc.removePassenger(passenger); passenger.remove(); }
             if(!visuals.containsKey(npc.getUniqueId()))attachVisual(npc,type);
         }
     }
@@ -101,14 +113,14 @@ public final class NpcService implements Listener {
 
     @EventHandler(ignoreCancelled=true)
     public void onInteract(PlayerInteractEntityEvent event) {
-        if (event.getHand()!=org.bukkit.inventory.EquipmentSlot.HAND) return;
+        if (event.getHand()!=EquipmentSlot.HAND) return;
         String type = event.getRightClicked().getPersistentDataContainer().get(keys.npcType, PersistentDataType.STRING);
         if (type == null || type.startsWith("visual:")) return;
         event.setCancelled(true); Player player = event.getPlayer(); var profile = profiles.get(player.getUniqueId());
-        ((com.skyborn.forager.paper.ForagerPaperPlugin)plugin).openProgression().openRole(player,type);
+        ((ForagerPaperPlugin)plugin).openProgression().openRole(player,type);
     }
 
-    public void openOrin(Player player) { ((com.skyborn.forager.paper.ForagerPaperPlugin)plugin).openProgression().openRole(player,"orin"); }
+    public void openOrin(Player player) { ((ForagerPaperPlugin)plugin).openProgression().openRole(player,"orin"); }
     public void trade(Player player,int slot) {
         Offer offer=offers.get(slot); if (offer==null || !campaign.has(offer.stage())) return;
         var profile=profiles.get(player.getUniqueId());
@@ -116,12 +128,12 @@ public final class NpcService implements Listener {
         String receipt="orin_trade:"+offer.id();
         if (offer.unique() && profile.rewards().contains(receipt)) return;
         if (!items.consume(player.getInventory(),offer.cost(),offer.costCount())) { player.sendMessage(Component.text("You need "+offer.costCount()+" "+offer.cost().replace('_',' '),NamedTextColor.RED)); return; }
-        var deliveries=((com.skyborn.forager.paper.ForagerPaperPlugin)plugin).deliveries();
-        deliveries.enqueue(offer.unique() ? "trade-"+player.getUniqueId()+"-"+slot : "trade-"+java.util.UUID.randomUUID(),player.getUniqueId(),items.create(offer.result(),offer.resultCount()));
+        var deliveries=((ForagerPaperPlugin)plugin).deliveries();
+        deliveries.enqueue(offer.unique() ? "trade-"+player.getUniqueId()+"-"+slot : "trade-"+UUID.randomUUID(),player.getUniqueId(),items.create(offer.result(),offer.resultCount()));
         if (offer.unique()) { profile.rewards().add(receipt); profiles.save(profile); }
         deliveries.claim(player);
         campaign.record("meet_orin",player.getUniqueId());
-        if (offer.result().equals("honed_runic_edge")) ((com.skyborn.forager.paper.ForagerPaperPlugin)plugin).progression().discover(player,"chapter1:orin_forge_lesson","forge",2,10,4);
+        if (offer.result().equals("honed_runic_edge")) ((ForagerPaperPlugin)plugin).progression().discover(player,"chapter1:orin_forge_lesson","forge",2,10,4);
         openOrin(player);
     }
 

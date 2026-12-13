@@ -1,4 +1,0 @@
-0b6111fab4ffa6e755a060ee4bede85831da4b3c430dc73d308a628be66c3cf6  artifacts/forager-bedrock-clothing-0.16.0-alpha.9.mcpack
-7d480bbadb4903d9d2819b69d7b43a120b1764588d617351a3eba092194b637c  artifacts/forager-datapack-0.16.0-alpha.9.zip
-6dfb4835460dab5c52bce3a06d18fe95e3bd6a6df6bdf4807b675b063296ac99  artifacts/forager-paper-0.16.0-alpha.9.jar
-593c9c4a85535c7d91b80683b35e0cac9f667f7421f2e618f20ae62e18863aed  artifacts/forager-resource-pack-0.16.0-alpha.9.zip

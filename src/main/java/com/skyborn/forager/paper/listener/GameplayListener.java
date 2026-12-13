@@ -1,13 +1,20 @@
 package com.skyborn.forager.paper.listener;
 
 import com.skyborn.forager.paper.ForagerPaperPlugin;
+import com.skyborn.forager.paper.community.WeeklyEventService;
 import com.skyborn.forager.paper.magic.MagicAffinity;
 import com.skyborn.forager.paper.magic.SpellCatalog;
+import com.skyborn.forager.paper.item.StoredStats;
+import com.skyborn.forager.paper.magic.SpellPresentation;
+import com.skyborn.forager.paper.ui.ForagerMenu;
 import com.skyborn.forager.paper.ui.MenuService;
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.HashSet;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
-import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.GameMode;
+import org.bukkit.World;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
@@ -15,19 +22,27 @@ import org.bukkit.Particle;
 import org.bukkit.Registry;
 import org.bukkit.Sound;
 import org.bukkit.block.Block;
+import org.bukkit.block.BlockFace;
 import org.bukkit.enchantments.Enchantment;
 import org.bukkit.entity.EntityType;
 import org.bukkit.entity.ItemDisplay;
 import org.bukkit.entity.LivingEntity;
+import org.bukkit.entity.Monster;
 import org.bukkit.entity.Player;
+import org.bukkit.entity.Villager;
+import org.bukkit.event.Event;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.BlockBreakEvent;
+import org.bukkit.event.block.BlockPistonExtendEvent;
+import org.bukkit.event.block.BlockPistonRetractEvent;
 import org.bukkit.event.block.BlockPlaceEvent;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityTargetLivingEntityEvent;
+import org.bukkit.event.inventory.ClickType;
 import org.bukkit.event.inventory.InventoryClickEvent;
+import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.event.player.PlayerInputEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerItemConsumeEvent;
@@ -36,6 +51,7 @@ import org.bukkit.event.player.PlayerMoveEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.player.PlayerResourcePackStatusEvent;
 import org.bukkit.event.entity.EntityPickupItemEvent;
+import org.bukkit.event.world.ChunkPopulateEvent;
 import org.bukkit.event.world.LootGenerateEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
@@ -58,9 +74,9 @@ public final class GameplayListener implements Listener {
     private static final int[] AFFINITY_SLOTS = {10, 11, 12, 13, 14, 15, 16, 19};
     private final ForagerPaperPlugin plugin;
     private final NamespacedKey generatedLights;
-    private final PlainTextComponentSerializer plain = PlainTextComponentSerializer.plainText();
-    private final Map<UUID, Long> leapCharge = new java.util.HashMap<>();
-    private final Map<UUID, Long> surveyCooldown = new java.util.HashMap<>();
+    private final Map<UUID, Long> leapCharge = new HashMap<>();
+    private final Map<UUID, Long> surveyCooldown = new HashMap<>();
+    private long globalSurveyReady;
 
     public GameplayListener(ForagerPaperPlugin plugin) { this.plugin = plugin; this.generatedLights=new NamespacedKey(plugin,"generated_vault_lights"); }
 
@@ -100,7 +116,7 @@ public final class GameplayListener implements Listener {
     @EventHandler(priority = EventPriority.HIGH)
     public void onInteract(PlayerInteractEvent event) {
         if (event.getHand() != EquipmentSlot.HAND || !event.getAction().name().startsWith("RIGHT")) return;
-        if (event.useItemInHand() == org.bukkit.event.Event.Result.DENY || event.getClickedBlock() != null && event.useInteractedBlock() == org.bukkit.event.Event.Result.DENY) return;
+        if (event.useItemInHand() == Event.Result.DENY || event.getClickedBlock() != null && event.useInteractedBlock() == Event.Result.DENY) return;
         Player player = event.getPlayer(); ItemStack held = event.getItem() == null ? new ItemStack(Material.AIR) : event.getItem(); String id = plugin.items().id(held).orElse("");
         if (player.isSneaking() && plugin.equipment().isEnchantmentBook(held)) {
             event.setCancelled(true); plugin.equipment().applyBook(player, held, player.getInventory().getItemInOffHand()); return;
@@ -128,11 +144,14 @@ public final class GameplayListener implements Listener {
         }
         if (id.equals("antiquarians_bell")) {
             event.setCancelled(true);
-            boolean nearby=player.getWorld().getNearbyEntitiesByType(org.bukkit.entity.Villager.class,player.getLocation(),12).stream().anyMatch(npc -> "orin".equals(npc.getPersistentDataContainer().get(plugin.keys().npcType,PersistentDataType.STRING)));
+            boolean nearby=player.getWorld().getNearbyEntitiesByType(Villager.class,player.getLocation(),12).stream().anyMatch(npc -> "orin".equals(npc.getPersistentDataContainer().get(plugin.keys().npcType,PersistentDataType.STRING)));
             if (nearby) plugin.npcs().openOrin(player); else player.sendMessage(Component.text("Ring this bell near Orin.",NamedTextColor.GRAY)); return;
         }
         if (id.equals("freight_wagon") && clicked != null) {
-            event.setCancelled(true); plugin.wagons().spawn(clicked.getRelative(event.getBlockFace()).getLocation().add(0.5, 0.2, 0.5), player); consume(player, held); return;
+            event.setCancelled(true);
+            Block face = clicked.getRelative(event.getBlockFace());
+            if (plugin.wagons().place(player, face.getLocation().add(0.5, 0.2, 0.5), clicked) != null) consume(player, held);
+            return;
         }
         if (PLACEABLE.contains(id) && clicked != null) {
             event.setCancelled(true);
@@ -155,7 +174,7 @@ public final class GameplayListener implements Listener {
             BlockPlaceEvent placement=new BlockPlaceEvent(target,old,clicked,held.clone(),player,true,EquipmentSlot.HAND);
             plugin.getServer().getPluginManager().callEvent(placement);
             old.update(true,false);
-            if (placement.isCancelled() || !placement.canBuild()) { old.update(true,false); return; } target.setType(Material.TORCH); plugin.objects().put(target.getLocation(), "evertorch_flame"); damageEvertorch(held, player); return;
+            if (placement.isCancelled() || !placement.canBuild()) { old.update(true,false); return; } target.setType(Material.TORCH); plugin.evertorchTorches().mark(target); damageEvertorch(held, player); return;
         }
         if (id.equals("deepvault_survey") && event.getAction().name().startsWith("RIGHT")) {
             event.setCancelled(true); locateDeepvault(player); return;
@@ -207,12 +226,13 @@ public final class GameplayListener implements Listener {
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onBreak(BlockBreakEvent event) {
         if (plugin.finale().isFilledBeacon(event.getBlock().getLocation())) { event.setCancelled(true); return; }
+        Block broken = event.getBlock();
+        if ((broken.getType() == Material.TORCH || broken.getType() == Material.WALL_TORCH) && plugin.evertorchTorches().take(broken)) { event.setDropItems(false); return; }
         Location objectBase=plugin.objects().anchor(event.getBlock().getLocation());
         String object = plugin.objects().remove(objectBase);
         if (object != null) {
             plugin.placedVisuals().remove(objectBase, object);
             event.setDropItems(false);
-            if (object.equals("evertorch_flame")) return;
             if (object.equals("forge_doors")) {
                 Location base = objectBase;
                 for (int x = -2; x <= 1; x++) for (int y = 0; y < 6; y++) if (base.clone().add(x, y, 0).getBlock().getType() == Material.BARRIER) base.clone().add(x, y, 0).getBlock().setType(Material.AIR);
@@ -253,22 +273,23 @@ public final class GameplayListener implements Listener {
     }
 
     @EventHandler(priority=EventPriority.MONITOR,ignoreCancelled=true)
-    public void pistonExtend(org.bukkit.event.block.BlockPistonExtendEvent event){movedOres(event.getBlocks(),event.getDirection());}
+    public void pistonExtend(BlockPistonExtendEvent event){movedOres(event.getBlocks(),event.getDirection());}
     @EventHandler(priority=EventPriority.MONITOR,ignoreCancelled=true)
-    public void pistonRetract(org.bukkit.event.block.BlockPistonRetractEvent event){movedOres(event.getBlocks(),event.getDirection().getOppositeFace());}
-    private void movedOres(java.util.List<org.bukkit.block.Block> blocks,org.bukkit.block.BlockFace direction){for(var block:blocks)if(block.getType().name().endsWith("_ORE")||block.getType()==Material.ANCIENT_DEBRIS){var moved=block.getRelative(direction);var key=new NamespacedKey(plugin,"placed_ore_"+(moved.getX()&15)+"_"+moved.getY()+"_"+(moved.getZ()&15));moved.getChunk().getPersistentDataContainer().set(key,PersistentDataType.BYTE,(byte)1);}}
+    public void pistonRetract(BlockPistonRetractEvent event){movedOres(event.getBlocks(),event.getDirection().getOppositeFace());}
+    private void movedOres(List<Block> blocks,BlockFace direction){for(var block:blocks)if(block.getType().name().endsWith("_ORE")||block.getType()==Material.ANCIENT_DEBRIS){var moved=block.getRelative(direction);var key=new NamespacedKey(plugin,"placed_ore_"+(moved.getX()&15)+"_"+moved.getY()+"_"+(moved.getZ()&15));moved.getChunk().getPersistentDataContainer().set(key,PersistentDataType.BYTE,(byte)1);}}
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onVanillaPlace(BlockPlaceEvent event) {
         plugin.oreTracker().forget(event.getBlockPlaced());
+        plugin.evertorchTorches().take(event.getBlockPlaced());
         var b=event.getBlockPlaced();if(b.getType().name().endsWith("_ORE")||b.getType()==Material.ANCIENT_DEBRIS){var key=new NamespacedKey(plugin,"placed_ore_"+(b.getX()&15)+"_"+b.getY()+"_"+(b.getZ()&15));b.getChunk().getPersistentDataContainer().set(key,PersistentDataType.BYTE,(byte)1);}
         forgetLight(event.getBlockPlaced());
     }
 
     private String lightPosition(Block block) { return (block.getX()&15)+","+block.getY()+","+(block.getZ()&15); }
-    private java.util.Set<String> lightEntries(Block block) {
+    private Set<String> lightEntries(Block block) {
         String value=block.getChunk().getPersistentDataContainer().get(generatedLights,PersistentDataType.STRING);
-        return value==null || value.isEmpty() ? new java.util.HashSet<>() : new java.util.HashSet<>(java.util.Arrays.asList(value.split(";")));
+        return value==null || value.isEmpty() ? new HashSet<>() : new HashSet<>(Arrays.asList(value.split(";")));
     }
     private void forgetLight(Block block) {
         var entries=lightEntries(block); if (!entries.remove(lightPosition(block))) return;
@@ -277,8 +298,8 @@ public final class GameplayListener implements Listener {
     private boolean isAncientEvertorch(Block block) {
         boolean generated=lightEntries(block).contains(lightPosition(block)); if (generated) forgetLight(block); return generated;
     }
-    @EventHandler public void populateLights(org.bukkit.event.world.ChunkPopulateEvent event) {
-        var chunk=event.getChunk(); var entries=new java.util.HashSet<String>();
+    @EventHandler public void populateLights(ChunkPopulateEvent event) {
+        var chunk=event.getChunk(); var entries=new HashSet<String>();
         for (var structure : chunk.getStructures()) {
             if (!"forager:grand_arcanum_deepvault".equals(Registry.STRUCTURE.getKey(structure.getStructure()).toString())) continue;
             var bounds=structure.getBoundingBox();
@@ -347,7 +368,7 @@ public final class GameplayListener implements Listener {
             plugin.progression().discover(player, "chapter1:found_" + id, "aurelian", knowledge, id.equals("relic_shard") ? 5 : 3, 0);
         }
         var profile=plugin.profiles().get(player.getUniqueId());
-        if (java.util.List.of("aurelian_tablet","legion_insignia","cracked_solar_medallion","centurion_seal").stream().allMatch(relic -> profile.discoveries().contains("chapter1:found_"+relic))) {
+        if (List.of("aurelian_tablet","legion_insignia","cracked_solar_medallion","centurion_seal").stream().allMatch(relic -> profile.discoveries().contains("chapter1:found_"+relic))) {
             profile.discoveries().add("forager:collection/aurelian_antiquities"); plugin.profiles().save(profile);
         }
         plugin.openProgression().recovered(player, id);
@@ -392,9 +413,10 @@ public final class GameplayListener implements Listener {
                 plugin.progression().discover(player, discovery + "_secrets", "veiled", 2, 10, 1);
             } else plugin.progression().discover(player, discovery, "aurelian", 3, 6, 1);
             var profile=plugin.profiles().get(player.getUniqueId());
-            if (id.startsWith("aurelian_")) profile.discoveries().add("forager:milestone/first_aurelian_ruin");
-            if (id.equals("aurelian_burial_vault")) profile.discoveries().add("forager:ruin/legion_burial_vault");
-            plugin.profiles().save(profile);
+            boolean changed = false;
+            if (id.startsWith("aurelian_")) changed |= profile.discoveries().add("forager:milestone/first_aurelian_ruin");
+            if (id.equals("aurelian_burial_vault")) changed |= profile.discoveries().add("forager:ruin/legion_burial_vault");
+            if (changed) plugin.profiles().save(profile);
             plugin.campaign().record("ruin", player.getUniqueId());
             plugin.openProgression().structure(player, id, discovery);
         }
@@ -402,18 +424,18 @@ public final class GameplayListener implements Listener {
 
     @EventHandler(ignoreCancelled = true)
     public void onHostileTarget(EntityTargetLivingEntityEvent event) {
-        if (!(event.getEntity() instanceof org.bukkit.entity.Monster) || !(event.getTarget() instanceof Player player) || !player.isSneaking()) return;
+        if (!(event.getEntity() instanceof Monster) || !(event.getTarget() instanceof Player player) || !player.isSneaking()) return;
         if (!plugin.profiles().get(player.getUniqueId()).skills().contains("veiled:quiet_step")) return;
         if (event.getEntity().getLocation().distanceSquared(player.getLocation()) > 36) event.setCancelled(true);
     }
 
     @EventHandler
     public void onMenu(InventoryClickEvent event) {
-        if (!(event.getWhoClicked() instanceof Player player)) return; if (!(event.getView().getTopInventory().getHolder() instanceof com.skyborn.forager.paper.ui.ForagerMenu holder)) return;
+        if (!(event.getWhoClicked() instanceof Player player)) return; if (!(event.getView().getTopInventory().getHolder() instanceof ForagerMenu holder)) return;
         String title = holder.kind();
         event.setCancelled(true);
         if (event.getRawSlot() < 0 || event.getRawSlot() >= event.getView().getTopInventory().getSize()) return;
-        if (!(event.getClick() == org.bukkit.event.inventory.ClickType.LEFT || event.getClick() == org.bukkit.event.inventory.ClickType.RIGHT || event.getClick() == org.bukkit.event.inventory.ClickType.SHIFT_LEFT)) return;
+        if (!(event.getClick() == ClickType.LEFT || event.getClick() == ClickType.RIGHT || event.getClick() == ClickType.SHIFT_LEFT)) return;
         final int slot = event.getRawSlot(); final String action = holder.action(slot);
         final boolean right = event.getClick().isRightClick(), shift = event.getClick().isShiftClick();
         plugin.getServer().getScheduler().runTask(plugin, () -> {
@@ -423,8 +445,8 @@ public final class GameplayListener implements Listener {
     }
 
     @EventHandler
-    public void onMenuDrag(org.bukkit.event.inventory.InventoryDragEvent event) {
-        if (event.getView().getTopInventory().getHolder() instanceof com.skyborn.forager.paper.ui.ForagerMenu
+    public void onMenuDrag(InventoryDragEvent event) {
+        if (event.getView().getTopInventory().getHolder() instanceof ForagerMenu
                 && event.getRawSlots().stream().anyMatch(slot -> slot < event.getView().getTopInventory().getSize())) event.setCancelled(true);
     }
 
@@ -470,7 +492,7 @@ public final class GameplayListener implements Listener {
             if ("back".equals(action)) plugin.menus().openChapter(player);
             else plugin.npcs().trade(player, slot);
         }
-        else if (title.equals(com.skyborn.forager.paper.community.WeeklyEventService.MENU)) {
+        else if (title.equals(WeeklyEventService.MENU)) {
             if ("back".equals(action)) plugin.menus().openChapter(player);
             else if ("contribute".equals(action)) { plugin.weeklyEvents().contribute(player,shift ? Integer.MAX_VALUE : 64); plugin.weeklyEvents().open(player); }
         }
@@ -513,7 +535,7 @@ public final class GameplayListener implements Listener {
         if(spellId==null)return;
         var spell=SpellCatalog.get(spellId);if(spell==null)return;
         if(!plugin.profiles().get(player.getUniqueId()).spells().contains(spellId)){player.sendMessage("Study a "+spell.name()+" scroll first. Hold the scroll and open the Workbench.");return;}
-        if(!remove && !focus.qualifies(spell)){player.sendMessage("Missing focus affinity ranks: "+com.skyborn.forager.paper.magic.SpellPresentation.missing(focus,spell));return;}
+        if(!remove && !focus.qualifies(spell)){player.sendMessage("Missing focus affinity ranks: "+SpellPresentation.missing(focus,spell));return;}
         boolean staff = plugin.items().id(stack).orElse("").contains("staff"); if ((spell.focusType().name().equals("STAFF")) != staff) { player.sendMessage(Component.text("That spell belongs to the other focus tree.", NamedTextColor.RED)); return; }
         if (remove && focus.loadedSpells().remove(spellId)) {
             if (focus.selectedSpell().equals(spellId)) focus.selectedSpell("");
@@ -525,32 +547,35 @@ public final class GameplayListener implements Listener {
 
     private void openLedger(Player player) {
         if (!plugin.campaign().has("mine_opened")) { player.sendMessage("Discover the marked mine to open contributions."); return; }
-        var inventory = com.skyborn.forager.paper.ui.ForagerMenu.create("Excavation Ledger",54); var stage = plugin.community().current();
+        var inventory = ForagerMenu.create("Excavation Ledger",54); var stage = plugin.community().current();
         if (stage == null) inventory.setItem(13, plugin.menus().icon(Material.LIME_DYE, "Sealed Depths Open", List.of("All four community stages are complete.")));
         else {
             inventory.setItem(4, plugin.menus().icon(Material.WRITABLE_BOOK, stage.title(), List.of("Distinct contributors: " + plugin.community().contributors() + "/3", "Click: up to 64. Shift-click: up to the remaining goal.")));
             int slot = 10;
             for (var entry : stage.requirements().entrySet()) {
-                com.skyborn.forager.paper.ui.ForagerMenu.bind(inventory, slot, entry.getKey());
+                ForagerMenu.bind(inventory, slot, entry.getKey());
                 inventory.setItem(slot++, plugin.menus().icon(Material.CHEST, entry.getKey().substring(entry.getKey().indexOf(':') + 1).replace('_', ' '),
                         List.of(plugin.community().totals().getOrDefault(entry.getKey(), 0) + "/" + entry.getValue(), "Material: " + entry.getKey())));
             }
         }
         inventory.setItem(49, plugin.menus().icon(Material.ARROW, "Back to Chapter", List.of()));
-        com.skyborn.forager.paper.ui.ForagerMenu.bind(inventory, 49, "back");
+        ForagerMenu.bind(inventory, 49, "back");
         player.openInventory(inventory);
     }
 
     @SuppressWarnings("deprecation")
     private void locateDeepvault(Player player) {
+        if (player.getWorld().getEnvironment() != World.Environment.NORMAL) { player.sendMessage(Component.text("The survey only resonates in the Overworld.", NamedTextColor.GRAY)); return; }
         long now = System.currentTimeMillis();
+        if (now < globalSurveyReady) { player.sendActionBar(Component.text("Another survey is resolving. Try again in a few seconds.")); return; }
         if (surveyCooldown.getOrDefault(player.getUniqueId(), 0L) > now) { player.sendActionBar(Component.text("The survey is still recalibrating.")); return; }
         surveyCooldown.put(player.getUniqueId(), now + 60_000L);
+        globalSurveyReady = now + Math.max(0, plugin.getConfig().getInt("deepvault.survey-global-cooldown-seconds", 10)) * 1000L;
         var structure = Registry.STRUCTURE.get(new NamespacedKey("forager", "grand_arcanum_deepvault"));
         if (structure == null) { player.sendMessage(Component.text("The Deepvault registry is unavailable. Confirm that the FORAGER datapack is enabled.", NamedTextColor.RED)); return; }
         player.sendMessage(Component.text("The survey traces the nearest generated Deepvault...", NamedTextColor.LIGHT_PURPLE));
-        int radius = plugin.getConfig().getInt("deepvault.survey-radius-chunks", 192);
-        boolean unexplored = plugin.getConfig().getBoolean("deepvault.survey-find-unexplored", true);
+        int radius = Math.max(1, Math.min(100, plugin.getConfig().getInt("deepvault.survey-radius-chunks", 100)));
+        boolean unexplored = plugin.getConfig().getBoolean("deepvault.survey-find-unexplored", false);
         StructureSearchResult result = player.getWorld().locateNearestStructure(player.getLocation(), structure, radius, unexplored);
         if (result == null) { player.sendMessage(Component.text("No Deepvault answered within the survey range. Travel farther and try again.", NamedTextColor.GRAY)); return; }
         Location found = result.getLocation();
@@ -559,7 +584,6 @@ public final class GameplayListener implements Listener {
         plugin.progression().discover(player, "chapter1:deepvault_survey", "veiled", 1, 3, 0);
     }
 
-    private String loreValue(ItemStack item, String prefix) { if (item == null || !item.hasItemMeta() || item.getItemMeta().lore() == null) return null; for (Component line : item.getItemMeta().lore()) { String text = plain.serialize(line); if (text.startsWith(prefix)) return text.substring(prefix.length()); } return null; }
     private ItemStack normalizeLoot(ItemStack stack) { return plugin.items().normalizeLoot(stack); }
     private void discoverCoreRecipes(Player player) {
         for (String recipe : List.of("cowboy_hat", "arcane_hood", "arcane_robe", "arcane_leggings", "arcane_fabric", "excavation_ledger", "sigil_beacon", "breach_plinth", "freight_wagon", "horse_harness", "arcane_workbench", "equipment_forge", "evertorch", "solar_fragment", "antiquarians_bell", "runebound_trim", "stargazer_trim")) player.discoverRecipe(new NamespacedKey(plugin, recipe));
@@ -567,5 +591,5 @@ public final class GameplayListener implements Listener {
     }
     private boolean nearObject(Location location, String type, int radius) { for (var entry : plugin.objects().all().entrySet()) if (entry.getValue().equals(type)) { String[] p = entry.getKey().split(":"); if (p.length == 4 && p[0].equals(location.getWorld().getName())) { double dx = Double.parseDouble(p[1]) - location.getX(), dy = Double.parseDouble(p[2]) - location.getY(), dz = Double.parseDouble(p[3]) - location.getZ(); if (dx * dx + dy * dy + dz * dz <= radius * radius) return true; } } return false; }
     private void consume(Player player, ItemStack stack) { if (player.getGameMode() != GameMode.CREATIVE) stack.setAmount(stack.getAmount() - 1); }
-    private void damageEvertorch(ItemStack stack, Player player) { var meta = stack.getItemMeta(); int charges = meta.getPersistentDataContainer().getOrDefault(plugin.keys().itemRevision, PersistentDataType.INTEGER, 64) - 1; if (charges <= 0) stack.setAmount(0); else { meta.getPersistentDataContainer().set(plugin.keys().itemRevision, PersistentDataType.INTEGER, charges); meta.lore(List.of(Component.text("Charges: " + charges + "/64", NamedTextColor.LIGHT_PURPLE))); stack.setItemMeta(meta); } player.sendActionBar(Component.text("Evertorch charges: " + Math.max(0, charges) + "/64")); }
+    private void damageEvertorch(ItemStack stack, Player player) { var meta = stack.getItemMeta(); int charges = Math.min(StoredStats.MAX_EVERTORCH_CHARGES, meta.getPersistentDataContainer().getOrDefault(plugin.keys().itemRevision, PersistentDataType.INTEGER, 64)) - 1; if (charges <= 0) stack.setAmount(0); else { meta.getPersistentDataContainer().set(plugin.keys().itemRevision, PersistentDataType.INTEGER, charges); meta.lore(List.of(Component.text("Charges: " + charges + "/64", NamedTextColor.LIGHT_PURPLE))); stack.setItemMeta(meta); } player.sendActionBar(Component.text("Evertorch charges: " + Math.max(0, charges) + "/64")); }
 }

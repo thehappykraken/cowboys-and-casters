@@ -47,4 +47,12 @@ class FocusDataTest {
         focus.improve(MagicAffinity.STRIKE);
         assertTrue(focus.qualifies(fireStrike));
     }
+
+    @Test
+    void decodeClampsForgedAffinitiesAndDropsUnknownSpells() {
+        var decoded = FocusData.decode("flame=99,frost=-3;ember_spark,not_a_spell;ember_spark");
+        assertEquals(8, decoded.level(MagicAffinity.FLAME));
+        assertEquals(0, decoded.level(MagicAffinity.FROST));
+        assertEquals(java.util.Set.of("ember_spark"), decoded.loadedSpells());
+    }
 }

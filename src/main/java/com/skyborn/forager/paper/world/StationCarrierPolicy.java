@@ -1,6 +1,7 @@
 package com.skyborn.forager.paper.world;
 
 import com.skyborn.forager.paper.ForagerPaperPlugin;
+import java.time.Instant;
 import org.bukkit.*;
 import org.bukkit.block.*;
 import org.bukkit.configuration.file.YamlConfiguration;
@@ -36,7 +37,7 @@ public final class StationCarrierPolicy implements Listener {
     }
     public static Material carrier(Material original,String id) { return id!=null && LEGACY.containsKey(id)?Material.BARRIER:original; }
     public static void migrateChunk(Chunk chunk,ForagerPaperPlugin plugin) {
-        for(var entry:plugin.objects().all().entrySet()) {
+        for(var entry:plugin.objects().inChunk(chunk).entrySet()) {
             if(!LEGACY.containsKey(entry.getValue()))continue;
             String[] p=entry.getKey().split(":",4);
             if(p.length!=4 || !p[0].equals(chunk.getWorld().getName()))continue;
@@ -61,7 +62,7 @@ public final class StationCarrierPolicy implements Listener {
             policy.backups.set(p+".world",block.getWorld().getName());
             policy.backups.set(p+".x",block.getX());policy.backups.set(p+".y",block.getY());policy.backups.set(p+".z",block.getZ());
             policy.backups.set(p+".id",id);policy.backups.set(p+".block-data",block.getBlockData().getAsString());
-            policy.backups.set(p+".time",java.time.Instant.now().toString());
+            policy.backups.set(p+".time",Instant.now().toString());
             try { policy.backups.save(policy.journal); }
             catch(IOException e){policy.backups.set(p,null);plugin.getLogger().severe("Station migration backup failed; carrier retained: "+e.getMessage());return;}
         }
