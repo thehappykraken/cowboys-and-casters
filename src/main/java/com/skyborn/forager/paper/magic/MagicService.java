@@ -160,7 +160,7 @@ public final class MagicService implements Listener {
             case "rime_field", "blizzard" -> field(caster,5+tier,3+tier,Particle.SNOWFLAKE,false,PotionEffectType.SLOWNESS,false);
             case "unused_frost_pulse" -> area(caster, 5 + tier, 3 + tier * 1.5, Particle.SNOWFLAKE, false, PotionEffectType.SLOWNESS);
             case "frost_nova" -> { area(caster, 8 + castRadius, 7.5, Particle.SNOWFLAKE, false, PotionEffectType.SLOWNESS); hostiles(caster, 8 + castRadius).forEach(entity -> push(caster, entity, 1.1, 0)); }
-            case "updraft" -> hostiles(caster, 7).forEach(entity -> { if (protection.canDisplace(caster, entity)) entity.setVelocity(entity.getVelocity().add(new Vector(0, 1.15, 0))); });
+            case "updraft" -> hostiles(caster, 7).forEach(entity -> { if (displaceable(caster, entity)) entity.setVelocity(entity.getVelocity().add(new Vector(0, 1.15, 0))); });
             case "lightwell", "healing_circle", "sanctuary" -> field(caster,7+tier,3+tier,Particle.HEART,false,null,true);
             case "shockwave" -> hostiles(caster, 7).forEach(entity -> push(caster, entity, 1.4, 6));
             case "force_spear", "judgment" -> beam(caster, id.equals("judgment") ? 16 : 10, 8 + tier * 2, id.equals("judgment") ? Particle.END_ROD : Particle.ENCHANT);
@@ -206,12 +206,20 @@ public final class MagicService implements Listener {
         particle(target.getLocation().add(0, 1, 0), particle, 30);
     }
 
+    /** Damage goes through the normal damage event, so protection plugins judge it; only entities the caster could attack are moved. */
     private void push(Player caster, LivingEntity target, double strength, double damage) {
-        if (target == null || !protection.canDisplace(caster, target)) return;
+        if (target == null) return;
+        boolean movable = displaceable(caster, target);
+        if (!movable && !hostile(target)) return;
         if (damage > 0) deal(target,damage * castPower,caster);
-        Vector direction = target.getLocation().toVector().subtract(caster.getLocation().toVector()).normalize().multiply(strength).setY(0.35);
-        target.setVelocity(direction);
+        if (movable) target.setVelocity(target.getLocation().toVector().subtract(caster.getLocation().toVector()).normalize().multiply(strength).setY(0.35));
         particle(target.getLocation(), Particle.GUST, 16);
+    }
+
+    /** Knockback check; the synthetic attack it fires is flagged as spell damage so weapon procs and passive bonuses ignore it. */
+    private boolean displaceable(Player caster, LivingEntity entity) {
+        boolean previous=spellDamage; spellDamage=true;
+        try { return protection.canDisplace(caster, entity); } finally { spellDamage=previous; }
     }
 
     private void ward(Player player, int tier) {
@@ -305,8 +313,8 @@ public final class MagicService implements Listener {
                         projectile.setVelocity(new Vector(0,-0.2,0)); // stopped: arrows/tridents drop and stay collectable per their pickup status; loyalty tridents still return
                         continue;
                     }
-                    if (entity instanceof LivingEntity living && hostile(living) && protection.canDisplace(caster,living)) {
-                        living.setVelocity(forward.clone().multiply(wind ? 0.65 : 0.2));
+                    if (entity instanceof LivingEntity living && hostile(living)) {
+                        if (displaceable(caster,living)) living.setVelocity(forward.clone().multiply(wind ? 0.65 : 0.2));
                         living.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS,20,wind ? 0 : 2));
                         if (age%20==0) deal(living,2*power,caster);
                     }

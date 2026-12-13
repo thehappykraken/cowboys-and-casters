@@ -29,6 +29,7 @@ Newest first. Version numbers come from `gradle.properties` and `src/main/resour
 - Spell recasts respect vanilla hit protection: no cast recovers faster than the 10-tick hurt cooldown, so a recast never lands inside a target's protection window and wastes mana. The default `magic.spell-cooldown-ticks` rises from 8 to 16 so Quickcasting, Quick Channel and Stable Channel still shorten casts down to that floor. Existing configs keep their value; the 10-tick floor applies regardless.
 - Spell descriptions match what the spells do: Ice Wall and Wind Wall describe their projectile-stopping barrier instead of a Resistance buff, Tempest is a damaging, slowing storm rather than a ward, Frostbind no longer promises Weakness, the healing fields no longer promise Regeneration, and Cataclysm no longer promises knockback.
 - Umbral Drain damage scales with Potency and spell-power gear, like its self-heal already did.
+- Spell knockback (Gust, Force Tap, Repulse, Shockwave, Frost Nova, Updraft, Ice/Wind Wall) follows the same protection rules as a melee attack by the caster: the plugin fires a synthetic attack, so GriefPrevention judges it with the caster's claim trust instead of the old "despawnable or container trust" shortcut. The Breach Sentinel and its conduits are never moved, so the boss cannot be pushed out of its arena; hostiles that cannot be moved still take the spell's damage and slowness.
 
 ### Packaging
 
