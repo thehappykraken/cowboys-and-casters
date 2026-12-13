@@ -23,6 +23,7 @@ Newest first. Version numbers come from `gradle.properties` and `src/main/resour
 - Aimed spells (Call Lightning, Fire Bolt, Frostbite, Umbral Drain and the other direct spells) can now hit players where PvP is allowed: world PvP on and, with GriefPrevention, neither player fresh-spawn immune nor standing in a PvP safe-zone claim. Players in creative or spectator mode are never targeted. Gust and Force Tap knockback on players follows the same rule. Area spells stay hostile-only.
 - Area, beam, wall and field spells, Bound Dead and the Obsidian Messenger now treat every hostile mob as an enemy, including slimes, magma cubes, phantoms, ghasts, hoglins, shulkers and the Ender Dragon. Neutral endermen, zombified piglins and piglins are only hit once they are targeting a player, so spells no longer anger a peaceful piglin group.
 - Breach Sentinel conduits are valid targets for area, beam, wall and field spells and for Bound Dead, so staff casters can help break the shield. Every finale actor counts as hostile regardless of the entity type that carries it.
+- Lightwell, Healing Circle, Sanctuary and the Aurelian Sunrise aura heal only allies: the caster, scoreboard teammates, and players the caster could not fight under the PvP rules. With PvP off, everyone nearby is still healed; with PvP on, opponents are not.
 
 ### Packaging
 

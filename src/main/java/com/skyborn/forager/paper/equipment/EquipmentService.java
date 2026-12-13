@@ -1,6 +1,7 @@
 package com.skyborn.forager.paper.equipment;
 
 import com.skyborn.forager.paper.Keys;
+import com.skyborn.forager.paper.compat.ProtectionService;
 import com.skyborn.forager.paper.data.ProfileRepository;
 import com.skyborn.forager.paper.item.ForagerItems;
 import com.skyborn.forager.paper.item.Names;
@@ -14,6 +15,7 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
+import org.bukkit.GameMode;
 import org.bukkit.NamespacedKey;
 import org.bukkit.Particle;
 import org.bukkit.Registry;
@@ -42,11 +44,12 @@ public final class EquipmentService implements Listener {
     private final Keys keys;
     private final ForagerItems items;
     private final ProfileRepository profiles;
+    private final ProtectionService protection;
     private final Map<UUID, Integer> combo = new LinkedHashMap<>();
     private final Map<UUID, Long> comboExpiry = new LinkedHashMap<>();
     private final Set<UUID> procGuard = new HashSet<>();
 
-    public EquipmentService(Keys keys, ForagerItems items, ProfileRepository profiles) { this.keys = keys; this.items = items; this.profiles = profiles; }
+    public EquipmentService(Keys keys, ForagerItems items, ProfileRepository profiles, ProtectionService protection) { this.keys = keys; this.items = items; this.profiles = profiles; this.protection = protection; }
 
     public boolean upgradeHeld(Player player, String stat) {
         ItemStack stack = player.getInventory().getItemInMainHand();
@@ -209,7 +212,7 @@ public final class EquipmentService implements Listener {
             if (id.equals("aurelian_sunrise")) {
                 player.addPotionEffect(new PotionEffect(PotionEffectType.ABSORPTION, 60, 0, true, false, true));
                 player.addPotionEffect(new PotionEffect(PotionEffectType.NIGHT_VISION, 240, 0, true, false, true));
-                if (player.getTicksLived() % 100 == 0) for (Player ally : player.getWorld().getNearbyEntitiesByType(Player.class, player.getLocation(), 4)) ally.setHealth(Math.min(ally.getMaxHealth(), ally.getHealth() + 1));
+                if (player.getTicksLived() % 100 == 0) for (Player ally : player.getWorld().getNearbyEntitiesByType(Player.class, player.getLocation(), 4, nearby -> !nearby.isDead() && nearby.getGameMode() != GameMode.SPECTATOR && protection.allies(player, nearby))) ally.setHealth(Math.min(ally.getMaxHealth(), ally.getHealth() + 1));
             }
             for (ItemStack armor : player.getInventory().getArmorContents()) {
                 if (armor == null || !(armor.getItemMeta() instanceof ArmorMeta meta) || !meta.hasTrim()) continue;

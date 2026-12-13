@@ -275,7 +275,7 @@ public final class MagicService implements Listener {
                 if (!caster.isOnline() || age>=duration || !center.getChunk().isLoaded()) { cancel(); return; }
                 age+=20; particle(center.clone().add(0,1,0),visual,40);
                 for (LivingEntity entity : center.getWorld().getNearbyEntitiesByType(LivingEntity.class,center,r)) {
-                    if (healing && entity instanceof Player ally && !ally.isDead() && ally.getGameMode()!=GameMode.SPECTATOR) {
+                    if (healing && entity instanceof Player ally && !ally.isDead() && ally.getGameMode()!=GameMode.SPECTATOR && protection.allies(caster,ally)) {
                         double before=ally.getHealth();
                         ally.setHealth(Math.min(ally.getMaxHealth(),ally.getHealth()+amount*power));
                         ((ForagerPaperPlugin)plugin).finale().support(caster,ally,ally.getHealth()-before);

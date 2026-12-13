@@ -11,6 +11,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.block.BlockPlaceEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.scoreboard.Team;
 
 /** Single entry point for land-protection checks. GriefPrevention types never leak out of {@link GriefPreventionHook}. */
 public final class ProtectionService {
@@ -45,6 +46,13 @@ public final class ProtectionService {
     /** Whether attacker may harm defender: world PvP, then GriefPrevention spawn immunity and claim PvP rules when active. */
     public boolean allowsPvP(Player attacker, Player defender) {
         return !attacker.equals(defender) && Boolean.TRUE.equals(defender.getWorld().getGameRuleValue(GameRules.PVP)) && (hook == null || hook.allowsPvP(attacker, defender));
+    }
+
+    /** Healing and support recipients: yourself, a scoreboard teammate, or anyone you could not fight under the PvP rules. */
+    public boolean allies(Player player, Player other) {
+        if (player.equals(other)) return true;
+        Team team = player.getScoreboard().getEntryTeam(player.getName());
+        return team != null && team.hasEntry(other.getName()) || !allowsPvP(player, other);
     }
 
     public boolean allowsHostileSummons(Player caster, Location location) { return hook == null || hook.allowsHostileSummons(caster, location); }
