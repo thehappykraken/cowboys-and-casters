@@ -2,6 +2,7 @@ package com.skyborn.forager.paper.compat;
 
 import com.skyborn.forager.paper.ForagerPaperPlugin;
 import org.bukkit.Bukkit;
+import org.bukkit.GameRules;
 import org.bukkit.Location;
 import org.bukkit.block.Block;
 import org.bukkit.entity.Entity;
@@ -35,8 +36,16 @@ public final class ProtectionService {
 
     public boolean canHandleEntity(Player player, Entity entity) { return hook == null || hook.hasContainerTrust(player, entity.getLocation()); }
 
-    /** Wild, despawnable mobs are always affected; named, persistent or kept mobs need trust. */
-    public boolean canDisplace(Player player, LivingEntity entity) { return entity.getRemoveWhenFarAway() || canHandleEntity(player, entity); }
+    /** Wild, despawnable mobs are always affected; named, persistent or kept mobs need trust; players follow PvP rules. */
+    public boolean canDisplace(Player player, LivingEntity entity) {
+        if (entity instanceof Player target) return allowsPvP(player, target);
+        return entity.getRemoveWhenFarAway() || canHandleEntity(player, entity);
+    }
+
+    /** Whether attacker may harm defender: world PvP, then GriefPrevention spawn immunity and claim PvP rules when active. */
+    public boolean allowsPvP(Player attacker, Player defender) {
+        return !attacker.equals(defender) && Boolean.TRUE.equals(defender.getWorld().getGameRuleValue(GameRules.PVP)) && (hook == null || hook.allowsPvP(attacker, defender));
+    }
 
     public boolean allowsHostileSummons(Player caster, Location location) { return hook == null || hook.allowsHostileSummons(caster, location); }
 }

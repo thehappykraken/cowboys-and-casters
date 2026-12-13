@@ -187,8 +187,11 @@ public final class MagicService implements Listener {
                 "gust","force_tap","gleam","arcane_jab","umbral_drain").contains(spell);
     }
     private boolean directTarget(Player caster, LivingEntity entity) {
-        return entity != caster && entity.isValid() && !entity.isDead()
-                && !(entity instanceof Player) && !(entity instanceof ArmorStand)
+        if (entity instanceof Player victim) return victim.isValid() && !victim.isDead()
+                && (victim.getGameMode() == GameMode.SURVIVAL || victim.getGameMode() == GameMode.ADVENTURE)
+                && protection.allowsPvP(caster, victim);
+        return entity.isValid() && !entity.isDead()
+                && !(entity instanceof ArmorStand)
                 && !entity.isInvulnerable()
                 && !entity.getPersistentDataContainer().has(keys.npcType,PersistentDataType.STRING)
                 && !entity.getPersistentDataContainer().has(keys.summonOwner,PersistentDataType.STRING);

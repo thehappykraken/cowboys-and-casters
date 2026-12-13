@@ -18,6 +18,10 @@ Newest first. Version numbers come from `gradle.properties` and `src/main/resour
 - Aurelian discovery and collection saves only write the profile when something new was discovered.
 - New optional soft dependency on GriefPrevention (`compatibility.griefprevention`, default `true`).
 
+### Spell and wagon fixes
+
+- Aimed spells (Call Lightning, Fire Bolt, Frostbite, Umbral Drain and the other direct spells) can now hit players where PvP is allowed: world PvP on and, with GriefPrevention, neither player fresh-spawn immune nor standing in a PvP safe-zone claim. Players in creative or spectator mode are never targeted. Gust and Force Tap knockback on players follows the same rule. Area spells stay hostile-only.
+
 ### Packaging
 
 - The datapack is now bundled in the plugin JAR and registered through Paper's datapack discovery (`PluginBootstrap`, `paper-plugin.yml`). The standalone `forager-datapack-*.zip` is no longer built or installed; delete any copy left in `WORLD/datapacks/`.
