@@ -99,7 +99,7 @@ public final class ForagerPaperPlugin extends JavaPlugin {
         mana = new ManaService(this, profiles);
         magic = new MagicService(this, keys, items, profiles, mana, protection);
         progression = new ProgressionService(profiles);
-        equipment = new EquipmentService(keys, items, profiles);
+        equipment = new EquipmentService(keys, items, profiles, protection);
         campaign = new CampaignService(this);
         community = new CommunityService(this, items, campaign);
         objects = new PlacedObjectService(this);

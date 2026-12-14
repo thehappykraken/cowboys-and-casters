@@ -518,10 +518,6 @@ public final class GameplayListener implements Listener {
             } return;
         }
         ItemStack stack = player.getInventory().getItemInMainHand(); if (!plugin.magic().isFocus(stack)) { player.closeInventory(); return; }
-        if (!plugin.magic().canUse(player,stack)) {
-            String skill = plugin.items().id(stack).orElse("").contains("staff") ? "Staff Initiate" : "Wand Initiate";
-            player.sendMessage(Component.text("Unlock " + skill + " in Civilization Skills first.", NamedTextColor.RED)); return;
-        }
         var focus = plugin.magic().focus(stack);
         int affinityIndex = -1; for (int i = 0; i < AFFINITY_SLOTS.length; i++) if (AFFINITY_SLOTS[i] == slot) affinityIndex = i;
         if (affinityIndex >= 0) {

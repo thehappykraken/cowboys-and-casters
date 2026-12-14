@@ -12,15 +12,15 @@ campaign:
   diamond-reward: 25
 magic:
   regeneration-per-second: 2.0
-  spell-cooldown-ticks: 8
+  # Ticks before a focus can cast again. Quickcasting, Quick Channel and Stable Channel shorten it, never below the 10-tick vanilla hurt cooldown.
+  spell-cooldown-ticks: 16
 wagons:
   max-speed: 0.28
   require-horse: true
   inventory-size: 108
   # Highest number of freight wagons one player may own. Admins (forager.admin) are exempt.
   max-per-player: 10
-  # Used only when GriefPrevention compatibility is inactive: true lets anyone near a wagon open its cargo, false limits cargo to the owner.
-  # With GriefPrevention active, cargo follows chest rules: open outside claims, container trust inside claims.
+  # Cargo access follows wagon ownership, not land claims: true lets anyone near a wagon open its cargo, false limits cargo to the owner (and admins).
   public-storage: true
 deepvault:
   # Capped at 100 chunks (vanilla /locate range).
@@ -41,8 +41,8 @@ finale:
   minimum-participation-healing: 5
 compatibility:
   disable-automatic-world-edits: false
-  # When GriefPrevention is installed: wagon cargo follows chest rules, wagon villager loading and spell knockback need container trust,
-  # and Summon Undead only works outside claims or inside claims where PvP is enabled. No effect without GriefPrevention.
+  # When GriefPrevention is installed: wagon villager loading and spell knockback need container trust,
+  # and aimed spells hit players only where GriefPrevention allows PvP. No effect without GriefPrevention.
   griefprevention: true
 ui:
   # Set false for vanilla inventory titles if a client rejects the themed font.

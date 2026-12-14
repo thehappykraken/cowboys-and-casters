@@ -1,8 +1,10 @@
 package com.skyborn.forager.paper.equipment;
 
+import com.skyborn.forager.paper.ForagerPaperPlugin;
 import com.skyborn.forager.paper.Keys;
 import com.skyborn.forager.paper.data.DeliveryService;
 import com.skyborn.forager.paper.item.ForagerItems;
+import com.skyborn.forager.paper.magic.MagicService;
 import java.util.ArrayList;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -10,7 +12,6 @@ import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Particle;
 import org.bukkit.entity.LivingEntity;
-import org.bukkit.entity.Monster;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Snowball;
 import org.bukkit.event.Event;
@@ -67,7 +68,7 @@ public final class MessengerService implements Listener {
         event.setCancelled(true);
         String ownerId = projectile.getPersistentDataContainer().get(keys.wagonOwner, PersistentDataType.STRING); if (ownerId == null) return;
         Player owner = Bukkit.getPlayer(UUID.fromString(ownerId)); Escrow held = escrow.get(projectile.getUniqueId());
-        if (event.getHitEntity() instanceof LivingEntity target && target instanceof Monster && !target.getPersistentDataContainer().has(keys.summonOwner,PersistentDataType.STRING) && owner != null) {
+        if (event.getHitEntity() instanceof LivingEntity target && magic().hostile(target) && owner != null) {
             target.damage(11, owner); if (ThreadLocalRandom.current().nextDouble() < 0.30) { target.getWorld().strikeLightningEffect(target.getLocation()); target.damage(5, owner); }
         }
         if (held == null) { projectile.remove(); return; }
@@ -85,7 +86,7 @@ public final class MessengerService implements Listener {
                 if (direction.lengthSquared() < 2.2) { deliver(projectile.getUniqueId(), owner.getLocation()); projectile.remove(); cancel(); return; }
                 projectile.teleport(projectile.getLocation().add(direction.normalize().multiply(0.9)));
                 projectile.getWorld().spawnParticle(Particle.ELECTRIC_SPARK, projectile.getLocation(), 4, 0.1, 0.1, 0.1, 0.01);
-                for (LivingEntity entity : projectile.getWorld().getNearbyEntitiesByType(LivingEntity.class, projectile.getLocation(), 1.1, entity -> entity instanceof Monster && !entity.getPersistentDataContainer().has(keys.summonOwner,PersistentDataType.STRING) && hit.add(entity.getUniqueId()))) entity.damage(8, owner);
+                for (LivingEntity entity : projectile.getWorld().getNearbyEntitiesByType(LivingEntity.class, projectile.getLocation(), 1.1, entity -> magic().hostile(entity) && hit.add(entity.getUniqueId()))) entity.damage(8, owner);
             }
         }.runTaskTimer(plugin, 1L, 1L);
     }
@@ -96,6 +97,8 @@ public final class MessengerService implements Listener {
         Player owner = Bukkit.getPlayer(held.ownerId());
         if (owner != null && owner.isOnline()) { deliveries.claim(owner); owner.sendActionBar(Component.text("Obsidian Messenger returned.",NamedTextColor.GOLD)); }
     }
+
+    private MagicService magic() { return ((ForagerPaperPlugin) plugin).magic(); }
 
     @EventHandler
     public void onQuit(PlayerQuitEvent event) {

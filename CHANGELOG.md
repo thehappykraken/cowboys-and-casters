@@ -7,16 +7,30 @@ Newest first. Version numbers come from `gradle.properties` and `src/main/resour
 ### Security hardening
 
 - `/forager doctor` is admin-only (`forager.admin`).
-- Wagons: placement respects protection plugins and `wagons.max-per-player` (default 10; admins exempt). Only the owner (or an admin) can drive, harness a tamed horse of theirs, load villagers, or release the horse; rear seats stay open. Cargo access follows GriefPrevention chest rules when active, else `wagons.public-storage`. New `/forager wagon remove` dismantles an owned wagon and drops its cargo and item. The harnessed horse is no longer teleported into blocks.
+- Wagons: placement respects protection plugins and `wagons.max-per-player` (default 10; admins exempt). Only the owner (or an admin) can drive, harness a tamed horse of theirs, load villagers, or release the horse; rear seats stay open. Cargo access follows wagon ownership, not land claims: owner and admins always, others only with `wagons.public-storage: true`. New `/forager wagon remove` dismantles an owned wagon and drops its cargo and item. The harnessed horse is no longer teleported into blocks.
 - Deepvault Survey: Overworld only, server-wide cooldown (`deepvault.survey-global-cooldown-seconds`), radius capped at 100 chunks. Defaults changed to `survey-radius-chunks: 100` and `survey-find-unexplored: false`; existing configs keep their values (the radius is capped regardless).
 - Evertorch torches are tracked in chunk data instead of `placed-objects.yml`. Legacy `evertorch_flame` entries are dropped on startup and those torches become ordinary torches. Per-chunk lookup now uses an index instead of scanning every placed object.
 - Evertorch dynamic lights are recovered from chunk data after a crash; the `dynamic-lights.yml` recovery file is no longer written (a legacy file is consumed once and deleted).
 - Item-stored enchantment levels (max 3), equipment ranks (damage 3, others 5), focus affinities (max 8), loaded spells and Evertorch charges (max 64) are clamped on read; forged items cannot exceed them.
 - Resurrection no longer intercepts `/kill`. Soulbound handles deaths at `MONITOR`, after other plugins decide keepInventory.
 - Obsidian Messenger respects denied item use and uses visual lightning plus 5 direct damage instead of real lightning.
-- Summon Undead: blocked where PvP is disabled (GriefPrevention), spawned through the spawn event, only targets hostile monsters, and drops no items or XP. Wall spells no longer delete arrows or tridents; they stop them. Spell knockback respects claims.
+- Summon Undead: spawned through the spawn event, only targets hostile monsters, and drops no items or XP. Wall spells no longer delete arrows or tridents; they stop them. Spell knockback respects claims.
 - Aurelian discovery and collection saves only write the profile when something new was discovered.
 - New optional soft dependency on GriefPrevention (`compatibility.griefprevention`, default `true`).
+
+### Spell and wagon fixes
+
+- Aimed spells (Call Lightning, Fire Bolt, Frostbite, Umbral Drain and the other direct spells) can now hit players where PvP is allowed: world PvP on and, with GriefPrevention, neither player fresh-spawn immune nor standing in a PvP safe-zone claim. Players in creative or spectator mode are never targeted. Gust and Force Tap knockback on players follows the same rule. Area spells stay hostile-only.
+- Area, beam, wall and field spells, Bound Dead and the Obsidian Messenger now treat every hostile mob as an enemy, including slimes, magma cubes, phantoms, ghasts, hoglins, shulkers and the Ender Dragon. Neutral endermen, zombified piglins and piglins are only hit once they are targeting a player, so spells no longer anger a peaceful piglin group.
+- Breach Sentinel conduits are valid targets for area, beam, wall and field spells and for Bound Dead, so staff casters can help break the shield. Every finale actor counts as hostile regardless of the entity type that carries it.
+- Lightwell, Healing Circle, Sanctuary and the Aurelian Sunrise aura heal only allies: the caster, scoreboard teammates, and players the caster could not fight under the PvP rules. With PvP off, everyone nearby is still healed; with PvP on, opponents are not.
+- Summon Undead works everywhere again; the GriefPrevention PvP gate is gone because Bound Dead can never target players. Damage from Bound Dead and their arrows is cancelled unless it hits a hostile, so stray skeleton arrows no longer hurt players, villagers, animals or NPCs.
+- Focuses no longer show a dead Wand/Staff Initiate lock. Open progression already lets every wand and staff cast without those skills, so the "Unlock … Initiate" messages and locked menu text are gone, and the skill descriptions now say they open the advanced wand or staff skills.
+- Spell recasts respect vanilla hit protection: no cast recovers faster than the 10-tick hurt cooldown, so a recast never lands inside a target's protection window and wastes mana. The default `magic.spell-cooldown-ticks` rises from 8 to 16 so Quickcasting, Quick Channel and Stable Channel still shorten casts down to that floor. Existing configs keep their value; the 10-tick floor applies regardless.
+- Spell descriptions match what the spells do: Ice Wall and Wind Wall describe their projectile-stopping barrier instead of a Resistance buff, Tempest is a damaging, slowing storm rather than a ward, Frostbind no longer promises Weakness, the healing fields no longer promise Regeneration, and Cataclysm no longer promises knockback.
+- Umbral Drain damage scales with Potency and spell-power gear, like its self-heal already did.
+- Spell knockback (Gust, Force Tap, Repulse, Shockwave, Frost Nova, Updraft, Ice/Wind Wall) follows the same protection rules as a melee attack by the caster: the plugin fires a synthetic attack, so GriefPrevention judges it with the caster's claim trust instead of the old "despawnable or container trust" shortcut. The Breach Sentinel and its conduits are never moved, so the boss cannot be pushed out of its arena; hostiles that cannot be moved still take the spell's damage and slowness.
+- Wagon unloading checks claim trust at the drop point. Villagers and other non-player passengers stay aboard when the owner lacks container trust in the claim they would be dropped into, matching the trust already required to load them.
 
 ### Packaging
 

@@ -181,21 +181,16 @@ public final class MenuService {
         }
         FocusData focusData = magic.focus(held);
         boolean staff = items.id(held).orElse("").contains("staff");
-        boolean usable = magic.canUse(player, held);
-        String initiateSkill = staff ? "Staff Initiate" : "Wand Initiate";
         Inventory inventory = ForagerMenu.create(ARCANE, 54);
         frame(inventory);
         inventory.setItem(4, held.clone());
         String selectedId = focusData.selectedSpell();
         SpellDefinition selected = SpellCatalog.get(selectedId);
-        inventory.setItem(6, icon(selected == null ? Material.BOOK : Material.ENCHANTED_BOOK, selected == null ? "No spell selected" : "Active: " + selected.name(), List.of("Loaded: " + focusData.loadedSpells().size() + "/" + magic.capacity(player, held), usable ? "Right-click in the world to cast your active spell." : "Unlock " + initiateSkill + " first.")));
-        if (!usable) {
-            inventory.setItem(22, icon(Material.BARRIER, "Unlock " + initiateSkill, List.of("This focus is locked until you learn the matching skill.", "Click to open Civilization Skills.")));
-        }
+        inventory.setItem(6, icon(selected == null ? Material.BOOK : Material.ENCHANTED_BOOK, selected == null ? "No spell selected" : "Active: " + selected.name(), List.of("Loaded: " + focusData.loadedSpells().size() + "/" + magic.capacity(player, held), "Right-click in the world to cast your active spell.")));
         int affinitySlot = 10;
         for (MagicAffinity affinity : MagicAffinity.values()) {
             int cost = focusData.nextShardCost(affinity);
-            inventory.setItem(affinitySlot++, icon(Material.AMETHYST_SHARD, affinity.name() + " " + focusData.level(affinity), List.of("Next level costs " + cost + " " + affinity.id() + " shards.", usable ? "Click to contribute." : "Locked: unlock " + initiateSkill + " first.")));
+            inventory.setItem(affinitySlot++, icon(Material.AMETHYST_SHARD, affinity.name() + " " + focusData.level(affinity), List.of("Next level costs " + cost + " " + affinity.id() + " shards.", "Click to contribute.")));
             if (affinitySlot != 17) continue;
             affinitySlot = 19;
         }

@@ -36,9 +36,10 @@ Protection, inventory, custom-item, anti-cheat, vehicle, death-inventory, and re
 
 GriefPrevention is an optional soft dependency (`compatibility.griefprevention`, default `true`; inert when GriefPrevention is not installed). When active:
 
-- Freight wagon cargo follows chest rules: openable outside claims, container trust inside claims. Without GriefPrevention, `wagons.public-storage` decides.
-- Loading villagers into a wagon and spell knockback (Repulse, Gust, Updraft, Ice/Wind Wall, Frost Nova, Shockwave) need container trust over named, persistent or otherwise kept mobs. Wild, despawnable mobs are always affected.
-- Summon Undead only works outside claims, or inside claims where PvP is enabled (world PvP on and the claim not a PvP safe zone, or an addon such as GPFlags cancels `PreventPvPEvent`).
+- Freight wagon cargo ignores claims and follows wagon ownership: the owner and admins can always open it; others only when `wagons.public-storage` is `true`.
+- Loading villagers into a wagon needs container trust where they stand; unloading them needs container trust where they would be dropped.
+- Spell knockback (Repulse, Gust, Force Tap, Updraft, Ice/Wind Wall, Frost Nova, Shockwave) moves a mob only where the caster could attack it: the plugin fires a synthetic attack, so GriefPrevention applies its normal attack rules with the caster's claim trust (hostile mobs are always fair game; animals and villagers in a claim need container trust), and other protection plugins can deny it too. Spell damage is a normal player attack and follows the same rules. The Breach Sentinel and its conduits are never moved.
+- Aimed spells hit players only where GriefPrevention would allow PvP: neither player is fresh-spawn immune and neither stands in a PvP safe-zone claim (unless an addon such as GPFlags cancels `PreventPvPEvent`). Without GriefPrevention, world PvP alone decides.
 - Wagon placement asks every protection plugin through a synthetic `BlockPlaceEvent`, so GriefPrevention, WorldGuard and similar plugins can deny it.
 
 ## Performance

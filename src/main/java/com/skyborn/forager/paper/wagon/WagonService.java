@@ -620,13 +620,14 @@ implements Listener {
     }
     public int unloadNearby(Player player) {
         Wagon w=nearest(player.getLocation(),8);if(w==null || !owns(player,w))return 0;
-        int unloaded=0;
+        int unloaded=0,refused=0;
         for(ArmorStand seat:w.seats())for(Entity passenger:new ArrayList<>(seat.getPassengers())) {
             Location safe=null;
             for(double dx:new double[]{2.5,-2.5,3.5,-3.5})for(double dz:new double[]{0,1,-1}) {
                 Location candidate=ground(w.root().getLocation().add(dx,0,dz),w.root().getY());
                 if(safe==null && candidate!=null && clearBody(candidate,passenger.getWidth()/2+.1,passenger.getHeight()))safe=candidate;
             }
+            if(safe!=null && !(passenger instanceof Player) && !protection.canHandleAt(player,safe)){refused++;continue;} // dropping mobs into a claim needs the same trust as loading them
             if(safe!=null){
                 seat.removePassenger(passenger);
                 if(passenger.teleport(safe)) {
@@ -634,6 +635,7 @@ implements Listener {
                 } else seat.addPassenger(passenger);
             }
         }
+        if(refused>0)player.sendMessage(Component.text(refused+" passenger(s) stayed aboard: you lack trust in the claim where they would be dropped.",NamedTextColor.RED));
         save();return unloaded;
     }
 
@@ -689,8 +691,6 @@ implements Listener {
     }
 
     private boolean canOpenCargo(Player player, Wagon wagon) {
-        if (player.hasPermission("forager.admin")) return true;
-        if (protection.griefPreventionActive()) return protection.canOpenContainer(player, wagon.root().getLocation());
         return plugin.getConfig().getBoolean("wagons.public-storage", true) || owns(player, wagon);
     }
 

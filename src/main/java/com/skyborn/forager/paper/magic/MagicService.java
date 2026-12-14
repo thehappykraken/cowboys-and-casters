@@ -26,7 +26,10 @@ import org.bukkit.entity.Entity;
 import org.bukkit.entity.Fireball;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.LlamaSpit;
-import org.bukkit.entity.Monster;
+import org.bukkit.entity.Enderman;
+import org.bukkit.entity.Enemy;
+import org.bukkit.entity.PigZombie;
+import org.bukkit.entity.Piglin;
 import org.bukkit.entity.Mob;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Projectile;
@@ -39,6 +42,7 @@ import org.bukkit.plugin.Plugin;
 import org.bukkit.event.Listener;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
+import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.EntityTargetLivingEntityEvent;
 import org.bukkit.event.entity.EntityDeathEvent;
@@ -64,6 +68,8 @@ public final class MagicService implements Listener {
     private final Map<UUID, Long> castCooldown = new LinkedHashMap<>();
     private boolean spellDamage;
     public boolean isSpellDamage() { return spellDamage; }
+    /** Vanilla hurt cooldown: a hit within 10 ticks of the last one only deals the excess, so no cast recovers faster than this. */
+    private static final long VANILLA_HURT_COOLDOWN_MS = 10 * 50L;
     private void deal(LivingEntity target,double amount,Player caster) {
         boolean previous=spellDamage; spellDamage=true;
         try { target.damage(amount,caster); } finally { spellDamage=previous; }
@@ -86,14 +92,10 @@ public final class MagicService implements Listener {
         if (!isFocus(focusStack)) return false;
         var profile = profiles.get(caster.getUniqueId());
         if (!((ForagerPaperPlugin)plugin).campaign().has("magic_awakened")) { caster.sendMessage(Component.text("The focus is silent. Your magic has not awakened.", NamedTextColor.GRAY)); return false; }
-        if (!canUse(caster,focusStack)) { caster.sendMessage(Component.text("Unlock the matching Wand Initiate or Staff Initiate skill first.",NamedTextColor.RED)); return false; }
         var data = focus(focusStack);
         var spell = SpellCatalog.get(data.selectedSpell());
         if (spell == null || !data.loadedSpells().contains(spell.id())) { caster.sendMessage(Component.text("This focus has no selected spell.", NamedTextColor.RED)); return false; }
         if (!profile.spells().contains(spell.id()) || !data.qualifies(spell) || (spell.focusType().name().equals("STAFF") != items.id(focusStack).orElse("").contains("staff"))) { caster.sendMessage(Component.text("This focus lacks the required shard affinities.", NamedTextColor.RED)); return false; }
-        if (spell.id().equals("summon_undead") && !protection.allowsHostileSummons(caster, caster.getLocation())) {
-            caster.sendMessage(Component.text("Bound Dead cannot be summoned where PvP is disabled.", NamedTextColor.RED)); return false;
-        }
         int range = has(caster,"fine_focus") ? 44 : 36;
         var aim = caster.getWorld().rayTrace(caster.getEyeLocation(),caster.getEyeLocation().getDirection(),range,
                 FluidCollisionMode.NEVER,true,has(caster,"fine_focus") ? 0.65 : 0.3,
@@ -114,7 +116,7 @@ public final class MagicService implements Listener {
         double cost = Math.max(0,spell.manaCost() - (!staff && has(caster,"efficient_casting") ? 2 : 0)) * reduction;
         boolean channeled = Math.random() < enchantment(focusStack,"channeling") * 0.08 || !staff && has(caster,"spell_echo") && Math.random() < 0.2;
         if (!channeled && !mana.spend(caster, cost)) return false;
-        castCooldown.put(caster.getUniqueId(), now + Math.max(120, plugin.getConfig().getInt("magic.spell-cooldown-ticks", 8) * 50L - quickcasting * 70L - (staff && has(caster,"stable_channel") ? 200 : !staff && has(caster,"quick_channel") ? 100 : 0)));
+        castCooldown.put(caster.getUniqueId(), now + Math.max(VANILLA_HURT_COOLDOWN_MS, plugin.getConfig().getInt("magic.spell-cooldown-ticks", 16) * 50L - quickcasting * 70L - (staff && has(caster,"stable_channel") ? 200 : !staff && has(caster,"quick_channel") ? 100 : 0)));
         castPower = 1.0 + enchantment(focusStack, "potency") * 0.12 + equipmentRanks(caster, focusStack, "spell_power") * 0.05;
         if (staff) castPower *= 1 + (has(caster,"charged_casting") ? 0.10 : 0) + (has(caster,"overchannel") ? 0.20 : 0);
         else if (has(caster,"master_wandcraft")) castPower *= 1.20;
@@ -139,7 +141,6 @@ public final class MagicService implements Listener {
         else { for (String node : List.of("third_inscription","fourth_inscription")) if (has(player,node)) slots++; }
         return slots + equipmentRank(stack,"capacity");
     }
-    public boolean canUse(Player player,ItemStack stack) { return items.id(stack).map(id -> id.endsWith("_wand") || id.endsWith("_staff") || id.equals("staff_of_the_pact_keeper")).orElse(false); }
     private void perform(Player caster, String id, int tier, LivingEntity target, Location lightningPoint) {
         switch (id) {
             case "ember_spark", "fire_bolt", "fire_strike" -> single(caster, target, 3 + tier * 3, Particle.FLAME, 50 + tier * 30, PotionEffectType.WEAKNESS);
@@ -152,14 +153,14 @@ public final class MagicService implements Listener {
             case "shadow_veil", "gloom" -> { caster.addPotionEffect(new PotionEffect(PotionEffectType.INVISIBILITY, duration(100 + tier * 60), 0)); caster.addPotionEffect(new PotionEffect(PotionEffectType.SPEED, 100, tier - 1)); }
             case "gale_step" -> caster.setVelocity(caster.getLocation().getDirection().multiply(1.5).setY(0.55));
             case "radiant_mend" -> heal(caster, 7);
-            case "umbral_drain" -> { if (target != null) { deal(target,9,caster); heal(caster, 5); particle(target.getLocation(), Particle.SOUL, 35); } }
+            case "umbral_drain" -> { if (target != null) { deal(target,9 * castPower,caster); heal(caster, 5); particle(target.getLocation(), Particle.SOUL, 35); } }
             case "ember_field" -> field(caster,5,5,Particle.FLAME,true,PotionEffectType.WEAKNESS,false);
             case "detonation", "meteor", "cataclysm" -> area(caster, 5 + tier, 4 + tier * 2, Particle.FLAME, true, PotionEffectType.WEAKNESS);
             case "flame_wave" -> cone(caster, 8 + castRadius, 8, Particle.FLAME, true, PotionEffectType.WEAKNESS);
             case "rime_field", "blizzard" -> field(caster,5+tier,3+tier,Particle.SNOWFLAKE,false,PotionEffectType.SLOWNESS,false);
             case "unused_frost_pulse" -> area(caster, 5 + tier, 3 + tier * 1.5, Particle.SNOWFLAKE, false, PotionEffectType.SLOWNESS);
             case "frost_nova" -> { area(caster, 8 + castRadius, 7.5, Particle.SNOWFLAKE, false, PotionEffectType.SLOWNESS); hostiles(caster, 8 + castRadius).forEach(entity -> push(caster, entity, 1.1, 0)); }
-            case "updraft" -> hostiles(caster, 7).forEach(entity -> { if (protection.canDisplace(caster, entity)) entity.setVelocity(entity.getVelocity().add(new Vector(0, 1.15, 0))); });
+            case "updraft" -> hostiles(caster, 7).forEach(entity -> { if (displaceable(caster, entity)) entity.setVelocity(entity.getVelocity().add(new Vector(0, 1.15, 0))); });
             case "lightwell", "healing_circle", "sanctuary" -> field(caster,7+tier,3+tier,Particle.HEART,false,null,true);
             case "shockwave" -> hostiles(caster, 7).forEach(entity -> push(caster, entity, 1.4, 6));
             case "force_spear", "judgment" -> beam(caster, id.equals("judgment") ? 16 : 10, 8 + tier * 2, id.equals("judgment") ? Particle.END_ROD : Particle.ENCHANT);
@@ -187,8 +188,11 @@ public final class MagicService implements Listener {
                 "gust","force_tap","gleam","arcane_jab","umbral_drain").contains(spell);
     }
     private boolean directTarget(Player caster, LivingEntity entity) {
-        return entity != caster && entity.isValid() && !entity.isDead()
-                && !(entity instanceof Player) && !(entity instanceof ArmorStand)
+        if (entity instanceof Player victim) return victim.isValid() && !victim.isDead()
+                && (victim.getGameMode() == GameMode.SURVIVAL || victim.getGameMode() == GameMode.ADVENTURE)
+                && protection.allowsPvP(caster, victim);
+        return entity.isValid() && !entity.isDead()
+                && !(entity instanceof ArmorStand)
                 && !entity.isInvulnerable()
                 && !entity.getPersistentDataContainer().has(keys.npcType,PersistentDataType.STRING)
                 && !entity.getPersistentDataContainer().has(keys.summonOwner,PersistentDataType.STRING);
@@ -202,12 +206,20 @@ public final class MagicService implements Listener {
         particle(target.getLocation().add(0, 1, 0), particle, 30);
     }
 
+    /** Damage goes through the normal damage event, so protection plugins judge it; only entities the caster could attack are moved. */
     private void push(Player caster, LivingEntity target, double strength, double damage) {
-        if (target == null || !protection.canDisplace(caster, target)) return;
+        if (target == null) return;
+        boolean movable = displaceable(caster, target);
+        if (!movable && !hostile(target)) return;
         if (damage > 0) deal(target,damage * castPower,caster);
-        Vector direction = target.getLocation().toVector().subtract(caster.getLocation().toVector()).normalize().multiply(strength).setY(0.35);
-        target.setVelocity(direction);
+        if (movable) target.setVelocity(target.getLocation().toVector().subtract(caster.getLocation().toVector()).normalize().multiply(strength).setY(0.35));
         particle(target.getLocation(), Particle.GUST, 16);
+    }
+
+    /** Knockback check; the synthetic attack it fires is flagged as spell damage so weapon procs and passive bonuses ignore it. */
+    private boolean displaceable(Player caster, LivingEntity entity) {
+        boolean previous=spellDamage; spellDamage=true;
+        try { return protection.canDisplace(caster, entity); } finally { spellDamage=previous; }
     }
 
     private void ward(Player player, int tier) {
@@ -253,9 +265,13 @@ public final class MagicService implements Listener {
                 if (hostile(entity) && hit.add(entity.getUniqueId())) deal(entity,damage*castPower,caster);
         }
     }
-    private boolean hostile(LivingEntity entity) {
-        return entity instanceof Monster && !entity.getPersistentDataContainer().has(keys.summonOwner,PersistentDataType.STRING)
-                && !entity.getPersistentDataContainer().has(keys.npcType,PersistentDataType.STRING);
+    /** Every Enemy (slimes, phantoms, ghasts, hoglins and shulkers included) and every finale actor, except Bound Dead and NPCs; neutral endermen and piglins only once they hunt a player. */
+    public boolean hostile(LivingEntity entity) {
+        if (entity.getPersistentDataContainer().has(keys.finaleActor,PersistentDataType.STRING)) return true; // Sentinel and conduits, whatever entity type carries them
+        if (!(entity instanceof Enemy) || entity.getPersistentDataContainer().has(keys.summonOwner,PersistentDataType.STRING)
+                || entity.getPersistentDataContainer().has(keys.npcType,PersistentDataType.STRING)) return false;
+        if (entity instanceof Enderman || entity instanceof PigZombie || entity instanceof Piglin) return ((Mob) entity).getTarget() instanceof Player;
+        return true;
     }
     private void field(Player caster,double radius,double amount,Particle visual,boolean ignite,PotionEffectType effect,boolean healing) {
         Location center=caster.getLocation().clone(); double power=castPower,r=radius+castRadius;
@@ -265,7 +281,7 @@ public final class MagicService implements Listener {
                 if (!caster.isOnline() || age>=duration || !center.getChunk().isLoaded()) { cancel(); return; }
                 age+=20; particle(center.clone().add(0,1,0),visual,40);
                 for (LivingEntity entity : center.getWorld().getNearbyEntitiesByType(LivingEntity.class,center,r)) {
-                    if (healing && entity instanceof Player ally && !ally.isDead() && ally.getGameMode()!=GameMode.SPECTATOR) {
+                    if (healing && entity instanceof Player ally && !ally.isDead() && ally.getGameMode()!=GameMode.SPECTATOR && protection.allies(caster,ally)) {
                         double before=ally.getHealth();
                         ally.setHealth(Math.min(ally.getMaxHealth(),ally.getHealth()+amount*power));
                         ((ForagerPaperPlugin)plugin).finale().support(caster,ally,ally.getHealth()-before);
@@ -297,8 +313,8 @@ public final class MagicService implements Listener {
                         projectile.setVelocity(new Vector(0,-0.2,0)); // stopped: arrows/tridents drop and stay collectable per their pickup status; loyalty tridents still return
                         continue;
                     }
-                    if (entity instanceof LivingEntity living && hostile(living) && protection.canDisplace(caster,living)) {
-                        living.setVelocity(forward.clone().multiply(wind ? 0.65 : 0.2));
+                    if (entity instanceof LivingEntity living && hostile(living)) {
+                        if (displaceable(caster,living)) living.setVelocity(forward.clone().multiply(wind ? 0.65 : 0.2));
                         living.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS,20,wind ? 0 : 2));
                         if (age%20==0) deal(living,2*power,caster);
                     }
@@ -323,7 +339,7 @@ public final class MagicService implements Listener {
                     : caster.getWorld().spawn(where, Skeleton.class, mob -> bindSummon(mob, caster));
             if (!summon.isValid()) continue; // another plugin cancelled the spawn
             if (summon instanceof Mob mob) {
-                Monster enemy = caster.getWorld().getNearbyEntitiesByType(Monster.class, caster.getLocation(), 16, candidate -> candidate != summon && !candidate.getPersistentDataContainer().has(keys.summonOwner, PersistentDataType.STRING)).stream().findFirst().orElse(null);
+                LivingEntity enemy = caster.getWorld().getNearbyEntitiesByType(LivingEntity.class, caster.getLocation(), 16, candidate -> candidate != summon && hostile(candidate)).stream().findFirst().orElse(null);
                 if (enemy != null) mob.setTarget(enemy);
             }
             plugin.getServer().getScheduler().runTaskLater(plugin, summon::remove, 20L * 45);
@@ -364,6 +380,14 @@ public final class MagicService implements Listener {
         String owner = event.getEntity().getPersistentDataContainer().get(keys.summonOwner, PersistentDataType.STRING);
         // Bound Dead fight only hostile monsters: never players, villagers, golems, animals, NPCs or other summons.
         if (owner != null && event.getTarget() != null && !(event.getTarget() instanceof LivingEntity living && hostile(living))) event.setCancelled(true);
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onSummonDamage(EntityDamageByEntityEvent event) {
+        Entity source = event.getDamager() instanceof Projectile projectile && projectile.getShooter() instanceof Entity shooter ? shooter : event.getDamager();
+        // Bound Dead and their arrows hurt only hostiles: stray shots never hit players, villagers, animals or NPCs.
+        if (source.getPersistentDataContainer().has(keys.summonOwner, PersistentDataType.STRING)
+                && !(event.getEntity() instanceof LivingEntity living && hostile(living))) event.setCancelled(true);
     }
 
     @EventHandler
